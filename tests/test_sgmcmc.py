@@ -109,6 +109,18 @@ def test_latents_inside_a_subsampled_plate_are_rejected(data):
         run(BlackJAXKernel(model, sgld, step_size=1e-5), data[1], warmup=0, samples=5)
 
 
+def test_the_minibatch_check_follows_the_arguments_of_each_run(data):
+    def model(obs, batch=None):
+        mu = numpyro.sample("mu", dist.Normal(0, 5.0))
+        with numpyro.plate("n", len(obs), subsample_size=batch):
+            t = numpyro.sample("t", dist.Normal(mu, 1.0))
+            numpyro.sample("obs", dist.Normal(t, 0.5), obs=numpyro.subsample(obs, 0))
+
+    mcmc = run(BlackJAXKernel(model, sgld, step_size=1e-5), data[1], warmup=0, samples=5)
+    with pytest.raises(ValueError, match="'t'"):
+        mcmc.run(random.key(1), data[1], batch=20)
+
+
 def test_minibatch_model_is_a_function_of_the_trace(mixture_rows):
     def local(obs):
         with numpyro.plate("n", len(obs), subsample_size=20):

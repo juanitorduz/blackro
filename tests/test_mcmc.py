@@ -376,6 +376,18 @@ def test_every_chain_and_run_uses_the_density_of_the_first_init(data):
     assert min(distinct_draws(mcmc)) > 150
 
 
+def test_a_later_run_reads_the_draws_through_its_own_supports():
+    def bounded(upper, y):
+        theta = numpyro.sample("theta", dist.Uniform(0.0, upper))
+        numpyro.sample("obs", dist.Normal(theta, 1.0), obs=y)
+
+    y = 8.0 + random.normal(random.key(0), (50,), "float32")
+    mcmc = run(NUTS(bounded), 5.0, y, warmup=300, samples=500)
+    assert float(mcmc.get_samples()["theta"].max()) <= 5.0
+    mcmc.run(random.key(1), 20.0, y)
+    assert abs(float(mcmc.get_samples()["theta"].mean() - y.mean())) < 0.1
+
+
 def test_sequential_chains_share_one_compiled_adaptation(data):
     calls = []
 
@@ -422,6 +434,19 @@ def test_gradient_free_sampler_on_a_model_without_reverse_mode():
     theta = run(kernel, y, warmup=1_000, samples=10_000).get_samples()["theta"]
     assert abs(float(theta.mean()) - 2.197) < 0.05
     assert abs(float(theta.std()) - 0.302) < 0.03
+
+
+@pytest.mark.parametrize("chains", [1, 2])
+def test_cross_chain_without_a_running_adaptation_needs_no_vectorized_chains(data, chains):
+    kernel = BlackJAXKernel(regression, blackjax.mala, cross_chain=True, step_size=3e-4)
+    mcmc = run(kernel, *data, warmup=0, samples=10, chains=chains)
+    assert mcmc.get_samples()["a"].shape == (10 * chains,)
+
+
+def test_cross_chain_with_a_running_adaptation_needs_vectorized_chains(data):
+    kernel = BlackJAXKernel(regression, blackjax.nuts, WINDOW, cross_chain=True)
+    with pytest.raises(ValueError, match="vectorized"):
+        run(kernel, *data, warmup=50, samples=10)
 
 
 def test_cross_chain_without_a_running_adaptation_is_per_chain(data):

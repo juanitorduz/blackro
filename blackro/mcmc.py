@@ -18,7 +18,9 @@ The contract of the kernel, in the order a run meets it:
   `diverging` and the other NumPyro names of `KernelState`; the BlackJAX objects are in `state`,
   `info` and `parameters`.
 - **One density per kernel.** `MCMC` compiles the sampling loop once, so every chain and every
-  later run uses the log density that the first `init` built.
+  later run uses the log density that the first `init` built, with its values of `param` sites.
+  What follows from the model arguments of a run, such as the bounds of a support or a
+  subsampled plate, is read again in every `init`.
 """
 
 from collections.abc import Callable
@@ -225,6 +227,7 @@ class BlackJAXKernel(MCMCKernel):
         self._static: dict[str, Any] = {}
         self._warmup: tuple[Any, ...] = (None,)
         self._potential_fn_gen: Any = None
+        self._fixed_sites: dict[str, Any] = {}
         self._postprocess_fn_gen: Any = None
         self._stochastic_model: Any = None
         self._sample_fn: Any = None
@@ -286,11 +289,12 @@ class BlackJAXKernel(MCMCKernel):
         Raises
         ------
         ValueError
-            If `cross_chain=True` and the keys are not batched, or if the sampler does not keep
-            one position per latent site.
+            If `cross_chain=True`, an adaptation runs and the keys are not batched, or if the
+            sampler does not keep one position per latent site.
         """
         batched = not is_prng_key(rng_key)
-        if self._cross_chain and not batched:
+        adapt = self._adaptation is not None and num_warmup > 0
+        if self._cross_chain and adapt and not batched:
             msg = 'cross_chain=True needs num_chains > 1 and chain_method="vectorized"'
             raise ValueError(msg)
         split = partial(random.split, num=3)
@@ -306,14 +310,21 @@ class BlackJAXKernel(MCMCKernel):
             validate_grad=self._validate_grad,
         )
         # `MCMC` compiles `sample` once, so every chain and every later run must use the density
-        # of the first `init` (it holds the values of `param` sites), as NumPyro's HMC does.
+        # of the first `init`, which holds the values of `param` sites.
         if self._potential_fn_gen is None:
             self._potential_fn_gen = model_info.potential_fn
-            self._postprocess_fn_gen = model_info.postprocess_fn
-            self._stochastic_model = minibatch_model(self.model, model_info.model_trace)
+            self._fixed_sites = {
+                name: {"type": site["type"], "value": site["value"]}
+                for name, site in model_info.model_trace.items()
+                if site["type"] in (SiteType.PARAM, SiteType.MUTABLE)
+            }
+        # Supports and plates follow the model arguments of this run, so the map back to the
+        # sites and the minibatch check are built again, as NumPyro's HMC does for the former.
+        self._postprocess_fn_gen = model_info.postprocess_fn
+        trace_of_this_run = {**model_info.model_trace, **self._fixed_sites}
+        self._stochastic_model = minibatch_model(self.model, trace_of_this_run)
         self._sample_fn = self.sample
         z = model_info.param_info.z if init_params is None else init_params
-        adapt = self._adaptation is not None and num_warmup > 0
 
         def warmup(key: Array, z: dict[str, Array]) -> tuple[Any, dict[str, Any]]:
             if self._adaptation is None or not adapt:
