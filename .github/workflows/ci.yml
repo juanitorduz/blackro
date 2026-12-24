@@ -1,0 +1,96 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  prek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - run: make setup
+      - name: prek check
+        uses: j178/prek-action@v3.1.2
+        env:
+          SKIP: no-commit-to-branch
+
+  # The suite runs in single and in double precision: BlackJAX and NumPyro
+  # both follow the default dtype of JAX.
+  test:
+    runs-on: ubuntu-latest
+    needs: prek
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.14"]
+        precision: [float32, float64]
+    env:
+      JAX_ENABLE_X64: ${{ matrix.precision == 'float64' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: make setup
+      - run: uv run pytest -n auto
+      - uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  # Oldest supported leg: the lowest Python and the lowest BlackJAX and NumPyro
+  # that pyproject.toml allows. The pins are read from the lower bounds of the
+  # two dependencies, so there is nothing to keep in sync
+  # (`uv sync --resolution lowest-direct` would also lower the dev tools, and
+  # old releases of those do not run on Python 3.12).
+  minimum-versions:
+    runs-on: ubuntu-latest
+    needs: prek
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - run: uv sync --extra dev
+      # The loop fails the job when a pin did not reach the environment, so a
+      # green run always means the lower bounds were tested.
+      - name: Install the lower bounds of the dependencies
+        run: |
+          pins=$(uv run --no-sync python -c "import re, tomllib; print(' '.join(re.sub(r'>=([^,]+).*', r'==\1', d) for d in tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies']))")
+          uv pip install $pins
+          for pin in $pins; do uv pip freeze | grep -qx "$pin" || { echo "$pin is not installed"; exit 1; }; done
+      - run: uv run --no-sync pytest -n auto
+
+  # Base leg (no optional extras): importing the package must work with the
+  # two runtime dependencies alone and must not pull in the libraries that
+  # only the tests and the notebooks use.
+  base-import:
+    runs-on: ubuntu-latest
+    needs: prek
+    strategy:
+      matrix:
+        python-version: ["3.14"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync
+      - name: import isolation
+        run: |
+          uv run python -c "import sys, blackro; leaked=[m for m in ('arviz','arviz_base','matplotlib','funsor') if m in sys.modules]; assert not leaked, leaked; print('base import OK')"
+
+  # Run every example notebook from top to bottom.
+  notebooks:
+    runs-on: ubuntu-latest
+    needs: prek
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+      - run: make setup
+      - run: make notebooks

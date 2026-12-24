@@ -1,0 +1,215 @@
+# AGENTS.md
+
+Guidance for coding agents working in this repository.
+
+## What this is
+
+`blackro` runs BlackJAX samplers on NumPyro models with NumPyro's own `numpyro.infer.MCMC`. NumPyro's maintainers do not want to carry a BlackJAX integration (pyro-ppl/numpyro#2124), so this package is the connecting layer. It is small on purpose: one kernel class with two presets, three pure helper functions, and a module of names.
+
+The design context lives in the module docstrings and in the example notebooks under `docs/examples/`; read the relevant ones before a non-trivial change. `blackro/mcmc.py` states the contract of the kernel. The decisions behind it:
+
+- **One kernel class.** Every BlackJAX MCMC sampler is called as `algorithm(logdensity_fn, **parameters)` and returns an `init`/`step` pair. `BlackJAXKernel` relies only on that shape, so a new BlackJAX sampler needs no change here. `NUTS` and `MCLMC` are presets of it.
+- **NumPyro's `MCMC` runs the loop.** blackro has no driver of its own. Chain methods, thinning, `extra_fields`, `Predictive`, pickling and the ArviZ converter come from NumPyro.
+- **The adaptation runs inside `init`,** and the loop then skips `num_warmup` iterations (the `skip` counter of `KernelState`). BlackJAX's adaptations expose only a `run` function, so they cannot be stepped inside NumPyro's loop. The cost is that a run compiles two programs.
+- **Tuned arrays live in the state, static settings on the kernel.** `MCMC` compiles the sampling loop once for all chains, so a value that differs per chain must travel in the state. `init` is compiled, which makes "is it an array" a fact: a value that depends on the data cannot leave a compiled function as a Python number.
+- **One density per kernel.** The first `init` builds the log density, and every chain and later run uses it. A second density would not match the compiled loop, and the chain would freeze.
+- **The minibatch is a PRNG key.** BlackJAX passes an opaque minibatch to the gradient estimator. The kernel seeds the model with it, and the model's own subsampled plate or `numpyro.prng_key()` picks the rows.
+- **SMC, nested sampling and variational inference are recipes.** Those samplers do not produce chains, and BlackJAX leaves their loops to the caller. blackro builds their inputs (`prior_and_likelihood`) and has no drivers for them.
+- **What could go wrong without an error raises instead.** This is the main thing the package adds over hand-written glue. A change that makes a wrong result possible without an error needs a guard and a test.
+
+Dependencies: the package depends on `blackjax` and `numpyro` only (`jax` comes with both). `arviz` is a dev dependency: the ArviZ conversion is part of the contract and is tested, but the package never imports it. The extras are `dev`, `docs` and the umbrella `all`; there are no dependency groups, so `uv sync --extra all` builds the environment.
+
+**BlackJAX and NumPyro change often, and this package follows them.** When an old release of one of them does not work with the code, raise the lower bound in `pyproject.toml`; write no compatibility branch for it. The `minimum-versions` job of CI reads the lower bounds from `pyproject.toml`, and the weekly `upstream` workflow runs the suite against the `main` branches of both libraries. The kernel depends on things that can change without notice: NumPyro marks `initialize_model`, `potential_energy`, `constrain_fn` and `compute_log_probs` as experimental, `MCMC` reads the private attribute `_sample_fn` of a kernel, ArviZ reads `_max_tree_depth`, and the BlackJAX attribute names that the kernel reads are listed in `blackro/names.py`.
+
+## Conventions
+
+- **Functional style:** besides the kernel classes, everything is a pure function. Pass PRNG keys explicitly and split them with `jax.random.split`. Functions take one unconstrained position; `jax.vmap` makes batches.
+- **`rng_key` first:** every function that consumes randomness takes `rng_key` as its first parameter (first after `self` for methods), required and positional.
+- **BlackJAX names inside, NumPyro names outside:** sampler and adaptation parameters keep BlackJAX's names (`target_acceptance_rate`, `max_num_doublings`). `KernelState` answers to NumPyro's names (`z`, `diverging`, `potential_energy`, `energy`, `num_steps`, `accept_prob`, `adapt_state`), because `MCMC` and ArviZ's NumPyro converter read those.
+- **A parameter is given once.** `BlackJAXKernel._build` passes the user's parameters, the static ones and the tuned ones as separate keyword arguments, so a duplicate is Python's own `TypeError`. Keep it that way: a merged dictionary would let one value win without a message.
+- **The one side effect in traced code:** `init` assigns `self._static` while `jax.jit` traces the adaptation, and stores the compiled function in `self._warmup`. `_static` is reset only when a new function is compiled. Keep the two together.
+- **Integer literals:** write integers with four or more digits with underscore separators: `1_000`, `10_000`.
+- **Names:** a fixed value that the package compares against, reads by name or passes on lives in `blackro/names.py` as a `Final` attribute of a plain class (`Field`, `Info`, `State`, `SiteType`) or as a module-level `Final` constant with an attribute docstring. Package code (`blackro/`, `scripts/`) never spells these values as literals, also not inside `==`, `in`, `hasattr` or `getattr`; `tests/test_names.py` enforces this with an AST walk that skips docstrings and `__all__`. Tests, notebooks, docstrings and the README keep the literals on purpose: they pin the values, which users type in `extra_fields`. `names.py` imports nothing from the package and is documented in the reference (section *Names*).
+
+  Where a value goes depends on its kind:
+
+  | Kind of value | Home | Example |
+  |---|---|---|
+  | NumPyro name of a `KernelState` field | `names.Field` | `Field.DIVERGING` |
+  | BlackJAX attribute that the package reads by name | `names.Info`, `names.State` | `Info.NONANS`, `State.POSITION` |
+  | NumPyro site type that the package matches | `names.SiteType` | `SiteType.SAMPLE` |
+  | Number or seed that the code depends on | a module-level `Final` in `names.py` | `MCLMC_BUDGET_FACTOR` |
+  | Key of NumPyro's message protocol | a literal | `site["type"]` |
+  | Default of a public parameter | a literal in the signature | `target_acceptance_rate=0.8` |
+  | Parameter name or value inside an error message | a literal | `'cross_chain=True needs ...'` |
+  | Number that follows from the line it is on | a literal | the three keys of `random.split(key, 3)` |
+
+- **No private imports across modules:** code under `blackro/` and `scripts/` never imports an underscore-prefixed `blackro` name from another module. When a helper is needed in a second module, give it a public name and list it in `reference:`. `tests/test_package.py` enforces the rule. Tests may import a private helper.
+
+## Hard requirements
+
+- Every function (public and private) in `blackro/` and `scripts/` has complete input and return type hints, checked with `ty`; `tests/test_package.py` fails on a missing hint.
+- Every public function and class has a NumPy-style docstring (ruff `D`).
+- **Line length:** the formatter targets 99 characters, and `E501` only fires above 120. The 100 to 120 band is for lines the formatter cannot wrap (a trailing `# ty: ignore`, a long string literal); do not write new code past 99 on purpose.
+- The package uses plain type hints. It has no runtime type checking and no shape annotations (`beartype` and `jaxtyping` are not dependencies).
+- **Sampled values and `ty`:** NumPyro annotates `numpyro.sample` as returning `ArrayLike`, and BlackJAX types `AdaptationAlgorithm.run` without `num_steps`. `pyproject.toml` ignores the rules those two facts trigger under `tests/**` and `docs/examples/**`, and nothing else; write models and BlackJAX calls there as a user writes them. In `blackro/`, a `# ty: ignore[rule]` with the reason on the line above is the way to pass a BlackJAX type that is too narrow.
+
+## Tests
+
+For the tests, we use `pytest`. `make tests` runs the suite in parallel with pytest-xdist (`-n auto`); a plain `uv run pytest tests/test_foo.py` stays sequential for debugging.
+
+- **Both precisions.** CI runs the suite in single and in double precision (`JAX_ENABLE_X64=1 uv run pytest -n auto`). The fixtures in `tests/conftest.py` draw their data as `float32`, so the data and the reference numbers are the same in both modes; keep the dtype argument when you add a fixture.
+- **Statistical tests compare with a reference.** `REFERENCE` in `tests/conftest.py` holds the posterior means and standard deviations of the regression model from a long NumPyro NUTS run. `assert_matches_reference` checks a sampler against it. A new sampler or adaptation gets a row in `SAMPLERS` or `ADAPTATIONS` of `tests/test_mcmc.py`.
+- **Every fixed bug gets the test that would have caught it,** named after the behavior, not the bug.
+- **The ArviZ contract** is `tests/test_arviz.py`. It follows the ArviZ guide "Converting NumPyro objects to DataTree"; when the guide changes, change the test with it.
+- Do not add tests for notebook-specific claims: a test that compares the prose of one example notebook with its stored outputs breaks on every re-execution and checks no package behavior. `make notebooks` runs every notebook from top to bottom.
+- Test files carry no explanatory comments, full-line or trailing: a test says what it checks through its name and, when needed, its docstring. Keep only the directives tools read (`# ty: ignore[...]`, `# noqa`, `# pragma: no cover`).
+- `README.md` is a pytest doctest file (`--doctest-glob`): every `>>>` example in it runs in the suite, so keep the examples self-contained and prompt-formatted, and keep the blank line before each closing fence (without it pytest reads the fence as expected output). The README renders on three surfaces: GitHub, PyPI (`readme = "README.md"`) and the docs landing page (great-docs inlines it into `index.qmd`). Keep it short: a description and a few quickstart examples.
+
+## Docstrings
+
+We use NumPy-like docstrings: https://numpydoc.readthedocs.io/en/latest/format.html
+
+### Docstring markup
+
+The docs site renders docstrings as Quarto Markdown with great-docs (pinned to `great-docs==0.18.0`), which does not run any Sphinx or RST conversion for NumPy-style docstrings: `:func:`, `:class:`, `:math:` and `.. math::` show up literally. Write the markup great-docs renders:
+
+- Code is a single-backtick span. Cross references are code spans that great-docs links against the API reference: `` `~~blackro.mcmc.BlackJAXKernel` `` links to the page and displays `BlackJAXKernel` (the `~~` prefix shortens the display; a single `~` breaks the link). A symbol only links when it is listed under `reference:` in `great-docs.yml`. great-docs also links a bare code span that matches a documented name by suffix, so a span such as `` `num_steps` `` links to `KernelState.num_steps`: reword when that is the wrong target.
+- Math is `$...$` inline and a `$$` block on its own lines (blank line before and after); a docstring that contains a backslash is a raw string (`r"""`).
+- Code blocks are fenced (```` ```python ````) after a sentence that ends in a colon, at the docstring's indentation; ruff's `docstring-code-format` reformats what parses as Python.
+- Links are Markdown `[text](url)`.
+
+## Documentation
+
+The docs site is built with [great-docs](https://github.com/posit-dev/great-docs) (config in `great-docs.yml`) and published to https://juanitorduz.github.io/blackro/. Build it locally with `make docs` (or `make docs-preview`). Building the docs requires [Quarto](https://quarto.org/docs/get-started/), a system binary that is separate from the Python dependencies.
+
+The API reference is a curated list under the `reference:` section of `great-docs.yml`. **When you add, rename or remove a public function or class, update `reference:` accordingly.** `tests/test_docs_reference.py` fails if a public symbol is missing from the reference or if a listed name no longer exists.
+
+great-docs also generates the agent-facing files at build time (`skill.md`, `llms.txt`, `llms-full.txt`) from `pyproject.toml`, the `reference:` sections and the docstrings. The hand-maintained part is the `skill:` block of `great-docs.yml` (decision table, gotchas, best practices): **update it when a convention of this file or a limit in a docstring changes.**
+
+The site is not versioned yet. `scripts/build_docs.py` is the notebook part of the script of `numpyro_forecast`; port its release-snapshot part from there when a second release makes a stable and a development site worth having.
+
+The limits of the package are documented where a user meets them: in the `Notes` section of the docstring of `BlackJAXKernel`, `MCLMC`, `keyed_minibatch` and `prior_and_likelihood`. A new limit goes there, not in the README.
+
+### Developing example notebooks
+
+New example notebooks go in `docs/examples/`. The `.qmd` wrapper pages are generated at build time by `scripts/build_docs.py` into the gitignored `docs/example_pages/`, which is the `dir` of the Examples section in `great-docs.yml`; never point that section at `docs/examples/` itself, because great-docs publishes every notebook in a section's `dir` and would then show each example twice.
+
+Author notebooks with [jupytext](https://jupytext.readthedocs.io/) as a `py:percent` script, not by editing the `.ipynb` JSON: write `docs/examples/<name>.py` with `# %%` cell markers, then convert and execute it in one step with `uv run jupytext --to notebook --execute docs/examples/<name>.py`. Only the `.ipynb` is committed: delete the `.py` afterwards. The committed notebook stores its outputs, so the docs build never re-executes it.
+
+Each notebook feeds the card grid on the Examples index page: set a short plain-text `description` in the notebook-level metadata (no Markdown, LaTeX or HTML special characters), and tag the code cell whose figure is the card thumbnail with a `thumbnail` cell tag. A jupytext round trip keeps the `description` only when the notebook metadata carries `jupytext.notebook_metadata_filter: description`, and keeps cell tags unless `cell_metadata_filter: -all` is set. **The thumbnail is a single landscape panel, about twice as wide as tall** (`figsize=(12, 6)`); `tests/test_build_docs.py` checks the description, the tag and the aspect ratio of every committed notebook.
+
+In a notebook, call `numpyro.set_host_device_count(n)` before `import blackjax` and `import blackro`: BlackJAX starts the JAX backend at import, and the call has no effect after that.
+
+### Example notebook style
+
+These conventions apply to every example notebook under `docs/examples/`; `getting_started.ipynb` is the reference implementation. The [Writing](#writing) rules below apply to every markdown cell.
+
+#### Storyline
+
+- One idea per section, in the order a reader needs it: data, the model (specification, priors, the model function), fitting, diagnostics, results, discussion. A reader must be able to follow the notebook top to bottom without jumping ahead.
+- **Every figure and every table gets a takeaway**, in a markdown cell right after it: what the reader should see, with the concrete numbers read off the output. The markdown cell before a figure says what is plotted; the one after says what it means.
+- Every number in the prose is read from the executed outputs of the same run. After re-executing, re-read the outputs and patch the prose.
+
+#### Model specification
+
+- Write the model as display math (`$$ \begin{align*} ... \end{align*} $$`) with a short definition of every symbol, then list every prior as display math, one line per prior, followed by a paragraph of intuition: what the scale means on the scale of the data and why it is wide or tight.
+
+#### Helpers and code layout
+
+- Define every function and constant in the code cell of its first use or in the code cell right before it, never in a block of definitions at the top.
+- Every `for` loop has a blank line before and after it, at every indentation level (the only exception is a loop that is the first statement of a block).
+- **No `print` in notebook code cells.** Show the information in a figure instead: the divergence count of an MCMC fit goes in the title of its diagnostic plot, a shape goes in a code comment, and a check that the prose does not quote is an `assert`. Do not use `%%time`, `%time` or `%timeit` either.
+- Separate the steps of a cell with blank lines and a one-line comment per step; comment array code shape by shape (`# (n_obs,)`).
+- One topic per cell. No dead code: no variable that is never used, no unused import.
+- Do not use `plt.show()`.
+- Do not store environment warnings in the outputs. Filter them with `warnings.filterwarnings` in the setup cell, and pass `progress_bar=False` to `MCMC`.
+
+#### Figures and tables
+
+- Prefer a figure to a table. Put the summary numbers that the prose quotes on the figure they describe (title, legend label, annotation). Keep a table only for a value the prose quotes that no figure fits, and show it as the last expression of the cell.
+- Legends never overlap the plot and are never smaller than the default font (no `fontsize` below 10). Put legends outside the axes: `ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))`.
+- A legend lists every band it shows.
+- Multi-panel figures use `layout="constrained"` and a bold `suptitle`.
+
+#### Notebook prose
+
+- Link to other example notebooks and to the API reference with relative paths: `<example>.html` for another example and `../../reference/<entry>.html` for a reference page. Do not use absolute `https://juanitorduz.github.io/blackro/` URLs: they do not follow a PR preview.
+- When a decision was tested (a parameter changed, a sampler swapped), state the measured effect in one sentence, not an opinion.
+
+## Writing
+
+### Storyline and clarity
+
+These patterns apply to every markdown cell, to docstrings and to PR descriptions.
+
+- **Connected story, not patched sentences.** Each section opens with what it does and why the reader needs it, and closes with the step that leads to the next one.
+- **Open with the point, explicitly.** No question headlines, slogans or abrupt verbs as openers.
+- **Define before use.** Define every symbol, term and concept before its first use. One symbol per meaning. Write a new concept in bold where it is defined.
+- **One idea per sentence.** Split a sentence that carries several numbers or several clauses. Put formulas in display math, not packed inline.
+- **Bullets for lists.** Results, comparisons, steps and reasons go in bullet points, and the items keep the same order everywhere.
+- **Explain, do not assert.** Give the intuition or the derivation behind a claim, and cite a reference for a result that the text does not derive.
+- **Plain words.** Spell out private shorthand; prefer standard statistical terms.
+- **Read a figure, do not describe its construction.** Say why the figure is there and what it shows.
+- **Cut what carries no information:** sentences that hedge without content, and details the reader does not need for the next step.
+- **Name sections in italics** when the text refers to them, for example *The model*.
+
+### No em-dashes
+
+Do not use em-dashes (`—`) in any prose. Use the most natural alternative for the grammatical role the dash was playing: a colon for an explanation or expansion, a comma (or pair of commas) for a parenthetical aside, parentheses for a softer aside, a semicolon for a closely-related independent clause, or a full stop to start a new sentence.
+
+### No hard line breaks in prose
+
+When writing text files (`.txt`, `.md`, `.qmd`, and similar), do **not** wrap prose at a fixed column. Write each paragraph as a single long line and let the editor or renderer handle visual wrapping.
+
+- Yes: one line per paragraph, one line per bullet.
+- No: inserting newlines every 80 (or 100, or any other) characters inside a paragraph.
+
+Exceptions: code blocks, tables, YAML front matter, and anything where the newline is semantically meaningful (for example markdown lists): keep those formatted normally. Docstrings and code comments follow the 99-character line length of the code.
+
+### Latex Formulas
+
+Use explicit name distributions like $\text{Normal}(\mu, \sigma)$ instead of $\mathcal{N}(\mu, \sigma)$.
+
+### HDI Bands
+
+- Use latex format r"$94\%$ HDI" instead of "94% HDI" for matplotlib plots.
+- In the text, also use LaTex like $94\%$ HDI instead of "94% HDI".
+
+### Percentages
+
+In notebook prose, write every percentage as LaTeX, for example $30\%$, not as `30%` in a code span or as plain text.
+
+### American English spelling
+
+Use American English spelling. Do not use British English spelling.
+
+### Technical Writing
+
+Work on using Language ASD-STE100 simplified technical english.
+
+## Commands
+
+See the Makefile for the full workflow.
+
+```bash
+# Install dependencies
+uv sync --extra all
+# Run pre-commit hooks
+prek run --all-files
+# Lint and format
+uv run ruff check . && uv run ruff format --check .
+# Type check
+uv run ty check
+# Run tests (single precision, then double precision)
+uv run pytest -n auto
+JAX_ENABLE_X64=1 uv run pytest -n auto
+# Run the example notebooks
+make notebooks
+# Build the documentation site (output in great-docs/_site/)
+make docs
+# Preview the documentation locally with live reload
+make docs-preview
+```
+
+A release is a GitHub Release whose tag is the bare version in `pyproject.toml` (`0.1.0`, no `v`): the `release` workflow builds the distributions, checks that `blackro.__version__` equals the tag, and publishes to TestPyPI and then to PyPI with trusted publishing.

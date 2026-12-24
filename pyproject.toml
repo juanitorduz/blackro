@@ -1,0 +1,160 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "blackro"
+version = "0.1.0"
+description = "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Juan Orduz", email = "juanitorduz@gmail.com" },
+]
+keywords = [
+    "bayesian",
+    "blackjax",
+    "jax",
+    "mcmc",
+    "numpyro",
+    "probabilistic-programming",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+]
+# The two libraries the package connects, and nothing else: jax comes with both. The lower
+# bounds are the oldest releases on which the test suite passes without changes to the code.
+dependencies = [
+    "blackjax>=1.6.1,<2",
+    "numpyro>=0.22.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "arviz>=1.4",
+    "funsor>=0.4.6",
+    "ipykernel>=6.29",
+    "jupytext>=1.16",
+    "matplotlib>=3.8",
+    "nbconvert>=7.0",
+    "nbmake>=1.5",
+    "prek>=0.4.5",
+    "pytest-cov>=5.0",
+    "pytest-xdist",
+    "pytest>=8.0",
+    "pyyaml>=6.0.2",
+    "ruff==0.17.8",
+    "ty==1.5.0",
+]
+docs = [
+    "great-docs==0.18.0",
+]
+all = ["blackro[dev,docs]"]
+
+[project.urls]
+Homepage = "https://juanitorduz.github.io"
+Documentation = "https://juanitorduz.github.io/blackro/"
+Repository = "https://github.com/juanitorduz/blackro"
+Issues = "https://github.com/juanitorduz/blackro/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["blackro"]
+
+[tool.uv]
+default-groups = []
+
+[tool.ruff]
+extend-include = ["*.ipynb"]
+line-length = 99
+target-version = "py312"
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = ["B", "D", "E", "F", "I", "RUF", "S", "UP", "W"]
+ignore = [
+    "B008",
+    "B904",
+    "RUF001",
+    "RUF002",
+    "RUF012",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = [
+    "D",
+    "S101",
+]
+"docs/examples/*" = [
+    "B018",
+    "D103",
+    "E402",
+    "E702",
+    "E703",
+]
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "README.md"]
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "--cov=blackro",
+    "--cov-report=term-missing",
+    "--cov-report=xml",
+    "--no-cov-on-fail",
+    "--durations=10",
+    "--color=yes",
+    "--doctest-glob=README.md",
+]
+doctest_optionflags = ["ELLIPSIS", "NORMALIZE_WHITESPACE"]
+# BlackJAX and NumPyro change often: a deprecation that reaches blackro fails the suite.
+filterwarnings = [
+    "error::DeprecationWarning",
+    "error::FutureWarning",
+]
+
+[tool.coverage.run]
+source = ["blackro"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+# numpyro annotates `numpyro.sample` and `numpyro.deterministic` as returning
+# `jax.typing.ArrayLike` (a union with Python scalars), so indexing or passing a sampled value
+# to an Array-typed parameter is a diagnostic. BlackJAX types `AdaptationAlgorithm.run` without
+# `num_steps`. Models and BlackJAX calls in the tests and the example notebooks are written as
+# a user writes them, so the rules those two facts trigger are ignored there.
+[[tool.ty.overrides]]
+include = ["tests/**", "docs/examples/**"]
+
+[tool.ty.overrides.rules]
+not-subscriptable = "ignore"
+invalid-argument-type = "ignore"
+invalid-explicit-return = "ignore"
+missing-attribute = "ignore"
+unknown-argument = "ignore"
+too-many-positional-arguments = "ignore"
+unsupported-operator = "ignore"

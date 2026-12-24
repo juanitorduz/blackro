@@ -1,0 +1,199 @@
+# Great Docs Configuration
+# See https://posit-dev.github.io/great-docs/user-guide/configuration.html
+
+# Module Name (optional)
+# ----------------------
+# Set this if your importable module name differs from the project name.
+# Example: project 'py-yaml12' with module name 'yaml12'
+# module: yaml12
+
+# Docstring Parser
+# ----------------
+# The docstring format used in your package (numpy, google, or sphinx)
+parser: numpy
+
+# Dynamic Introspection
+# ---------------------
+# Use runtime introspection for more accurate documentation (default: true)
+# Set to false if your package has cyclic alias issues (e.g., PyO3/Rust bindings)
+dynamic: true
+
+# API Discovery Settings
+# ----------------------
+# Exclude items from auto-documentation
+exclude:
+  - __version__
+
+# Logo & Favicon
+# ---------------
+# Point to a single logo file (replaces the text title in the navbar):
+# logo: assets/logo.svg
+#
+# For light/dark variants:
+# logo:
+#   light: assets/logo-light.svg
+#   dark: assets/logo-dark.svg
+#
+# To show the text title alongside the logo, add: show_title: true
+
+# Author Information
+# ------------------
+# Author metadata for display in the landing page sidebar
+# You can add additional fields: github, orcid, affiliation, homepage
+authors:
+  - name: Juan Orduz
+    role: Author
+    # affiliation:
+    email: juanitorduz@gmail.com
+    # github:
+    # orcid:
+    # homepage:
+
+# Funding / Copyright Holder
+# --------------------------
+# Credit the organization that funds or holds copyright for this package.
+# Displays in sidebar and footer. Homepage and ROR provide links.
+# funding:
+#   name: "Posit Software, PBC"
+#   roles:
+#     - Copyright holder
+#     - funder
+#   homepage: https://posit.co
+#   ror: https://ror.org/03wc8by49
+
+# API Reference Structure
+# -----------------------
+# Customize the sections below to organize your API documentation.
+# - Reorder items within a section to change their display order
+# - Move items between sections or create new sections
+# - Use 'members: false' to exclude methods from documentation
+# - Add 'desc:' to sections for descriptions
+
+reference:
+  - title: Kernels
+    desc: NumPyro MCMC kernels that run a BlackJAX sampler, and the state they carry.
+    contents:
+      - mcmc.BlackJAXKernel
+      - mcmc.NUTS
+      - mcmc.MCLMC
+      - mcmc.KernelState
+
+  - title: Adaptation
+    desc: Warmup routines beyond the ones BlackJAX ships.
+    contents:
+      - adaptation.mclmc_adaptation
+
+  - title: Stochastic gradient MCMC
+    desc: Minibatch support for BlackJAX's stochastic gradient samplers.
+    contents:
+      - sgmcmc.keyed_minibatch
+      - sgmcmc.minibatch_model
+
+  - title: SMC and nested sampling
+    desc: Inputs that BlackJAX's SMC and nested sampling algorithms take from a NumPyro model.
+    contents:
+      - util.prior_and_likelihood
+
+  - title: Names
+    desc: Names and constants shared with NumPyro and BlackJAX.
+    contents:
+      - names.Field
+      - names.Info
+      - names.State
+      - names.SiteType
+      - names.MCLMC_BUDGET_FACTOR
+      - names.POSTPROCESS_SEED
+
+# Example notebooks live in docs/examples/. The .qmd wrapper pages that embed
+# their stored outputs are generated at build time by scripts/build_docs.py
+# (no re-execution), so only the notebooks themselves are committed. The script
+# generates the gitignored docs/example_pages/ (the wrappers, their _src/
+# notebook copies and the card thumbnails) and removes it after the build;
+# `output` keeps the published URLs at docs/examples/. Never point the section
+# at docs/examples/: great-docs 0.18.0 publishes every notebook in a section's
+# dir, so each example would get a second page.
+sections:
+  - title: Examples
+    dir: docs/example_pages
+    output: docs/examples
+    index: true
+    index_columns: 2
+
+# GitHub Integration
+# ------------------
+# Repository URL is auto-detected from the git remote / pyproject URLs.
+github_style: widget
+
+# Site URL
+# --------
+# Canonical address of the deployed documentation site.
+# Required for subdirectory deployments, skills page install commands,
+# .well-known/ discovery, and sitemaps.
+site_url: "https://juanitorduz.github.io/blackro/"
+
+# Agent Skills (skill.md)
+# -----------------------
+# great-docs auto-generates skill.md (served at /skill.md and under
+# /.well-known/agent-skills/) from pyproject.toml and the reference: sections
+# above. The API overview stays generated; the entries below are the
+# hand-maintained part and hold what cannot be inferred from docstrings. Keep
+# them in sync with the README.
+skill:
+  decision_table:
+    - need: "NUTS on a NumPyro model with BlackJAX"
+      use: "MCMC(blackro.NUTS(model), num_warmup=..., num_samples=...)"
+    - need: "Microcanonical Langevin Monte Carlo"
+      use: "MCMC(blackro.MCLMC(model), ...) on standardized data"
+    - need: "Any other BlackJAX MCMC sampler"
+      use: "blackro.BlackJAXKernel(model, blackjax.<sampler>, **parameters)"
+    - need: "Another BlackJAX adaptation"
+      use: "blackro.BlackJAXKernel(model, blackjax.nuts, functools.partial(blackjax.window_adaptation_low_rank, blackjax.nuts))"
+    - need: "Stochastic gradient MCMC with minibatches"
+      use: "blackro.keyed_minibatch(blackjax.sgld(jax.grad(logdensity_fn)), step_size=...) inside the algorithm function of BlackJAXKernel"
+    - need: "Inputs for BlackJAX SMC or nested sampling"
+      use: "blackro.prior_and_likelihood(rng_key, model, num_particles, model_args)"
+    - need: "ArviZ DataTree of a run"
+      use: "arviz.from_numpyro(mcmc), with extra_fields=(\"num_steps\", \"energy\") for the sample stats"
+  gotchas:
+    - "num_warmup of MCMC is the budget of the adaptation: the adaptation runs inside the kernel's init and the loop then skips num_warmup iterations. Without an adaptation it is ordinary burn-in."
+    - "Parameters keep BlackJAX's names (target_acceptance_rate, max_num_doublings, is_mass_matrix_diagonal). A parameter that the user fixes and the adaptation also returns raises TypeError. A setting the adaptation does not return, such as integrator, goes to both the sampler and the adaptation."
+    - "NUTS and MCLMC need num_warmup > 0. For fixed parameters use BlackJAXKernel(model, blackjax.nuts, step_size=..., inverse_mass_matrix=...) and pass init_params near the mode."
+    - "MCLMC needs standardized data or a start near the mode, and zero divergences do not mean that it converged: check r_hat and the effective sample size."
+    - "To continue from mcmc.last_state use the same kernel object or pickle the whole MCMC object."
+    - "Stochastic gradient samplers reject discrete latent sites and latent sites inside a subsampled plate with ValueError."
+    - "blackjax.csgld with zeta > 0 samples a flattened density: its draws are not posterior draws."
+  best_practices:
+    - "Run several chains with chain_method=\"vectorized\", or call numpyro.set_host_device_count(n) for parallel chains before importing blackjax or blackro (BlackJAX starts the JAX backend at import, and the call has no effect after that)."
+    - "Write integers with four or more digits with underscores (1_000) and thread PRNG keys explicitly with jax.random.split."
+
+# Make embedded notebook output images responsive so wide matplotlib figures
+# fit the content column instead of overflowing (they carry explicit
+# width/height attributes and lack Bootstrap's .img-fluid class).
+include_in_header:
+  - text: |
+      <style>
+      .cell-output-display img { max-width: 100%; height: auto; }
+      </style>
+
+# Site Settings
+# -------------
+# site:
+#   theme: flatly              # Quarto theme (default: flatly)
+#   toc: true                  # Show table of contents (default: true)
+#   toc-depth: 2               # TOC heading depth (default: 2)
+#   toc-title: On this page    # TOC title (default: "On this page")
+
+# Jupyter Kernel
+# --------------
+# Jupyter kernel to use for executing code cells in .qmd files.
+# This is set at the project level so it applies to all pages, including
+# auto-generated API reference pages. Can be overridden in individual .qmd
+# file frontmatter if needed for special cases.
+jupyter: python3
+
+# CLI Documentation
+# -----------------
+# cli:
+#   enabled: true              # Enable CLI documentation
+#   module: my_package.cli     # Module containing Click commands
+#   name: cli                  # Name of the Click command object
