@@ -158,8 +158,8 @@ Initialize the model, run the adaptation and return the first state.
 ::: {.doc-definition-items}
 <code> [ValueError]{.doc-parameter-annotation}</code>
 
-:   If `cross_chain=True` and the keys are not batched, or if the sampler does not keep
-    one position per latent site.
+:   If `cross_chain=True`, an adaptation runs and the keys are not batched, or if the
+    sampler does not keep one position per latent site.
 :::
 
 postprocess_fn(self, model_args: tuple[Any, ...], model_kwargs: dict[str, Any] | None) -> Callable[..., dict[str, Array]]

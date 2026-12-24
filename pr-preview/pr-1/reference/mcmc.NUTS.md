@@ -4,7 +4,7 @@ BlackJAX NUTS with Stan-style window adaptation.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L425-L474)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L436-L485)
 
 ``` python
 mcmc.NUTS(
