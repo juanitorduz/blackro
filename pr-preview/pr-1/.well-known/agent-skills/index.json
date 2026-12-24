@@ -1,0 +1,11 @@
+{
+  "skills": [
+    {
+      "name": "blackro",
+      "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC. Use when writing Python code that uses the blackro package.",
+      "files": [
+        "SKILL.md"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,726 @@
+----------------------------------------------------------------------
+This is the API documentation for the blackro library.
+----------------------------------------------------------------------
+
+
+## Kernels
+
+NumPyro MCMC kernels that run a BlackJAX sampler, and the state they carry.
+
+
+BlackJAXKernel(model: Callable[..., Any], algorithm: Callable[..., SamplingAlgorithm], adaptation: Callable[..., AdaptationAlgorithm] | None = None, *, cross_chain: bool = False, init_strategy: Callable[..., Any] = init_to_uniform, validate_grad: bool = True, **parameters: Any)
+
+Run any BlackJAX MCMC sampler with `numpyro.infer.MCMC`.
+
+::: {.doc-text}
+
+`num_warmup` of `MCMC` is the budget of the adaptation. Without an adaptation it is
+ordinary burn-in.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[model]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation}</code>
+
+:   NumPyro model.
+
+<code>[algorithm]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., SamplingAlgorithm]]{.doc-parameter-annotation}</code>
+
+:   Called as `algorithm(logdensity_fn, **parameters)`, returns a BlackJAX
+    `SamplingAlgorithm`. The MCMC samplers in the `blackjax` namespace have this shape.
+
+<code>[adaptation]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., AdaptationAlgorithm] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Called as `adaptation(logdensity_fn)`, returns a BlackJAX `AdaptationAlgorithm`, for
+    example `partial(blackjax.window_adaptation, blackjax.nuts)`.
+
+<code>[cross_chain]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
+
+:   Hand all chains to one adaptation (MEADS, ChEES). Needs `chain_method="vectorized"`.
+
+<code>[init_strategy]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [init_to_uniform]{.doc-parameter-default}</code>
+
+:   NumPyro initialization strategy.
+
+<code>[validate_grad]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+
+:   Whether the starting point must have finite gradients. Set it to `False` for a
+    gradient-free sampler on a model that JAX cannot differentiate in reverse mode.
+
+<code>[**parameters]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation}</code>
+
+:   Fixed parameters of `algorithm`, under BlackJAX's names. A parameter that the
+    adaptation also returns raises `TypeError`. A setting the adaptation does not return,
+    such as `integrator`, must be given both here and to the adaptation.
+:::
+
+## Notes {.doc-notes}
+
+- **Fixed parameters need a sensible start.** With a hand-set step size, pass `init_params`
+  near the mode to `MCMC.run`: a step size that fits the mode is too large in the tails,
+  and a chain that starts there can stay frozen.
+- **Warmup draws are not available.** `collect_warmup=True` returns copies of the state
+  after the adaptation. NumPyro's progress bar does not show the adaptation;
+  `with blackjax.progress_bar(): mcmc.run(...)` does.
+- **Parallel chains on a CPU.** Call `numpyro.set_host_device_count(n)` before importing
+  `blackjax` or `blackro`: BlackJAX starts the JAX backend at import, and the call has no
+  effect after that. `chain_method="vectorized"` needs no such call.
+- **Compilation.** The adaptation and the sampling loop are two compiled programs, so a
+  run compiles about twice as long as NumPyro's own NUTS. Chains of one run share them.
+  A second run with new data compiles the adaptation again, also with
+  `jit_model_args=True`.
+- **Continuation.** To continue from `mcmc.last_state`, use the same kernel object or
+  pickle the whole `MCMC` object: static settings and the model's density are on the
+  kernel, not in the state.
+- **`param` sites keep the value of the first run** on a kernel, as in NumPyro's HMC.
+- `blackjax.orbital_hmc` and the Laplace samplers do not return one position per latent
+  site, so they raise.
+
+## Examples {.doc-examples}
+
+A sampler with fixed parameters:
+
+```python
+kernel = BlackJAXKernel(model, blackjax.slice_sampling, width=0.2)
+mcmc = MCMC(kernel, num_warmup=1_000, num_samples=1_000)
+mcmc.run(random.key(0), x, y)
+```
+
+Another adaptation for NUTS. Any BlackJAX adaptation fits through `functools.partial`:
+
+```python
+low_rank = partial(blackjax.window_adaptation_low_rank, blackjax.nuts)
+kernel = BlackJAXKernel(model, blackjax.nuts, low_rank)
+```
+
+A cross-chain adaptation. ChEES takes more arguments than the other adaptations, so it
+needs a small function:
+
+```python
+def chees(logdensity_fn):
+    tuner = blackjax.chees_adaptation(logdensity_fn, num_chains=32)
+
+    def run(rng_key, positions, num_steps):
+        return tuner.run(rng_key, positions, 0.1, optax.adam(0.02), num_steps)
+
+    return AdaptationAlgorithm(run)
+
+
+kernel = BlackJAXKernel(model, blackjax.dhmc, chees, cross_chain=True)
+mcmc = MCMC(
+    kernel, num_warmup=1_000, num_samples=500, num_chains=32, chain_method="vectorized"
+)
+```
+
+__getstate__(self) -> dict[str, Any]
+
+Leave the compiled adaptation out of pickles.
+
+init(self, rng_key: Array, num_warmup: int, init_params: dict[str, Array] | None, model_args: tuple[Any, ...], model_kwargs: dict[str, Any] | None) -> KernelState
+
+Initialize the model, run the adaptation and return the first state.
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[rng_key]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Array]{.doc-parameter-annotation}</code>
+
+:   One PRNG key, or one key per chain with `chain_method="vectorized"`.
+
+<code>[num_warmup]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation}</code>
+
+:   Number of steps the adaptation may spend.
+
+<code>[init_params]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Array] | None]{.doc-parameter-annotation}</code>
+
+:   Unconstrained starting position, or `None` to use `init_strategy`.
+
+<code>[model_args]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [tuple[Any, ...]]{.doc-parameter-annotation}</code>
+
+:   Positional arguments of the model.
+
+<code>[model_kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Any] | None]{.doc-parameter-annotation}</code>
+
+:   Keyword arguments of the model.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [KernelState]{.doc-parameter-annotation}</code>
+
+:   The state after the adaptation, with `skip` set to `num_warmup`.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ValueError]{.doc-parameter-annotation}</code>
+
+:   If `cross_chain=True` and the keys are not batched, or if the sampler does not keep
+    one position per latent site.
+:::
+
+postprocess_fn(self, model_args: tuple[Any, ...], model_kwargs: dict[str, Any] | None) -> Callable[..., dict[str, Array]]
+
+Return the map from the unconstrained position to the sites of the model.
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[model_args]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [tuple[Any, ...]]{.doc-parameter-annotation}</code>
+
+:   Positional arguments of the model.
+
+<code>[model_kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Any] | None]{.doc-parameter-annotation}</code>
+
+:   Keyword arguments of the model.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Callable]{.doc-parameter-annotation}</code>
+
+:   Maps one unconstrained position to the constrained latent sites and the
+    deterministic sites.
+:::
+
+sample(self, state: KernelState, model_args: tuple[Any, ...], model_kwargs: dict[str, Any] | None) -> KernelState
+
+Advance every chain by one step, or skip while the warmup budget is spent.
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[state]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [KernelState]{.doc-parameter-annotation}</code>
+
+:   Current state.
+
+<code>[model_args]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [tuple[Any, ...]]{.doc-parameter-annotation}</code>
+
+:   Positional arguments of the model.
+
+<code>[model_kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Any] | None]{.doc-parameter-annotation}</code>
+
+:   Keyword arguments of the model.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [KernelState]{.doc-parameter-annotation}</code>
+
+:   The next state.
+:::
+
+NUTS(model: Callable[..., Any], *, target_acceptance_rate: float = 0.8, is_mass_matrix_diagonal: bool = True, max_num_doublings: int = 10, init_strategy: Callable[..., Any] = init_to_uniform)
+
+BlackJAX NUTS with Stan-style window adaptation.
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[model]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation}</code>
+
+:   NumPyro model.
+
+<code>[target_acceptance_rate]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[0.8]{.fl}]{.doc-parameter-default}</code>
+
+:   NumPyro calls this `target_accept_prob`.
+
+<code>[is_mass_matrix_diagonal]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+
+:   `False` adapts a full mass matrix. NumPyro calls the opposite `dense_mass`.
+
+<code>[max_num_doublings]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[10]{.dv}]{.doc-parameter-default}</code>
+
+:   NumPyro calls this `max_tree_depth`.
+
+<code>[init_strategy]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [init_to_uniform]{.doc-parameter-default}</code>
+
+:   NumPyro initialization strategy.
+:::
+
+## Notes {.doc-notes}
+
+`MCMC` must run with `num_warmup > 0`. For fixed parameters use
+`BlackJAXKernel(model, blackjax.nuts, step_size=..., inverse_mass_matrix=...)`.
+
+## Examples {.doc-examples}
+
+```python
+mcmc = MCMC(NUTS(model), num_warmup=1_000, num_samples=1_000, num_chains=4)
+mcmc.run(random.key(0), x, y, extra_fields=("num_steps", "energy"))
+mcmc.print_summary()
+idata = arviz.from_numpyro(mcmc)
+```
+
+MCLMC(model: Callable[..., Any], *, desired_energy_var: float = 0.0005, init_strategy: Callable[..., Any] = init_to_uniform)
+
+BlackJAX microcanonical Langevin Monte Carlo with its own adaptation.
+
+::: {.doc-text}
+
+MCLMC has no accept/reject step, so its draws carry a small bias that `desired_energy_var`
+controls. It needs at least two latent dimensions.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[model]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation}</code>
+
+:   NumPyro model.
+
+<code>[desired_energy_var]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[0.0005]{.fl}]{.doc-parameter-default}</code>
+
+:   Energy variance per dimension that the adaptation aims for.
+
+<code>[init_strategy]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [init_to_uniform]{.doc-parameter-default}</code>
+
+:   NumPyro initialization strategy.
+:::
+
+## Notes {.doc-notes}
+
+- `MCMC` must run with `num_warmup > 0`.
+- **The adaptation is also the burn-in.** Standardize the data or start near the mode
+  (`init_strategy=init_to_value(...)`). On unstandardized data the adaptation can collapse:
+  every draw is then reported as divergent.
+- **Zero divergences do not mean that the chain converged.** With a short `num_warmup`, or
+  with posterior scales that differ by orders of magnitude, the draws can be wrong while no
+  step fails. Check `r_hat` and the effective sample size over several chains.
+
+KernelState()
+
+What `numpyro.infer.MCMC` carries from step to step.
+
+::: {.doc-text}
+
+The fields hold BlackJAX objects unchanged, so `extra_fields=("info.acceptance_rate",
+"parameters.step_size")` works. The properties give the same values under the names that
+NumPyro's own kernels use. ArviZ's NumPyro converter reads those names, so
+`extra_fields=("num_steps", "energy")` and `arviz.from_numpyro(mcmc)` work as with
+`numpyro.infer.NUTS`. A property raises `ValueError` when the sampler has no such
+quantity, for example `energy` for a slice sampler.
+:::
+
+## Attributes {.doc-attributes}
+
+::: {.doc-definition-items}
+<code>[state]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation}</code>
+
+:   State of the BlackJAX sampler. Its `position` has one entry per latent site.
+
+<code>[info]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation}</code>
+
+:   What BlackJAX returned with the last step (zeros before the first step).
+
+<code>[parameters]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Any]]{.doc-parameter-annotation}</code>
+
+:   Tuned parameters of this chain, all arrays. Empty without an adaptation.
+
+<code>[skip]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Array]{.doc-parameter-annotation}</code>
+
+:   Loop iterations still to skip, because the adaptation already spent the warmup.
+
+<code>[rng_key]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Array]{.doc-parameter-annotation}</code>
+
+:   Key of the next step.
+:::
+
+accept_prob: Array
+
+Acceptance rate of the last transition.
+
+adapt_state: dict[str, Any]
+
+The tuned parameters, so that `extra_fields=("adapt_state.step_size",)` works.
+
+diverging: Array
+
+Whether the last step diverged (`False` for samplers without the concept).
+
+energy: Array
+
+Hamiltonian energy of the last transition (HMC family).
+
+num_steps: Array
+
+Integration steps of the last transition; ArviZ derives `tree_depth` from it.
+
+potential_energy: Array
+
+Minus the log density in the sampler state; ArviZ stores its negative as `lp`.
+
+::: {.doc-text}
+
+`blackjax.elliptical_slice` and `blackjax.mgrad_gaussian` keep only the non-Gaussian
+factor of the density in their state, so for them this is not the joint density.
+:::
+
+z: dict[str, Array]
+
+Unconstrained position.
+
+
+## Adaptation
+
+Warmup routines beyond the ones BlackJAX ships.
+
+
+mclmc_adaptation(logdensity_fn: Callable[..., Array], *, desired_energy_var: float = 0.0005, integrator: Callable[..., Any] = isokinetic_mclachlan) -> AdaptationAlgorithm
+
+Tune `L`, the step size and the diagonal preconditioner of `blackjax.mclmc`.
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[logdensity_fn]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Array]]{.doc-parameter-annotation}</code>
+
+:   Log density over the unconstrained position.
+
+<code>[desired_energy_var]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[0.0005]{.fl}]{.doc-parameter-default}</code>
+
+:   Energy variance per dimension that the tuner aims for. Lower means less bias and
+    smaller steps.
+
+<code>[integrator]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [isokinetic_mclachlan]{.doc-parameter-default}</code>
+
+:   Integrator used while tuning. Give the same one to `blackjax.mclmc`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [AdaptationAlgorithm]{.doc-parameter-annotation}</code>
+
+:   Its `run(rng_key, position, num_steps)` spends `num_steps` sampler steps, to within
+    two steps.
+:::
+
+## Notes {.doc-notes}
+
+BlackJAX's tuner can collapse to a step size of zero, for example from a start far in the
+tails in single precision, and it leaves that check to the caller. A collapsed step size is
+returned as NaN here, so that every later step reports a failure instead of a chain that
+silently never moves.
+
+
+## Stochastic gradient MCMC
+
+Minibatch support for BlackJAX's stochastic gradient samplers.
+
+
+keyed_minibatch(algorithm: SamplingAlgorithm, **step_parameters: Any) -> SamplingAlgorithm
+
+Turn a BlackJAX stochastic gradient sampler into a plain `SamplingAlgorithm`.
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[algorithm]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [SamplingAlgorithm]{.doc-parameter-annotation}</code>
+
+:   For example `blackjax.sgld(jax.grad(logdensity_fn))`.
+
+<code>[**step_parameters]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation}</code>
+
+:   Constant arguments of its `step`, such as `step_size`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [SamplingAlgorithm]{.doc-parameter-annotation}</code>
+
+:   `step` returns `None` as info.
+:::
+
+## Notes {.doc-notes}
+
+- **Constant step size.** The draws are more spread out than the posterior by an amount
+  that shrinks with the step size. Start near the mode (`init_params`).
+- **Large data.** `numpyro.plate(..., subsample_size=B)` builds an index over all rows at
+  every step, so a step costs time proportional to the number of rows. With millions of
+  rows, pick the rows in the model instead, as in the second example.
+- **`blackjax.csgld` with `zeta > 0`** samples a flattened density on purpose. Its draws
+  are not posterior draws, and `MCMC` has no place for the weights that correct them.
+
+## Examples {.doc-examples}
+
+The model picks the minibatch with a subsampled plate:
+
+```python
+def model(x, y):
+    a = numpyro.sample("a", dist.Normal(0.0, 2.0))
+    with numpyro.plate("n", len(x), subsample_size=100):
+        mean = a * numpyro.subsample(x, event_dim=0)
+        numpyro.sample("obs", dist.Normal(mean, 1.0), obs=numpyro.subsample(y, event_dim=0))
+
+
+def sgld(logdensity_fn, step_size):
+    return keyed_minibatch(blackjax.sgld(jax.grad(logdensity_fn)), step_size=step_size)
+
+
+kernel = BlackJAXKernel(model, sgld, step_size=1e-5)
+mcmc = MCMC(kernel, num_warmup=2_000, num_samples=20_000)
+mcmc.run(random.key(0), x, y, init_params=near_the_mode)
+```
+
+For large data, the model draws the rows itself, at a cost that does not depend on the
+number of rows:
+
+```python
+def model(x, y):
+    a = numpyro.sample("a", dist.Normal(0.0, 2.0))
+    rows = random.randint(numpyro.prng_key(), (100,), 0, len(x))
+    with numpyro.handlers.scale(scale=len(x) / 100), numpyro.plate("batch", 100):
+        numpyro.sample("obs", dist.Normal(a * x[rows], 1.0), obs=y[rows])
+```
+
+minibatch_model(model: Callable[..., Any], model_trace: dict[str, Any]) -> Callable[..., Any]
+
+Return the model to evaluate with a fresh key, or one that raises when that is unsafe.
+
+::: {.doc-text}
+
+Two shapes of model give a wrong posterior with minibatches and no error. A discrete latent
+site would be drawn from its prior instead of summed out. A latent site inside a subsampled
+plate would meet other rows of the data at every step. For both, the returned model raises
+`ValueError` when it is called. It does not raise here, because exact samplers handle the
+same models correctly. `param` and `mutable` sites keep the value they have in the trace.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[model]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation}</code>
+
+:   NumPyro model.
+
+<code>[model_trace]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Any]]{.doc-parameter-annotation}</code>
+
+:   A trace of `model`, for example `numpyro.infer.util.initialize_model(...).model_trace`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Callable]{.doc-parameter-annotation}</code>
+
+:   The model with its `param` sites fixed, or a function that raises `ValueError`.
+:::
+
+
+## SMC and nested sampling
+
+Inputs that BlackJAX's SMC and nested sampling algorithms take from a NumPyro model.
+
+
+prior_and_likelihood(rng_key: Array, model: Callable[..., Any], num_particles: int, model_args: tuple[Any, ...] = (), model_kwargs: dict[str, Any] | None = None) -> tuple[dict[str, Array], Callable[..., Array], Callable[..., Array]]
+
+Split a model into what BlackJAX's SMC and nested samplers consume.
+
+::: {.doc-text}
+
+Everything lives in the unconstrained space. Observed sites and `numpyro.factor` count as
+likelihood; the Jacobian of the constraining transforms belongs to the prior.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[rng_key]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Array]{.doc-parameter-annotation}</code>
+
+:   PRNG key for the particles.
+
+<code>[model]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation}</code>
+
+:   NumPyro model with continuous latent sites and proper priors.
+
+<code>[num_particles]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation}</code>
+
+:   Number of prior draws.
+
+<code>[model_args]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [tuple[Any, ...]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [()]{.doc-parameter-default}</code>
+
+:   Positional arguments of the model.
+
+<code>[model_kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Any] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Keyword arguments of the model.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [tuple]{.doc-parameter-annotation}</code>
+
+:   `(particles, logprior_fn, loglikelihood_fn)`. `particles` are prior draws with a
+    leading axis; the two functions take a single position.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ValueError]{.doc-parameter-annotation}</code>
+
+:   If the model has discrete latent sites, or a prior that cannot be sampled.
+:::
+
+## Examples {.doc-examples}
+
+Nested sampling. blackro supplies the three inputs, BlackJAX the loop, and NumPyro the map
+back to the constrained sites:
+
+```python
+particles, logprior_fn, loglikelihood_fn = prior_and_likelihood(
+    random.key(0), model, 1_000, model_args=(x, y)
+)
+nested = blackjax.nss(logprior_fn, loglikelihood_fn, num_inner_steps=10, num_delete=50)
+live, step, dead, rng_key = nested.init(particles), jax.jit(nested.step), [], random.key(1)
+while live.integrator.logZ_live - live.integrator.logZ > -3:
+    rng_key, key_step = random.split(rng_key)
+    live, info = step(key_step, live)
+    dead.append(info)
+run = blackjax.ns.utils.finalise(live, dead)
+draws = blackjax.ns.utils.sample(random.key(2), run, 4_000).position
+samples = constrain_fn(model, (x, y), {}, draws, return_deterministic=True, batch_ndims=1)
+```
+
+
+## Names
+
+Names and constants shared with NumPyro and BlackJAX.
+
+
+Field()
+
+NumPyro names of `~~blackro.mcmc.KernelState`.
+
+::: {.doc-text}
+
+`numpyro.infer.MCMC` collects a field by these names (`extra_fields`), and ArviZ's NumPyro
+converter renames some of them in `sample_stats`.
+:::
+
+## Attributes {.doc-attributes}
+
+::: {.doc-definition-items}
+<code>[Z]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"z"`, the unconstrained position; the sample field of the kernel.
+
+<code>[DIVERGING]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"diverging"`, whether the last step diverged; collected by default.
+
+<code>[POTENTIAL_ENERGY]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"potential_energy"`, minus the log density. ArviZ stores its negative as `lp`.
+
+<code>[ENERGY]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"energy"`, the Hamiltonian energy of the last transition.
+
+<code>[NUM_STEPS]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"num_steps"`, the integration steps of the last transition. ArviZ stores it as
+    `n_steps` and derives `tree_depth` from it.
+
+<code>[ACCEPT_PROB]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"accept_prob"`, the acceptance rate. ArviZ stores it as `acceptance_rate`.
+
+<code>[ADAPT_STATE]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"adapt_state"`, the tuned parameters. ArviZ stores `adapt_state.step_size` as
+    `step_size`.
+:::
+
+Info()
+
+BlackJAX names of the diagnostics that the package reads from a sampler's `info`.
+
+## Attributes {.doc-attributes}
+
+::: {.doc-definition-items}
+<code>[IS_DIVERGENT]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"is_divergent"`, the flag of a failed step in the HMC family.
+
+<code>[NONANS]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"nonans"`, the flag of MCLMC; `False` means that the step failed.
+
+<code>[ENERGY]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"energy"`, the Hamiltonian energy; read as `Field.ENERGY`.
+
+<code>[NUM_INTEGRATION_STEPS]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"num_integration_steps"`, the integration steps; read as `Field.NUM_STEPS`.
+
+<code>[ACCEPTANCE_RATE]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"acceptance_rate"`, the acceptance rate; read as `Field.ACCEPT_PROB`.
+:::
+
+State()
+
+BlackJAX names of the sampler state that the package reads by name.
+
+## Attributes {.doc-attributes}
+
+::: {.doc-definition-items}
+<code>[POSITION]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"position"`, the attribute that holds the position. SGLD and SGHMC use the bare
+    position as their state, which `~~blackro.sgmcmc.keyed_minibatch()` detects by this
+    name.
+
+<code>[LOGDENSITY]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"logdensity"`, the log density at the position; read as `Field.POTENTIAL_ENERGY`.
+:::
+
+SiteType()
+
+NumPyro site types that the package matches in a model trace.
+
+## Attributes {.doc-attributes}
+
+::: {.doc-definition-items}
+<code>[SAMPLE]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"sample"`, a `numpyro.sample` or `numpyro.factor` site.
+
+<code>[PLATE]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"plate"`, a `numpyro.plate` site.
+
+<code>[PARAM]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"param"`, a `numpyro.param` site.
+
+<code>[MUTABLE]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
+
+:   `"mutable"`, a `numpyro.mutable` site.
+:::
+
+MCLMC_BUDGET_FACTOR: Final = 3
+
+Factor between the adaptation budget and the step count that BlackJAX's MCLMC tuner takes.
+
+::: {.doc-text}
+
+BlackJAX reads that count as the length of the later sampling run and spends about a third of
+it on tuning.
+:::
+
+POSTPROCESS_SEED: Final = 0
+
+Seed of the subsampled plates when a position is mapped back to the sites of the model.
+

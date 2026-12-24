@@ -1,0 +1,151 @@
+{
+  "build_time": "2026-12-24T22:25:42Z",
+  "total_seconds": 14.066,
+  "pages": [
+    {
+      "page": "docs/examples/getting_started.qmd",
+      "seconds": 3.329,
+      "frozen": false
+    },
+    {
+      "page": "skills.qmd",
+      "seconds": 0.681,
+      "frozen": false
+    },
+    {
+      "page": "package-info.qmd",
+      "seconds": 0.622,
+      "frozen": false
+    },
+    {
+      "page": "index.qmd",
+      "seconds": 0.537,
+      "frozen": false
+    },
+    {
+      "page": "license.qmd",
+      "seconds": 0.506,
+      "frozen": false
+    },
+    {
+      "page": "docs/examples/index.qmd",
+      "seconds": 0.445,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcmc.BlackJAXKernel.qmd",
+      "seconds": 0.444,
+      "frozen": false
+    },
+    {
+      "page": "reference/blackro.mcmc.KernelState.num_steps.qmd",
+      "seconds": 0.368,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcmc.KernelState.qmd",
+      "seconds": 0.362,
+      "frozen": false
+    },
+    {
+      "page": "reference/util.prior_and_likelihood.qmd",
+      "seconds": 0.359,
+      "frozen": false
+    },
+    {
+      "page": "reference/adaptation.mclmc_adaptation.qmd",
+      "seconds": 0.358,
+      "frozen": false
+    },
+    {
+      "page": "reference/names.Info.qmd",
+      "seconds": 0.353,
+      "frozen": false
+    },
+    {
+      "page": "reference/sgmcmc.keyed_minibatch.qmd",
+      "seconds": 0.353,
+      "frozen": false
+    },
+    {
+      "page": "reference/index.qmd",
+      "seconds": 0.35,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcmc.MCLMC.qmd",
+      "seconds": 0.346,
+      "frozen": false
+    },
+    {
+      "page": "reference/sgmcmc.minibatch_model.qmd",
+      "seconds": 0.345,
+      "frozen": false
+    },
+    {
+      "page": "reference/blackro.mcmc.KernelState.diverging.qmd",
+      "seconds": 0.34,
+      "frozen": false
+    },
+    {
+      "page": "reference/names.State.qmd",
+      "seconds": 0.34,
+      "frozen": false
+    },
+    {
+      "page": "reference/names.SiteType.qmd",
+      "seconds": 0.338,
+      "frozen": false
+    },
+    {
+      "page": "reference/mcmc.NUTS.qmd",
+      "seconds": 0.337,
+      "frozen": false
+    },
+    {
+      "page": "reference/names.Field.qmd",
+      "seconds": 0.334,
+      "frozen": false
+    },
+    {
+      "page": "reference/blackro.mcmc.KernelState.potential_energy.qmd",
+      "seconds": 0.332,
+      "frozen": false
+    },
+    {
+      "page": "reference/blackro.mcmc.KernelState.adapt_state.qmd",
+      "seconds": 0.331,
+      "frozen": false
+    },
+    {
+      "page": "reference/gd-sidebar-reference.qmd",
+      "seconds": 0.331,
+      "frozen": false
+    },
+    {
+      "page": "reference/blackro.mcmc.KernelState.energy.qmd",
+      "seconds": 0.329,
+      "frozen": false
+    },
+    {
+      "page": "reference/names.MCLMC_BUDGET_FACTOR.qmd",
+      "seconds": 0.328,
+      "frozen": false
+    },
+    {
+      "page": "reference/blackro.mcmc.KernelState.z.qmd",
+      "seconds": 0.324,
+      "frozen": false
+    },
+    {
+      "page": "reference/blackro.mcmc.KernelState.accept_prob.qmd",
+      "seconds": 0.323,
+      "frozen": false
+    },
+    {
+      "page": "reference/names.POSTPROCESS_SEED.qmd",
+      "seconds": 0.321,
+      "frozen": false
+    }
+  ]
+}

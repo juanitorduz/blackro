@@ -1,0 +1,41 @@
+# blackro
+
+> Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.
+
+## Docs
+
+### API Reference
+
+#### Kernels
+> NumPyro MCMC kernels that run a BlackJAX sampler, and the state they carry.
+
+- [mcmc.BlackJAXKernel](https://juanitorduz.github.io/blackro/reference/mcmc.BlackJAXKernel.html): Run any BlackJAX MCMC sampler with `numpyro.infer.MCMC`
+- [mcmc.NUTS](https://juanitorduz.github.io/blackro/reference/mcmc.NUTS.html): BlackJAX NUTS with Stan-style window adaptation
+- [mcmc.MCLMC](https://juanitorduz.github.io/blackro/reference/mcmc.MCLMC.html): BlackJAX microcanonical Langevin Monte Carlo with its own adaptation
+- [mcmc.KernelState](https://juanitorduz.github.io/blackro/reference/mcmc.KernelState.html): What `numpyro.infer.MCMC` carries from step to step
+
+#### Adaptation
+> Warmup routines beyond the ones BlackJAX ships.
+
+- [adaptation.mclmc_adaptation](https://juanitorduz.github.io/blackro/reference/adaptation.mclmc_adaptation.html): Tune `L`, the step size and the diagonal preconditioner of `blackjax.mclmc`
+
+#### Stochastic gradient MCMC
+> Minibatch support for BlackJAX's stochastic gradient samplers.
+
+- [sgmcmc.keyed_minibatch](https://juanitorduz.github.io/blackro/reference/sgmcmc.keyed_minibatch.html): Turn a BlackJAX stochastic gradient sampler into a plain `SamplingAlgorithm`
+- [sgmcmc.minibatch_model](https://juanitorduz.github.io/blackro/reference/sgmcmc.minibatch_model.html): Return the model to evaluate with a fresh key, or one that raises when that is unsafe
+
+#### SMC and nested sampling
+> Inputs that BlackJAX's SMC and nested sampling algorithms take from a NumPyro model.
+
+- [util.prior_and_likelihood](https://juanitorduz.github.io/blackro/reference/util.prior_and_likelihood.html): Split a model into what BlackJAX's SMC and nested samplers consume
+
+#### Names
+> Names and constants shared with NumPyro and BlackJAX.
+
+- [names.Field](https://juanitorduz.github.io/blackro/reference/names.Field.html): NumPyro names of `~~blackro.mcmc.KernelState`
+- [names.Info](https://juanitorduz.github.io/blackro/reference/names.Info.html): BlackJAX names of the diagnostics that the package reads from a sampler's `info`
+- [names.State](https://juanitorduz.github.io/blackro/reference/names.State.html): BlackJAX names of the sampler state that the package reads by name
+- [names.SiteType](https://juanitorduz.github.io/blackro/reference/names.SiteType.html): NumPyro site types that the package matches in a model trace
+- [names.MCLMC_BUDGET_FACTOR](https://juanitorduz.github.io/blackro/reference/names.MCLMC_BUDGET_FACTOR.html): Factor between the adaptation budget and the step count that BlackJAX's MCLMC tuner takes
+- [names.POSTPROCESS_SEED](https://juanitorduz.github.io/blackro/reference/names.POSTPROCESS_SEED.html): Seed of the subsampled plates when a position is mapped back to the sites of the model
