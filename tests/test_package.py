@@ -13,6 +13,40 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = sorted([*(ROOT / "blackro").rglob("*.py"), *(ROOT / "scripts").rglob("*.py")])
 
 
+def _is_private(name: str) -> bool:
+    return name.startswith("_") and not (name.startswith("__") and name.endswith("__"))
+
+
+def private_package_imports(source: str) -> list[str]:
+    """Return one line per import of a private `blackro` name in `source`.
+
+    A name is private when it, or a module on its dotted path, starts with an underscore.
+    Relative imports always resolve inside the package.
+    """
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            if node.level == 0 and module.split(".")[0] != "blackro":
+                continue
+            names = [alias.name for alias in node.names]
+            if any(map(_is_private, [*module.split("."), *names])):
+                found.append(f"{node.lineno}: from {'.' * node.level}{module} import {names}")
+        elif isinstance(node, ast.Import):
+            found += [
+                f"{node.lineno}: import {alias.name}"
+                for alias in node.names
+                if alias.name.split(".")[0] == "blackro"
+                and any(map(_is_private, alias.name.split(".")))
+            ]
+    return found
+
+
+def test_the_guards_scan_the_package() -> None:
+    names = {path.relative_to(ROOT).as_posix() for path in SOURCES}
+    assert {"blackro/mcmc.py", "blackro/names.py", "scripts/build_docs.py"} <= names
+
+
 def test_version() -> None:
     assert re.fullmatch(r"\d+\.\d+\.\d+", blackro.__version__)
 
@@ -56,16 +90,26 @@ def test_every_function_has_complete_type_hints() -> None:
 
 
 def test_no_module_imports_a_private_name_of_another_module() -> None:
-    private: list[str] = []
-    for path in SOURCES:
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("blackro"):
-                private += [
-                    f"{path.relative_to(ROOT)}:{node.lineno} {alias.name}"
-                    for alias in node.names
-                    if alias.name.startswith("_")
-                ]
+    private = [
+        f"{path.relative_to(ROOT)}:{line}"
+        for path in SOURCES
+        for line in private_package_imports(path.read_text(encoding="utf-8"))
+    ]
     assert not private, private
+
+
+def test_the_private_import_guard_finds_every_form() -> None:
+    forms = [
+        "from blackro.mcmc import _read",
+        "from .mcmc import _read",
+        "from blackro._private import helper",
+        "from . import _private",
+        "import blackro._private",
+    ]
+    assert all(private_package_imports(form) for form in forms)
+    allowed = ["from blackro.mcmc import KernelState", "from blackro import __version__"]
+    assert not any(private_package_imports(form) for form in allowed)
+    assert not private_package_imports("from numpyro.infer.util import _guess_max_plate_nesting")
 
 
 def test_every_module_imports() -> None:

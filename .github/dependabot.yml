@@ -13,3 +13,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  # ruff and ty are pinned in pyproject.toml and again in .pre-commit-config.yaml; the "uv"
+  # entry only updates the first, so this entry keeps the hook versions in step.
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"

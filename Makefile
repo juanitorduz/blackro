@@ -16,7 +16,7 @@ notebooks:
 # Build the documentation site into great-docs/_site/ (the API reference is
 # generated from docstrings; notebooks render from their stored outputs, so
 # MCMC does not re-run at build time). The per-notebook .qmd wrappers are
-# generated on the fly and removed afterwards (see scripts/build_docs.py).
+# generated on the fly and removed afterward (see scripts/build_docs.py).
 docs:
 	uv run python scripts/build_docs.py build
 

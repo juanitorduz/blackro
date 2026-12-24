@@ -19,7 +19,7 @@ subdirectory (the first figure of the cell tagged `thumbnail`, falling back to t
 in the notebook).
 
 All of that is derived from the notebooks, so it is generated just before the build and removed
-afterwards, even if the build fails. The notebooks themselves stay in `docs/examples/`.
+afterward, even if the build fails. The notebooks themselves stay in `docs/examples/`.
 
 The versioned site of the reference project is not ported yet and can be added from
 `numpyro_forecast/scripts/build_docs.py` after the first release.
