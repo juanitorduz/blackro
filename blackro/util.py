@@ -10,7 +10,8 @@ from typing import Any
 
 import jax.numpy as jnp
 from jax import Array, random
-from numpyro.handlers import block, seed, trace
+from numpyro.distributions import MaskedDistribution
+from numpyro.handlers import block, seed, substitute, trace
 from numpyro.infer import init_to_sample
 from numpyro.infer.util import (
     compute_log_probs,
@@ -39,7 +40,7 @@ def prior_and_likelihood(
     rng_key
         PRNG key for the particles.
     model
-        NumPyro model with continuous latent sites and proper priors.
+        NumPyro model with continuous latent sites and a proper prior for each.
     num_particles
         Number of prior draws.
     model_args
@@ -56,7 +57,17 @@ def prior_and_likelihood(
     Raises
     ------
     ValueError
-        If the model has discrete latent sites, or a prior that cannot be sampled.
+        If the model has discrete latent sites, a prior that cannot be sampled, or a masked
+        latent site.
+
+    Notes
+    -----
+    - **Every latent site needs a prior density.** A site written as
+      `dist.Normal(0.0, 1.0).mask(False)`, or inside `numpyro.handlers.mask`, is drawn from the
+      normal distribution and scored as flat, so the particles would not be draws from the
+      prior that weights them. Such a site raises.
+    - **`param` and `mutable` sites keep the value that `rng_key` gives them,** as in
+      `~~blackro.mcmc.BlackJAXKernel`.
 
     Examples
     --------
@@ -91,6 +102,14 @@ def prior_and_likelihood(
     if discrete:
         msg = f"cannot split a model with discrete latent sites {discrete}"
         raise ValueError(msg)
+    masked = [n for n in samples if n not in observed and _is_masked(samples[n]["fn"])]
+    if masked:
+        msg = f"prior_and_likelihood needs a prior density for every latent site, got masked {masked}"
+        raise ValueError(msg)
+    fixed = (SiteType.PARAM, SiteType.MUTABLE)
+    params = {name: site["value"] for name, site in model_trace.items() if site["type"] in fixed}
+    # Without this, a `param` site whose start is a function asks for a PRNG key at every call.
+    model = substitute(model, data=params)
     # Hiding the model's own observed sites keeps the Jacobian factors NumPyro adds as observed.
     prior = block(model, hide=observed)
     # On the full model, NumPyro would reject draws with zero likelihood and bias the evidence.
@@ -112,3 +131,13 @@ def prior_and_likelihood(
         return sum((log_probs[name] for name in observed), start=jnp.zeros(()))
 
     return particles, logprior_fn, loglikelihood_fn
+
+
+def _is_masked(fn: Any) -> bool:
+    # NumPyro drops `mask(True)` itself, so a mask in the chain of wrappers hides some density.
+    while not isinstance(fn, MaskedDistribution):
+        try:
+            fn = fn.base_dist
+        except AttributeError:
+            return False
+    return True

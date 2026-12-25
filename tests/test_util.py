@@ -85,6 +85,58 @@ def test_discrete_latents_are_rejected(mixture_rows):
         prior_and_likelihood(random.key(0), mixture, 10, (mixture_rows,))
 
 
+def masked_distribution(obs):
+    mu = numpyro.sample("mu", dist.Normal(0.0, 2.0).mask(False))
+    numpyro.sample("obs", dist.Normal(mu, 1.0), obs=obs)
+
+
+def masked_by_a_handler(obs):
+    with numpyro.handlers.mask(mask=False):
+        mu = numpyro.sample("mu", dist.Normal(0.0, 2.0))
+    numpyro.sample("obs", dist.Normal(mu, 1.0), obs=obs)
+
+
+def masked_in_part(obs):
+    mask = jnp.array([True, False])
+    mu = numpyro.sample("mu", dist.Normal(0.0, 2.0).expand([2]).mask(mask).to_event(1))
+    numpyro.sample("obs", dist.Normal(jnp.sum(mu), 1.0), obs=obs)
+
+
+@pytest.mark.parametrize("model", [masked_distribution, masked_by_a_handler, masked_in_part])
+def test_masked_latent_sites_are_rejected(model):
+    with pytest.raises(ValueError, match=r"masked \['mu'\]"):
+        prior_and_likelihood(random.key(0), model, 10, (jnp.zeros(3),))
+
+
+def test_a_masked_observed_site_is_likelihood():
+    obs, mask = jnp.array([0.5, 100.0, -0.5]), jnp.array([True, False, True])
+
+    def model():
+        mu = numpyro.sample("mu", dist.Normal(0.0, 2.0))
+        numpyro.sample("obs", dist.Normal(mu, 1.0).mask(mask), obs=obs)
+
+    _, _, loglikelihood_fn = prior_and_likelihood(random.key(0), model, 10)
+    expected = dist.Normal(0.3, 1.0).log_prob(obs[mask]).sum()
+    assert loglikelihood_fn({"mu": jnp.array(0.3)}) == pytest.approx(float(expected), rel=1e-5)
+
+
+def test_a_param_site_keeps_the_value_of_the_trace():
+    obs = jnp.array([0.5, 1.5, -0.5, 2.0])
+
+    def start(key):
+        return jnp.exp(random.normal(key))
+
+    def model():
+        scale = numpyro.param("scale", start, constraint=dist.constraints.positive)
+        mu = numpyro.sample("mu", dist.Normal(0.0, 2.0))
+        numpyro.sample("obs", dist.Normal(mu, scale), obs=obs)
+
+    _, _, loglikelihood_fn = prior_and_likelihood(random.key(0), model, 10)
+    at_zero, at_one = (float(loglikelihood_fn({"mu": jnp.array(m)})) for m in (0.0, 1.0))
+    scale = jnp.sqrt((jnp.sum((obs - 1.0) ** 2) - jnp.sum(obs**2)) / (2 * (at_zero - at_one)))
+    assert at_zero == pytest.approx(float(dist.Normal(0.0, scale).log_prob(obs).sum()), rel=1e-4)
+
+
 def test_improper_priors_are_rejected():
     def model(obs):
         mu = numpyro.sample("mu", dist.ImproperUniform(dist.constraints.real, (), ()))
