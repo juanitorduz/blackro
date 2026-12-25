@@ -11,8 +11,8 @@ result = vi.run(random.key(0), x, y)
 ```
 
 - **`num_draws` is the number of posterior draws.** BlackJAX uses `num_samples` for two things:
-  the draws of `sample`, which is `num_draws` here, and the Monte Carlo sample of the fit, which
-  keeps its name.
+  the number of draws that it returns, which is `num_draws` here, and the Monte Carlo sample
+  of the fit, which keeps its name.
 - **`run` can be traced.** It compiles nothing itself: wrap it in `jax.jit` to reuse the compiled
   program, and in `jax.vmap` to batch over keys or over data.
 - **`VI` answers to the names of `numpyro.infer.SVI`,** `model` and `guide`, so
@@ -20,7 +20,6 @@ result = vi.run(random.key(0), x, y)
 """
 
 from collections.abc import Callable
-from math import ceil
 from typing import Any, NamedTuple
 
 import blackjax
@@ -33,17 +32,15 @@ from blackjax.vi import meanfield_vi as blackjax_meanfield_vi
 from blackjax.vi import pathfinder as blackjax_pathfinder
 from blackjax.vi import svgd as blackjax_svgd
 from jax import Array, lax, random
-from numpyro.handlers import block
+from jax.flatten_util import ravel_pytree
+from numpyro.distributions.transforms import biject_to
+from numpyro.handlers import block, seed, substitute, trace
 from numpyro.infer import init_to_uniform
 from numpyro.infer.util import constrain_fn, initialize_model
 from optax import GradientTransformation
 
-from blackro.names import (
-    MULTIPATHFINDER_MIN_SAMPLES,
-    MULTIPATHFINDER_POOL_FACTOR,
-    SVGD_LENGTH_SCALE,
-)
-from blackro.util import check_keywords, keywords
+from blackro.names import SiteType
+from blackro.util import check_keywords, keywords, mark_unconverged
 
 
 class VIResult(NamedTuple):
@@ -62,7 +59,8 @@ class VIResult(NamedTuple):
         every step.
     params
         `state` as a flat dictionary of arrays, one entry per leaf, named by the path of the
-        leaf. It is the `params` argument that the guide takes.
+        leaf, and the values of the `param` sites of the model under their own names. It is
+        the `params` argument that the guide takes.
     """
 
     samples: dict[str, Array]
@@ -107,10 +105,20 @@ class VI:
 
     Notes
     -----
-    - **`run` writes one static record to the object:** the names of the leaves of the state
-      and its tree definition, as NumPyro's automatic guides record their prototype at the
-      first call. It holds no shapes, no arrays and no log density.
+    - **A model without a valid start gives `NaN` draws under `jax.jit` and `jax.vmap`.**
+      NumPyro raises `RuntimeError` when no start has a finite log density and gradient, for
+      example for an observation outside the support of its likelihood. A compiled function
+      cannot raise, so there the draws and `params` are marked as
+      `~~blackro.util.mark_unconverged` does.
+    - **`run` writes one static record to the object:** the names of the leaves of the state,
+      its tree definition and the names of the `param` sites of the model, as NumPyro's
+      automatic guides record their prototype at the first call. It holds no shapes, no arrays
+      and no log density.
     - **The guide belongs to the last trace of `run`,** and raises before the first one.
+    - **A latent site that the fit did not have is drawn from the model,** as with NumPyro's
+      guides: for example a site that the model samples only for predictions.
+    - **A `param` site of the model keeps the value that it had in the fit,** in the draws
+      and in the guide.
     - **The guide takes the `params` of one run.** With the batched `params` of a `jax.vmap`
       over keys it raises: `ValueError` when the draws do not have the shapes of the sites, and
       before that a shape error of JAX when BlackJAX cannot draw from the batched state. Select
@@ -126,14 +134,29 @@ class VI:
 
     Examples
     --------
-    A Gaussian at a point estimate, as an approximation of your own:
+    A Gaussian at the mode with the inverse Hessian as its covariance, as an approximation of
+    your own. Adam walks to the mode from the start, and Newton steps finish:
 
     ```python
     def fit(rng_key, logdensity_fn, position):
         flat, unravel = ravel_pytree(position)
-        mode = minimize(lambda z: -logdensity_fn(unravel(z)), flat)
-        covariance = jnp.linalg.inv(-jax.hessian(lambda z: logdensity_fn(unravel(z)))(mode))
-        return (unravel(mode), covariance), None
+        optimizer = optax.adam(0.05)
+
+        def negative(z):
+            return -logdensity_fn(unravel(z))
+
+        def descend(carry, _):
+            z, opt_state = carry
+            updates, opt_state = optimizer.update(jax.grad(negative)(z), opt_state)
+            return (z + updates, opt_state), None
+
+        def newton(z, _):
+            return z - jnp.linalg.solve(jax.hessian(negative)(z), jax.grad(negative)(z)), None
+
+        (near, _), _ = jax.lax.scan(descend, (flat, optimizer.init(flat)), None, 3_000)
+        mode, _ = jax.lax.scan(newton, near, None, 5)
+        covariance = jnp.linalg.inv(jax.hessian(negative)(mode))
+        return (unravel(mode), covariance), jnp.linalg.norm(jax.grad(negative)(mode))
 
 
     def draw(rng_key, state, num_draws):
@@ -164,13 +187,13 @@ class VI:
         has_guide: bool = True,
     ) -> None:
         self.model = model
-        self.num_draws = num_draws
-        self.num_starts = num_starts
+        self._num_draws = num_draws
+        self._num_starts = num_starts
         self._fit = fit
         self._draw = draw
         self._init_strategy = init_strategy
         self._has_guide = has_guide
-        self._record: tuple[list[str], Any] | None = None
+        self._record: tuple[list[str], Any, list[str]] | None = None
 
     def run(self, rng_key: Array, *model_args: Any, **model_kwargs: Any) -> VIResult:
         """Fit the approximation and draw from it.
@@ -191,8 +214,8 @@ class VI:
             state in flat form for the guide.
         """
         key_init, key_fit, key_draw = random.split(rng_key, 3)
-        if self.num_starts is not None:
-            key_init = random.split(key_init, self.num_starts)
+        if self._num_starts is not None:
+            key_init = random.split(key_init, self._num_starts)
         model_info = initialize_model(
             key_init,
             self.model,
@@ -204,16 +227,33 @@ class VI:
         def logdensity_fn(z: dict[str, Array]) -> Array:
             return -model_info.potential_fn(z)
 
-        state, info = self._fit(key_fit, logdensity_fn, model_info.param_info.z)
-        draws = self._draw(key_draw, state, self.num_draws)
-        samples = constrain_fn(
-            self.model, model_args, model_kwargs, draws, return_deterministic=True, batch_ndims=1
-        )
+        start = model_info.param_info
+        state, info = self._fit(key_fit, logdensity_fn, start.z)
+        draws = self._draw(key_draw, state, self._num_draws)
+        one = jax.tree.map(lambda leaf: leaf[0], start.z) if self._num_starts else start.z
+        shapes = {name: jnp.shape(value) for name, value in draws.items()}
+        expected = {name: (self._num_draws, *jnp.shape(value)) for name, value in one.items()}
+        if shapes != expected:
+            msg = f"draw must return every site with the shape {expected}, got {shapes}"
+            raise ValueError(msg)
+        # `postprocess_fn` holds the values that `param` sites have in the log density.
+        samples = jax.vmap(model_info.postprocess_fn)(draws)
+        # NumPyro raises for a model without a valid start, but not in a compiled function.
+        valid = jnp.all(jnp.isfinite(ravel_pytree((start.potential_energy, start.z_grad))[0]))
+        samples = {name: mark_unconverged(valid, value) for name, value in samples.items()}
         paths_and_leaves, treedef = jax.tree_util.tree_flatten_with_path(state)
         names = [jax.tree_util.keystr(path) for path, _ in paths_and_leaves]
+        fixed_types = (SiteType.PARAM, SiteType.MUTABLE)
+        fixed = {
+            name: site["value"]
+            for name, site in model_info.model_trace.items()
+            if site["type"] in fixed_types
+        }
         # Static values only, so the guide still works after `jax.jit` or `jax.vmap` of `run`.
-        self._record = (names, treedef)
+        self._record = (names, treedef, list(fixed))
         params = {name: leaf for name, (_, leaf) in zip(names, paths_and_leaves, strict=True)}
+        # Marked too, so that the guide of a fit without a valid start gives no clean draws.
+        params = {k: mark_unconverged(valid, jnp.asarray(v)) for k, v in (params | fixed).items()}
         return VIResult(samples, state, info, params)
 
     @property
@@ -238,36 +278,44 @@ class VI:
         return self._guide
 
     def _guide(self, *model_args: Any, **model_kwargs: Any) -> None:
-        names, treedef = self._record  # ty: ignore[not-iterable]
+        names, treedef, fixed = self._record  # ty: ignore[not-iterable]
         values = [numpyro.param(name) for name in names]
         missing = [name for name, value in zip(names, values, strict=True) if value is None]
         if missing:
             msg = f"the guide takes result.params of a run of this object; params has no {missing}"
             raise ValueError(msg)
+        # The `param` sites of the model keep the values that they had in the fit.
+        values_of_fit: dict[str, Any] = {name: numpyro.param(name) for name in fixed}
+        model = substitute(self.model, data=values_of_fit)
         rng_key = numpyro.prng_key()
         # The model runs inside the guide; its sites must not become sites of the guide.
         with block():
             draws = self._draw(rng_key, treedef.unflatten(values), 1)
             position = jax.tree.map(lambda leaf: leaf[0], draws)
+            model_trace = trace(seed(model, rng_key)).get_trace(*model_args, **model_kwargs)
+            latent = {
+                name: site
+                for name, site in model_trace.items()
+                if site["type"] == SiteType.SAMPLE and not site["is_observed"]
+            }
             # Batched `params` can broadcast against the data and return wrong draws.
-            start = initialize_model(
-                rng_key,
-                self.model,
-                init_strategy=self._init_strategy,
-                model_args=model_args,
-                model_kwargs=model_kwargs,
-                validate_grad=False,
-            ).param_info.z
             shapes = {name: jnp.shape(value) for name, value in position.items()}
-            if shapes != {name: jnp.shape(start[name]) for name in shapes}:
+            expected = {
+                name: biject_to(latent[name]["fn"].support).inverse_shape(
+                    jnp.shape(latent[name]["value"])
+                )
+                for name in shapes
+                if name in latent
+            }
+            if shapes != expected:
                 msg = (
-                    "the guide takes the params of one run, and the draws do not have the "
-                    f"shapes of the sites, got {shapes}. Select one fit of a batch first: "
-                    "jax.tree.map(lambda leaf: leaf[0], result.params)"
+                    "the guide takes the params of one run on the sites of this call, and the "
+                    f"draws have the shapes {shapes} where the model has {expected}. Select "
+                    "one fit of a batch first: jax.tree.map(lambda leaf: leaf[0], result.params)"
                 )
                 raise ValueError(msg)
             sites = constrain_fn(
-                self.model, model_args, model_kwargs, position, return_deterministic=True
+                model, model_args, model_kwargs, position, return_deterministic=True
             )
         for name, value in sites.items():
             if name in position:
@@ -356,8 +404,9 @@ def fullrank_vi(
 
     The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX
     starts it with a unit covariance, so it needs more steps than the mean-field form when the
-    posterior is narrow: on a regression with three sites and 100 rows, `optax.adam(1e-2)`
-    needed 20,000 steps where the mean-field form needed 2,000.
+    posterior is narrow: on a regression with three sites and 100 rows, with `optax.adam(1e-2)`,
+    it matched the posterior at 10,000 steps and not at 5,000, where the mean-field form
+    matched at 500.
 
     Parameters
     ----------
@@ -484,7 +533,7 @@ def multipathfinder(
     model: Callable[..., Any],
     *,
     num_paths: int,
-    num_samples: int | None = None,
+    num_samples: int = 200,
     maxiter: int = 30,
     maxcor: int = 10,
     maxls: int = 1_000,
@@ -507,8 +556,7 @@ def multipathfinder(
         Number of starts, each with its own path.
     num_samples
         Number of draws of every path: they estimate the objective along the path, and they are
-        the share of the path in the pool. `None` sizes the pool from `num_draws`, at 10 times
-        `num_draws` over all paths and at least BlackJAX's default of 200 draws per path.
+        the share of the path in the pool.
     maxiter
         Maximum number of L-BFGS iterations of a path.
     maxcor
@@ -527,18 +575,20 @@ def multipathfinder(
     Returns
     -------
     VI
-        `result.info.path` holds the Gaussians of every point of every path, and
-        `result.state` the pool with its log densities.
+        `result.info.path` holds the best Gaussian of every path, the same as
+        `result.state.path_states`, and `result.state` the pool with its log densities.
 
     Notes
     -----
     - **The draws repeat.** They are picked from the pool with replacement, so the number of
       distinct draws is below `num_draws`, and it falls when few draws of the pool carry most
-      of the weight. With BlackJAX's default of 200 draws per path and 4 paths, about half of
-      1,000 draws are distinct; this is why the default pool is larger here.
+      of the weight. With the default of 200 draws per path and 4 paths, about half of 1,000
+      draws were distinct on a regression with three sites, and with 2,500 per path more than
+      four fifths were.
+    - **A larger pool costs memory and time in proportion.** BlackJAX evaluates the log
+      density once per draw of every path at every L-BFGS iteration, all at once: 4 paths of
+      2,500 draws on 10,000 rows took 12 GB, against 1.5 GB at the default.
     - **The guide resamples from the same pool,** which is stored in `result.params`.
-    - **The log density is evaluated once per draw of every path at every L-BFGS iteration,**
-      so a large `num_samples` costs time in proportion.
 
     Examples
     --------
@@ -546,9 +596,6 @@ def multipathfinder(
     result = blackro.multipathfinder(model, num_paths=4).run(random.key(0), x, y)
     ```
     """
-    if num_samples is None:
-        pool = MULTIPATHFINDER_POOL_FACTOR * num_draws
-        num_samples = max(ceil(pool / num_paths), MULTIPATHFINDER_MIN_SAMPLES)
     options = {"maxiter": maxiter, "maxcor": maxcor, "maxls": maxls, "gtol": gtol, "ftol": ftol}
 
     def fit(rng_key: Array, logdensity_fn: Callable[..., Array], position: Any) -> tuple[Any, Any]:
@@ -592,9 +639,8 @@ def svgd(
     num_particles
         Number of particles, which is the number of posterior draws.
     kernel_parameters
-        Starting parameters of the kernel, which BlackJAX takes in `init`. `None` is BlackJAX's
-        default, `{"length_scale": 1.0}`. The entry passes a copy, because BlackJAX writes the
-        tuned value into the dictionary that it gets.
+        Starting parameters of the kernel, which BlackJAX takes when it builds its first state.
+        `None` is BlackJAX's default.
     init_strategy
         NumPyro initialization strategy for the starting particles.
     **parameters
@@ -634,15 +680,13 @@ def svgd(
 
     def fit(rng_key: Array, logdensity_fn: Callable[..., Array], position: Any) -> tuple[Any, Any]:
         algorithm = blackjax.svgd(jax.grad(logdensity_fn), optimizer, **parameters)
-        start = {SVGD_LENGTH_SCALE: 1.0} if kernel_parameters is None else kernel_parameters
-        # BlackJAX's median heuristic writes into this dictionary, so every fit gets a new one.
-        start = jax.tree.map(jnp.asarray, start)
+        start = () if kernel_parameters is None else (kernel_parameters,)
 
         def step(state: Any, _: None) -> tuple[Any, Array]:
             state = algorithm.step(state)
             return state, jax.vmap(logdensity_fn)(state.particles).mean()
 
-        return lax.scan(step, algorithm.init(position, start), None, num_steps)
+        return lax.scan(step, algorithm.init(position, *start), None, num_steps)
 
     def draw(rng_key: Array, state: Any, num_draws: int) -> Any:
         return state.particles

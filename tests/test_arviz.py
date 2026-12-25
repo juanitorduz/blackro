@@ -82,6 +82,7 @@ def test_conversion_guide_from_mcmc():
     assert all(stats[name].dims == ("chain", "draw") for name in names)
     np.testing.assert_array_equal(stats["tree_depth"], stats["info.num_trajectory_expansions"])
     assert int(stats["tree_depth"].max()) <= 6
+    np.testing.assert_array_equal(stats["reached_max_tree_depth"], stats["tree_depth"] >= 6)
     assert np.isfinite(stats["energy"]).all()
 
 

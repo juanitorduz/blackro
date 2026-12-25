@@ -68,6 +68,7 @@ from blackro.adaptation import (
 from blackro.names import (
     DEFAULT,
     POSTPROCESS_SEED,
+    SAME_MATRIX_TOLERANCE,
     Field,
     Info,
     Parameter,
@@ -114,10 +115,18 @@ class KernelState(NamedTuple):
 
     @property
     def diverging(self) -> Array:
-        """Whether the last step diverged (`False` for samplers without the concept)."""
+        """Whether the last step diverged.
+
+        A sampler without the concept reports a state whose log density is not finite, as can
+        happen to BlackJAX's slice samplers in single precision. A lost chain shows the flag
+        in some of its later draws, not in all.
+        """
         if hasattr(self.info, Info.NONANS):  # MCLMC reports the opposite: no failure
             return ~getattr(self.info, Info.NONANS)
-        return getattr(self.info, Info.IS_DIVERGENT, jnp.zeros(jnp.shape(self.skip), bool))
+        if hasattr(self.info, Info.IS_DIVERGENT):
+            return getattr(self.info, Info.IS_DIVERGENT)
+        logdensity = getattr(self.state, State.LOGDENSITY, jnp.zeros(jnp.shape(self.skip)))
+        return ~jnp.isfinite(logdensity)
 
     @property
     def potential_energy(self) -> Array:
@@ -303,7 +312,8 @@ class BlackJAXKernel(MCMCKernel):
             if rng_key is None:
                 return -potential_fn(z)
             # `potential_fn` pins `numpyro.prng_key()` to a constant, so evaluate the model itself.
-            model = seed(self._stochastic_model, rng_key)
+            # Keys for subsampled plates only: a latent site that `z` lacks must stay an error.
+            model = seed(self._stochastic_model, rng_key, hide_types=[SiteType.SAMPLE])
             return -potential_energy(model, model_args, model_kwargs, z)
 
         return logdensity_fn
@@ -395,6 +405,9 @@ class BlackJAXKernel(MCMCKernel):
             (state, parameters), _ = adaptation.run(key, z, num_steps=num_warmup)
             tuned = {k: v for k, v in parameters.items() if _is_array(v)}
             self._static = {k: v for k, v in parameters.items() if not _is_array(v)}
+            if jax.tree.structure(state) == jax.tree.structure(z):
+                # BlackJAX's state of `sgld` and of `sghmc` is the position itself.
+                state = self._build(tuned, model_args, model_kwargs).init(state, key)
             return state, tuned
 
         def start(state: Any, tuned: dict[str, Any], key: Array) -> KernelState:
@@ -426,6 +439,10 @@ class BlackJAXKernel(MCMCKernel):
             self._static = {}
             self._warmup = (run_id, jax.jit(run), model_args, model_kwargs)
         state = self._warmup[1](key_warmup, z, key_chain)
+        if self._max_tree_depth is not None:
+            # An adaptation of the caller can return the depth; `_static` holds it then.
+            depth = self._static.get(Parameter.MAX_NUM_DOUBLINGS, self._max_tree_depth)
+            self._max_tree_depth = depth
         if jax.tree.structure(state.z) != jax.tree.structure(model_info.param_info.z):
             sites = sorted(model_info.param_info.z)
             msg = f"the sampler must keep one position per latent site {sites}, got {state.z}"
@@ -669,7 +686,7 @@ def hmc(
       acceptance rate near 1.** The adaptation sets the step size and the caller the number of
       steps. Where their product is near a full period of the posterior (2 pi in the tuned
       metric), the trajectory returns to its start. On the regression model of the tests,
-      8 steps gave an effective sample size as low as 6, and 2, 3 and 6 steps none below 400.
+      8 steps gave an effective sample size as low as 6, and 2, 3 and 6 steps none below 300.
       Check the effective sample size, change `num_integration_steps`, or use
       `~~blackro.mcmc.nuts()`.
     - **Where a keyword goes with the default adaptation.** `integrator` goes to the
@@ -725,13 +742,19 @@ def mclmc(
     -----
     - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
     - **The adaptation is also the burn-in.** Standardize the data or start near the mode
-      (`init_strategy=init_to_value(...)`). On unstandardized data the adaptation can collapse:
-      every draw is then reported as divergent.
-    - **Zero divergences do not mean that the chain converged.** With a short `num_warmup`, or
-      with posterior scales that differ by orders of magnitude, the draws can be wrong while no
-      step fails. Check `r_hat` and the effective sample size over several chains.
+      (`init_strategy=init_to_value(...)`). On unstandardized data the adaptation can collapse.
+      A step size of exactly zero or NaN is reported as a divergence at every draw. A tiny
+      positive step size is not: in double precision a chain stood still at a step size of
+      1e-15 with no divergence.
+    - **Zero divergences do not mean that the chain moved or converged.** With a short
+      `num_warmup`, or with posterior scales that differ by orders of magnitude, the draws can
+      be wrong while no step fails. Check `r_hat` and the effective sample size over several
+      chains.
     - **Where a keyword goes with the default adaptation.** `integrator` goes to the
-      adaptation and to the sampler. `desired_energy_var_max_ratio` reaches the sampler only.
+      adaptation and to the sampler. `desired_energy_var_max_ratio` reaches the sampler only,
+      and BlackJAX measures it against its own energy variance of 5e-4, not against the
+      `desired_energy_var` of the same call: with a ratio of 4 the sampler rejected 4% of the
+      steps at a `desired_energy_var` of 5e-4 and 48% at 5e-2, and reported no divergence.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(mclmc, _MCLMC, *options)
@@ -781,9 +804,17 @@ def adjusted_mclmc(
     Notes
     -----
     - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-    - **Where a keyword goes with the default adaptation.** `integrator`,
-      `divergence_threshold` and `L_proposal_factor` go to the adaptation and to the sampler,
-      so both run the same kernel. The adaptation sets the number of integration steps, so
+    - **Standardize the data.** On a regression whose covariate had mean 50, the adaptation
+      spent 45,323 integration steps per transition where the target was 2, and a compiled
+      loop cannot be interrupted.
+    - **Zero divergences do not mean that the chain moved.** A failed adaptation is reported
+      as a divergence at every draw only when its step size is zero or NaN. With 10 warmup
+      steps some chains kept one value for the whole run with no divergence. Check `r_hat`
+      and the effective sample size over several chains.
+    - **Where a keyword goes with the default adaptation.** `integrator` and
+      `L_proposal_factor` go to the adaptation and to the sampler, so both run the same
+      kernel. `divergence_threshold` reaches the sampler only: BlackJAX's tuner does not read
+      the flag. The adaptation sets the number of integration steps, so
       `integration_steps_params` and `num_integration_steps` cannot be given.
     - **`target_num_integration_steps` must be a whole number** for this sampler. For another
       value use `~~blackro.mcmc.adjusted_mclmc_dynamic()`.
@@ -849,11 +880,13 @@ def adjusted_mclmc_dynamic(
     Notes
     -----
     - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-    - **Where a keyword goes with the default adaptation.** `integrator`,
-      `divergence_threshold` and `L_proposal_factor` go to the adaptation and to the sampler.
-      The adaptation sets how the number of integration steps is drawn, so
-      `integration_steps_fn` and `integration_steps_params` cannot be given.
-      `next_random_arg_fn` reaches the sampler only.
+    - **Standardize the data, and check that the chain moved,** as for
+      `~~blackro.mcmc.adjusted_mclmc()`.
+    - **Where a keyword goes with the default adaptation.** `integrator` and
+      `L_proposal_factor` go to the adaptation and to the sampler. The adaptation sets how the
+      number of integration steps is drawn, so `integration_steps_fn` and
+      `integration_steps_params` cannot be given. `divergence_threshold` and
+      `next_random_arg_fn` reach the sampler only.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(adjusted_mclmc_dynamic, _ADJUSTED_MCLMC_DYNAMIC, *options)
@@ -1269,8 +1302,14 @@ def slice_sampling(
 
     Notes
     -----
-    The sampler needs no gradient. On a model that JAX cannot differentiate in reverse mode,
-    pass `validate_grad=False`.
+    - The sampler needs no gradient. On a model that JAX cannot differentiate in reverse mode,
+      pass `validate_grad=False`.
+    - **A chain can be lost in single precision.** In one run of 20,000 draws the log density
+      of the state became minus infinity at draw 18,862 and the chain never came back; the
+      same key in double precision was fine. A draw whose state has no finite log density is
+      reported as `diverging`: 15 of the 1,138 draws after the loss were.
+    - **A negative `width` did not return in 90 seconds:** BlackJAX does not check it, and a
+      compiled loop cannot be interrupted.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(slice_sampling, None, *options)
@@ -1309,6 +1348,11 @@ def coordinate_slice(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Notes
+    -----
+    A chain can be lost in single precision, as for `~~blackro.mcmc.slice_sampling()`. A draw
+    whose state has no finite log density is reported as `diverging`.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(coordinate_slice, None, *options)
@@ -1666,8 +1710,8 @@ def elliptical_slice(
     model
         NumPyro model.
     adaptation
-        `None`, or a function `logdensity_fn -> AdaptationAlgorithm`. BlackJAX has no tuner
-        for this sampler.
+        `None`, or a function `logdensity_fn -> AdaptationAlgorithm` that returns `mean` and
+        `cov`. BlackJAX has no tuner for this sampler.
     init_strategy
         NumPyro initialization strategy.
     cross_chain
@@ -1677,8 +1721,9 @@ def elliptical_slice(
     **parameters
         `mean` and `cov` of the reference Gaussian, as in BlackJAX: a vector and a matrix over
         the unconstrained position, flattened with `jax.flatten_util.ravel_pytree` (sites in
-        alphabetical order). Give both or neither. Without them the Gaussian is the prior,
-        which is read from the model in the first run.
+        alphabetical order). Give both or neither. Without them, and without an adaptation
+        that returns them, the Gaussian is the prior, which is read from the model in the
+        first run.
 
     Returns
     -------
@@ -1695,12 +1740,17 @@ def elliptical_slice(
     - **The run raises `ValueError` in single precision.** BlackJAX's slice loop compares the
       log density with a sum that rounds back to it when the log density is large, and then
       never ends. A compiled loop cannot be interrupted. With the prior as the Gaussian the
-      log density that counts is the log likelihood, which grows with the data: the loop
-      stopped returning in 1 of 16 chains on 2,000 rows and in 6 of 8 on 20,000, and in none
-      in double precision. Call `jax.config.update("jax_enable_x64", True)` first.
+      log density that counts is the log likelihood, which grows with the data. On a linear
+      model with three covariates and four group intercepts, started at the prior mean, the
+      loop stopped returning in 1 of 16 chains on 2,000 rows and in 6 of 8 on 20,000, and in
+      none in double precision; on a regression with three sites every chain returned. Call
+      `jax.config.update("jax_enable_x64", True)` first.
+    - **An adaptation must return the Gaussian that it built its state with.** BlackJAX keeps
+      the log density of the state, and with another Gaussian the slice loop did not return
+      in 150 seconds.
     - **Reading the prior needs fixed normal priors.** Every latent site must have a `Normal`
       or `MultivariateNormal` prior whose parameters do not depend on another latent site.
-      Any other model raises `ValueError` in the first run and needs `mean` and `cov`.
+      Any other model raises in the first run and needs `mean` and `cov`.
     - **A narrow Gaussian needs a start inside it.** Pass `init_params`.
     - `potential_energy` is minus the factor that is not Gaussian, not the joint density.
     """
@@ -1763,12 +1813,21 @@ def mgrad_gaussian(
     ------
     TypeError
         If a keyword is not one of BlackJAX's, or `mean` comes without `covariance`.
+    ValueError
+        If `covariance` and `cov_svd` are both given and their difference is more than a
+        thousandth of the norm of `covariance`.
 
     Notes
     -----
+    - **`covariance` and `cov_svd` must be the same matrix.** BlackJAX samples with `cov_svd`
+      and the entry subtracts the Gaussian of `covariance`, so two matrices give a wrong
+      posterior. The check when the entry is built compares norms: it does not see a
+      difference in a direction of small variance, and it does not see what an adaptation
+      returns.
     - **The step size is found by hand.** BlackJAX's default of 1 fits a density on the scale
       of its Gaussian. On the regression model of the tests the sampler matched at 0.003 to
-      0.005 and accepted nothing a decade away. Aim for an acceptance rate near one half.
+      0.005 and accepted less than 1% of the proposals a decade above. Aim for an acceptance
+      rate near one half.
     - **The chain needs a start near the mode.** Pass `init_params`.
     - **The covariance is dense:** BlackJAX decomposes it, at a cost cubic in the dimension.
     - **Reading the prior needs fixed normal priors,** as for
@@ -1781,6 +1840,15 @@ def mgrad_gaussian(
         # BlackJAX shifts the density by the mean with `covariance`, also next to `cov_svd`.
         msg = f"{name}() needs covariance next to mean"
         raise TypeError(msg)
+    covariance, svd = parameters.get(Parameter.COVARIANCE), parameters.get(Parameter.COV_SVD)
+    if covariance is not None and svd is not None:
+        # BlackJAX samples with `cov_svd`, and the entry subtracts the Gaussian of `covariance`.
+        u, gamma, u_t = svd
+        covariance = jnp.asarray(covariance)
+        difference = jnp.linalg.norm((u * gamma) @ u_t - covariance)
+        if difference > SAME_MATRIX_TOLERANCE * jnp.linalg.norm(covariance):
+            msg = f"{name}() needs covariance and cov_svd of the same matrix"
+            raise ValueError(msg)
     _fixed_or_function(name, adaptation)
     options: dict[str, Any] = dict(cross_chain=cross_chain, init_strategy=init_strategy)
     return _GaussianKernel(
@@ -1808,10 +1876,17 @@ class _GaussianKernel(BlackJAXKernel):
         model_args: tuple[Any, ...],
         model_kwargs: dict[str, Any] | None,
     ) -> KernelState:
-        given = {Parameter.MEAN, Parameter.COV, Parameter.COVARIANCE, Parameter.COV_SVD}
-        if self._potential_fn_gen is None and not given & self._parameters.keys():
-            prior = _gaussian_prior(self.model, model_args, model_kwargs or {})
-            self._algorithm = partial(self._algorithm, prior=prior)
+        names = (Parameter.MEAN, Parameter.COV, Parameter.COVARIANCE, Parameter.COV_SVD)
+        given = any(self._parameters.get(name) is not None for name in names)
+        if self._potential_fn_gen is None and not given:
+            try:
+                prior = _gaussian_prior(self.model, model_args, model_kwargs or {})
+            except (ValueError, NotImplementedError):
+                # An adaptation can still return the Gaussian for a model without one.
+                if self._adaptation is None:
+                    raise
+            else:
+                self._algorithm = partial(self._algorithm, prior=prior)
         return super().init(rng_key, num_warmup, init_params, model_args, model_kwargs)
 
 
@@ -1877,9 +1952,10 @@ def _entry(
     check_keywords(name, parameters, (sampler.keys() | to_tuner) - tuner.tuned, required)
     tuning = {k: v for k, v in parameters.items() if k in to_tuner}
     sampling = {k: v for k, v in parameters.items() if k in sampler and k not in tuner.passed_on}
-    return BlackJAXKernel(
-        model, algorithm, partial(tuner.adaptation, **tuning), **options, **sampling
-    )
+    tune = partial(tuner.adaptation, **tuning)
+    # The tuner checks its options when it is built: a wrong value fails here, not in the run.
+    tune(lambda position: jnp.zeros(()))
+    return BlackJAXKernel(model, algorithm, tune, **options, **sampling)
 
 
 def _fixed_or_function(name: str, adaptation: Any, default: bool = False) -> None:
@@ -1916,6 +1992,16 @@ def _laplace_entry(
     latent = (latent,) if isinstance(latent, str) else tuple(latent)
     if not latent:
         msg = f"{name}() needs the names of the sites to marginalize in latent"
+        raise ValueError(msg)
+    # A start for another site would replace the sampled value of that site in every draw.
+    if theta_init is not None and (
+        not isinstance(theta_init, dict) or set(theta_init) != set(latent)
+    ):
+        given = sorted(theta_init) if isinstance(theta_init, dict) else type(theta_init).__name__
+        msg = (
+            f"{name}() takes theta_init as a dictionary with one start per site in "
+            f"latent={list(latent)}, got {given}"
+        )
         raise ValueError(msg)
     algorithm = partial(_laplace, constructor, latent, theta_init, optimizer_kwargs or {})
     options: dict[str, Any] = dict(cross_chain=cross_chain, init_strategy=init_strategy)
@@ -2038,7 +2124,12 @@ def _elliptical_slice(
     cov: Any = None,
 ) -> SamplingAlgorithm:
     """Build `blackjax.elliptical_slice` on the full log density; it raises in single precision."""
-    mean, cov = (mean, cov) if prior is None else prior
+    # The Gaussian of the caller or of the adaptation comes before the prior.
+    if mean is None and cov is None and prior is not None:
+        mean, cov = prior
+    if mean is None or cov is None:
+        msg = "elliptical_slice needs mean and cov: from the call, or from the adaptation"
+        raise ValueError(msg)
     algorithm = blackjax.elliptical_slice(_remainder(logdensity_fn, mean, cov), mean=mean, cov=cov)
 
     def double(state: Any) -> Any:
@@ -2067,16 +2158,18 @@ def _mgrad_gaussian(
     **parameters: Any,
 ) -> SamplingAlgorithm:
     """Build `blackjax.mgrad_gaussian` on the full log density."""
-    if prior is not None:
-        parameters = {
-            **parameters,
-            Parameter.MEAN: prior[0],
-            Parameter.COVARIANCE: prior[1],
-        }
     covariance: Any = parameters.get(Parameter.COVARIANCE)
+    svd: Any = parameters.get(Parameter.COV_SVD)
+    # The Gaussian of the caller or of the adaptation comes before the prior.
+    if covariance is None and svd is None and prior is not None:
+        covariance = prior[1]
+        parameters = {**parameters, Parameter.MEAN: prior[0], Parameter.COVARIANCE: covariance}
+    if covariance is None and svd is None:
+        msg = "mgrad_gaussian needs covariance or cov_svd: from the call, or from the adaptation"
+        raise ValueError(msg)
     if covariance is None:
-        svd = parameters[Parameter.COV_SVD]
-        covariance = (svd.U * svd.Gamma) @ svd.U_t
+        u, gamma, u_t = svd
+        covariance = (u * gamma) @ u_t
     mean = parameters.get(Parameter.MEAN)
     # BlackJAX reads a missing mean as zero.
     mean = jnp.zeros(covariance.shape[-1]) if mean is None else mean

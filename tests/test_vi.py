@@ -1,7 +1,9 @@
 """Tests of `blackro.vi`: the five entries and the public `VI` class."""
 
+import inspect
 from functools import cache
 
+import blackjax
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -9,10 +11,12 @@ import numpyro
 import numpyro.distributions as dist
 import optax
 import pytest
+from blackjax.vi.meanfield_vi import RenyiAlpha
 from conftest import REFERENCE, assert_matches_reference, regression
 from jax import random
 from jax.flatten_util import ravel_pytree
 from numpyro.infer import Predictive
+from numpyro.infer.util import initialize_model
 
 from blackro.util import inference_adapter
 from blackro.vi import VI, VIResult, fullrank_vi, meanfield_vi, multipathfinder, pathfinder, svgd
@@ -40,7 +44,7 @@ def build(name, model=regression, quick=False):
     if name == "pathfinder":
         return pathfinder(model)
     if name == "multipathfinder":
-        return multipathfinder(model, num_paths=2, num_samples=100 if quick else None)
+        return multipathfinder(model, num_paths=2, num_samples=100 if quick else 5_000)
     num_steps, num_particles = (20, 20) if quick else (300, 200)
     optimizer = optax.adam(optax.cosine_decay_schedule(0.1, num_steps), b2=0.9)
     return svgd(model, optimizer=optimizer, num_steps=num_steps, num_particles=num_particles)
@@ -83,14 +87,18 @@ def test_pathfinder_recovers_the_regression_posterior_for_the_median_key(data):
     )
     bias, spread = np.median(found, axis=0)
     assert bias < 0.5
-    assert spread < 0.25
+    assert spread < 0.17
 
 
-def test_multipathfinder_sizes_its_pool_so_that_most_draws_are_distinct(data):
-    """BlackJAX's 200 draws per path give 463 to 571 distinct draws of 1,000 with 4 paths."""
-    result = multipathfinder(regression, num_paths=4).run(random.key(0), *data)
-    assert result.state.logp.shape == (4, 2_500)
-    assert len(np.unique(np.asarray(result.samples["a"]))) > 700
+def test_multipathfinder_repeats_fewer_draws_from_a_larger_pool(data):
+    """Over 40 keys: 468 to 580 distinct draws of 1,000 at the default, 822 to 962 at 2,500."""
+
+    def distinct(**parameters):
+        result = multipathfinder(regression, num_paths=4, **parameters).run(random.key(0), *data)
+        return len(np.unique(np.asarray(result.samples["a"])))
+
+    assert distinct() < 650
+    assert distinct(num_samples=2_500) > 750
 
 
 @pytest.mark.parametrize("name", ENTRIES)
@@ -254,10 +262,9 @@ def test_svgd_passes_its_own_kernel_parameters_to_init(data):
     )
     result = jax.jit(vi.run)(random.key(0), *data)
     assert float(result.state.kernel_parameters["width"]) == 0.5
-    assert kernel_parameters == {"width": 0.5}
 
 
-def test_svgd_default_kernel_parameters_are_new_for_every_run(data):
+def test_svgd_gives_the_same_draws_in_a_second_run_after_a_compiled_one(data):
     vi = build("svgd", quick=True)
     first = jax.jit(vi.run)(random.key(0), *data)
     second = vi.run(random.key(0), *data)
@@ -282,17 +289,155 @@ def test_arguments_reach_blackjax_where_it_takes_them(data):
     assert result.samples["a"].shape == (11,)
     short = multipathfinder(regression, num_paths=3, num_samples=13, maxiter=1).run(key, *data)
     assert jnp.all(short.state.path_states.elbo < result.state.path_states.elbo)
-    floor = multipathfinder(regression, num_paths=4, num_draws=10).run(key, *data)
-    assert floor.state.logp.shape == (4, 200)
 
 
-def test_stl_estimator_is_passed_to_the_constructor(data):
-    def last_objective(**parameters):
-        vi = fullrank_vi(regression, optimizer=optax.adam(1e-2), num_steps=3, **parameters)
-        return float(vi.run(random.key(0), *data).info.elbo[-1])
+def test_objective_and_stl_estimator_reach_the_constructor(data):
+    renyi = {"objective": RenyiAlpha(0.5), "optimizer": optax.adam(1e-2), "num_steps": 3}
+    with pytest.raises(ValueError, match="stl_estimator"):
+        fullrank_vi(regression, **renyi).run(random.key(0), *data)
+    result = fullrank_vi(regression, stl_estimator=False, **renyi).run(random.key(0), *data)
+    assert jnp.isfinite(result.info.elbo).all()
 
-    assert last_objective(stl_estimator=False) != last_objective(stl_estimator=True)
-    assert last_objective(num_samples=5) != last_objective(num_samples=100)
+
+def test_defaults_are_those_of_blackjax():
+    approximate = inspect.signature(blackjax.vi.pathfinder.approximate).parameters
+    for entry in (pathfinder, multipathfinder):
+        own = inspect.signature(entry).parameters
+        for name in ("num_samples", "maxiter", "maxcor", "maxls", "gtol", "ftol"):
+            assert own[name].default == approximate[name].default
+    for entry in (meanfield_vi, fullrank_vi):
+        module = getattr(blackjax.vi, entry.__name__)
+        upstream = inspect.signature(module.as_top_level_api).parameters
+        assert inspect.signature(entry).parameters["num_samples"].default == (
+            upstream["num_samples"].default
+        )
+
+
+def start_and_keys(key, data, num_starts=None):
+    key_init, key_fit, key_draw = random.split(key, 3)
+    if num_starts is not None:
+        key_init = random.split(key_init, num_starts)
+    info = initialize_model(key_init, regression, model_args=data)
+    return info.param_info.z, lambda z: -info.potential_fn(z), key_fit, key_draw
+
+
+@pytest.mark.parametrize("entry", [meanfield_vi, fullrank_vi])
+def test_gaussian_entry_equals_blackjax_called_by_hand(entry, data):
+    key, optimizer = random.key(42), optax.adam(1e-2)
+    options = {"num_samples": 7, "stl_estimator": False}
+    vi = entry(regression, optimizer=optimizer, num_steps=25, num_draws=13, **options)
+    result = vi.run(key, *data)
+    position, logdensity_fn, key_fit, key_draw = start_and_keys(key, data)
+    algorithm = getattr(blackjax, entry.__name__)(logdensity_fn, optimizer, **options)
+    state = algorithm.init(position)
+    objective = []
+    for step_key in random.split(key_fit, 25):
+        state, info = algorithm.step(step_key, state)
+        objective.append(info.elbo)
+    draws = algorithm.sample(key_draw, state, 13)
+    np.testing.assert_allclose(result.info.elbo, jnp.stack(objective), rtol=2e-4, atol=2e-3)
+    np.testing.assert_allclose(result.samples["a"], draws["a"], rtol=2e-4, atol=2e-4)
+    np.testing.assert_allclose(
+        result.samples["sigma"], jnp.exp(draws["sigma"]), rtol=2e-4, atol=2e-4
+    )
+
+
+@pytest.mark.parametrize(
+    "options", [{"maxiter": 7, "maxcor": 4, "gtol": 1e-3, "ftol": 1e-2}, {"maxls": 1}]
+)
+def test_pathfinder_entries_equal_blackjax_called_by_hand(options, data):
+    key = random.key(42)
+    result = pathfinder(regression, num_samples=17, num_draws=13, **options).run(key, *data)
+    position, logdensity_fn, key_fit, key_draw = start_and_keys(key, data)
+    algorithm = blackjax.pathfinder(logdensity_fn)
+    state, _ = algorithm.init(key_fit, position, 17, **options)
+    draws, _ = algorithm.sample(key_draw, state, 13)
+    np.testing.assert_allclose(result.state.elbo, state.elbo, rtol=1e-3, atol=1e-2)
+    np.testing.assert_allclose(result.samples["a"], draws["a"], rtol=5e-3, atol=5e-3)
+    vi = multipathfinder(regression, num_paths=3, num_samples=17, num_draws=13, **options)
+    result = vi.run(key, *data)
+    positions, logdensity_fn, key_fit, key_draw = start_and_keys(key, data, num_starts=3)
+    algorithm = blackjax.multipathfinder(logdensity_fn)
+    state, _ = algorithm.init(key_fit, positions, 17, **options)
+    draws = algorithm.sample(key_draw, state, 13)
+    np.testing.assert_allclose(result.state.logp, state.logp, rtol=1e-3, atol=1e-2)
+    np.testing.assert_allclose(result.samples["a"], draws["a"], rtol=5e-3, atol=5e-3)
+
+
+def counts(x, y=None):
+    a = numpyro.sample("a", dist.Normal(0.0, 2.0))
+    with numpyro.plate("n", len(x)):
+        numpyro.sample("obs", dist.Poisson(jnp.exp(a + 0.1 * x)), obs=y)
+
+
+def test_guide_predicts_a_discrete_likelihood(data):
+    x = data[0]
+    y = random.poisson(random.key(3), jnp.exp(1.0 + 0.1 * x))
+    vi = meanfield_vi(counts, optimizer=optax.adam(1e-2), num_steps=500)
+    result = jax.jit(vi.run)(random.key(0), x, y)
+    predictive = Predictive(counts, guide=vi.guide, params=result.params, num_samples=50)
+    predictions = predictive(random.key(1), X_NEW)["obs"]
+    assert predictions.shape == (50, 7)
+    assert jnp.issubdtype(predictions.dtype, jnp.integer)
+    assert abs(float(predictions.mean()) - float(y.mean())) < 0.5
+
+
+def with_param(x, y=None):
+    w = numpyro.param("w", lambda key: random.normal(key))
+    a = numpyro.sample("a", dist.Normal(w, 2.0))
+    numpyro.deterministic("shifted", a + w)
+    numpyro.sample("obs", dist.Normal(a + 2.0 * x, 0.5), obs=y)
+
+
+def test_param_site_keeps_the_value_of_the_fit_in_the_draws_and_in_the_guide(data):
+    vi = meanfield_vi(with_param, optimizer=optax.adam(1e-2), num_steps=300)
+    result = jax.jit(vi.run)(random.key(0), *data)
+    w = result.params["w"]
+    np.testing.assert_allclose(result.samples["shifted"], result.samples["a"] + w, rtol=1e-6)
+    draws = Predictive(vi.guide, params=result.params, num_samples=20)(random.key(1), X_NEW)
+    np.testing.assert_allclose(draws["shifted"], draws["a"] + w, rtol=1e-6)
+
+
+def outside_support(y=None):
+    a = numpyro.sample("a", dist.Normal(0.0, 1.0))
+    numpyro.sample("obs", dist.Beta(jnp.exp(a), 2.0), obs=y)
+
+
+@pytest.mark.filterwarnings("ignore:.*Out-of-support values")
+def test_model_without_a_valid_start_raises_and_gives_nan_draws_when_compiled():
+    vi = meanfield_vi(outside_support, optimizer=optax.adam(1e-2), num_steps=5)
+    y = jnp.array([0.2, 0.5, 1.5])
+    with pytest.raises(RuntimeError, match="Cannot find valid initial parameters"):
+        vi.run(random.key(0), y)
+    result = jax.jit(vi.run)(random.key(0), y)
+    assert jnp.isnan(result.samples["a"]).all()
+    draws = Predictive(vi.guide, params=result.params, num_samples=5)(random.key(1))
+    assert jnp.isnan(draws["a"]).all()
+
+
+def with_forecast(x, y=None, x_new=None):
+    a = numpyro.sample("a", dist.Normal(0.0, 2.0))
+    numpyro.sample("obs", dist.Normal(a + 2.0 * x, 0.5), obs=y)
+    if x_new is not None:
+        numpyro.sample("y_new", dist.Normal(a + 2.0 * x_new, 0.5))
+
+
+def test_site_that_the_model_samples_for_predictions_only_is_drawn_from_the_model(data):
+    vi = meanfield_vi(with_forecast, optimizer=optax.adam(1e-2), num_steps=500)
+    result = vi.run(random.key(0), *data)
+    predictive = Predictive(with_forecast, guide=vi.guide, params=result.params, num_samples=200)
+    forecast = predictive(random.key(1), *data, x_new=X_NEW)["y_new"]
+    assert forecast.shape == (200, 7)
+    np.testing.assert_allclose(forecast.mean(0), 1.0 + 2.0 * X_NEW, atol=0.3)
+
+
+def test_run_raises_when_draw_returns_other_shapes_than_the_sites(data):
+    def draw(rng_key, state, num_draws):
+        return {"a": jnp.zeros(num_draws)}
+
+    vi = VI(regression, lambda rng_key, logdensity_fn, position: (position, None), draw)
+    with pytest.raises(ValueError, match="draw must return every site"):
+        vi.run(random.key(0), *data)
 
 
 def laplace_fit(rng_key, logdensity_fn, position):

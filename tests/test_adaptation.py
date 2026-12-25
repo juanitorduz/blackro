@@ -7,6 +7,7 @@ import jax.numpy as jnp
 import optax
 import pytest
 from blackjax.adaptation.adjusted_mclmc_adaptation import _AVG_FLOOR
+from blackjax.adaptation.mclmc_adaptation import MCLMCAdaptationState
 from blackjax.mcmc.integrators import isokinetic_velocity_verlet
 from conftest import NEAR_MODE, assert_matches_reference, regression, run
 from jax import random
@@ -26,7 +27,7 @@ ADJUSTED = {
     "static": (blackjax.adjusted_mclmc, adjusted_mclmc_adaptation),
     "dynamic": (blackjax.adjusted_mclmc_dynamic, adjusted_mclmc_dynamic_adaptation),
 }
-TUNING_KERNEL = ("integrator", "divergence_threshold", "L_proposal_factor")
+TUNING_KERNEL = ("integrator", "L_proposal_factor")
 
 
 @pytest.fixture(scope="module")
@@ -38,9 +39,8 @@ def density(data):
 @pytest.fixture
 def sampler_steps(monkeypatch):
     calls = []
-    tuner = blackjax.adjusted_mclmc_find_L_and_step_size
 
-    def counting(kernel, *args, **kwargs):
+    def counting(tuner, kernel, *args, **kwargs):
         def counted(**arguments):
             jax.debug.callback(lambda: calls.append(1))
             return kernel(**arguments)
@@ -51,7 +51,8 @@ def sampler_steps(monkeypatch):
         jax.effects_barrier()
         return len(calls)
 
-    monkeypatch.setattr(blackjax, "adjusted_mclmc_find_L_and_step_size", counting)
+    for name in ("mclmc_find_L_and_step_size", "adjusted_mclmc_find_L_and_step_size"):
+        monkeypatch.setattr(blackjax, name, partial(counting, getattr(blackjax, name)))
     return spent
 
 
@@ -74,11 +75,11 @@ def _defaults(function, skip=()):
     ],
 )
 @pytest.mark.parametrize("budget", [25, 321, 1_000])
-def test_mclmc_adaptation_spends_the_budget(budget, options, density):
+def test_mclmc_adaptation_spends_the_budget(budget, options, density, sampler_steps):
     logdensity_fn, start = density
     adaptation = mclmc_adaptation(logdensity_fn, **options)
-    (_, parameters), spent = adaptation.run(random.key(1), start, budget)
-    assert abs(int(spent) - budget) <= 2
+    (_, parameters), _ = adaptation.run(random.key(1), start, budget)
+    assert abs(sampler_steps() - budget) <= 2
     assert set(parameters) == {"L", "step_size", "inverse_mass_matrix"}
 
 
@@ -122,7 +123,7 @@ def test_mclmc_adaptation_with_other_options_recovers_the_posterior(data):
 def test_options_keep_the_names_and_defaults_of_blackjax():
     tuner = _defaults(blackjax.mclmc_find_L_and_step_size, ("logdensity_fn",))
     assert _defaults(mclmc_adaptation, ("integrator",)) == tuner
-    tuner = _defaults(blackjax.adjusted_mclmc_find_L_and_step_size, ("params",))
+    tuner = _defaults(blackjax.adjusted_mclmc_find_L_and_step_size)
     for sampler, wrapper in ADJUSTED.values():
         assert _defaults(wrapper, TUNING_KERNEL) == tuner
         of_sampler, of_wrapper = _defaults(sampler.differentiable), _defaults(wrapper)
@@ -161,6 +162,34 @@ def test_adjusted_mclmc_adaptation_returns_the_parameters_of_its_sampler(name, d
     new_state, info = algorithm.step(random.key(2), state)
     assert jax.tree.structure(new_state) == jax.tree.structure(state)
     assert not info.is_divergent
+
+
+@pytest.mark.parametrize("name", ADJUSTED)
+def test_params_start_reaches_the_tuner(name, monkeypatch, density):
+    logdensity_fn, start = density
+    tuner = blackjax.adjusted_mclmc_find_L_and_step_size
+    seen = []
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs["params"])
+        return tuner(*args, **kwargs)
+
+    monkeypatch.setattr(blackjax, "adjusted_mclmc_find_L_and_step_size", spy)
+    params = MCLMCAdaptationState(1.0, 0.5, jnp.ones(len(start)))
+    ADJUSTED[name][1](logdensity_fn, target=0.9, params=params).run(random.key(1), start, 100)
+    assert seen[0] is params
+
+
+@pytest.mark.parametrize("name", ADJUSTED)
+def test_proposal_factor_reaches_the_tuning_kernel(name, density):
+    logdensity_fn, start = density
+    step_sizes = [
+        ADJUSTED[name][1](logdensity_fn, target=0.9, L_proposal_factor=factor).run(
+            random.key(3), start, 300
+        )[0][1]["step_size"]
+        for factor in (0.5, jnp.inf)
+    ]
+    assert step_sizes[0] != step_sizes[1]
 
 
 @pytest.mark.parametrize("name", ADJUSTED)
@@ -245,7 +274,8 @@ def test_a_budget_without_a_stage_raises(build):
         partial(mclmc_adaptation, desired_energy_variance=1e-4),
         adjusted_mclmc_adaptation,
         adjusted_mclmc_dynamic_adaptation,
-        partial(adjusted_mclmc_adaptation, target=0.9, params=None),
+        partial(adjusted_mclmc_adaptation, target=0.9, divergence_threshold=1_000),
+        partial(adjusted_mclmc_dynamic_adaptation, target=0.9, divergence_threshold=1_000),
         partial(chees_adaptation, num_chains=4, step_size=0.1),
         partial(chees_adaptation, num_chains=4, optim=optax.adam(0.02)),
         partial(chees_adaptation, num_chains=4, step_size=0.1, optim=optax.adam(0.02), jitter=1),

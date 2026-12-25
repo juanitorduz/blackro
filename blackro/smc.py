@@ -42,7 +42,6 @@ import numpy as np
 from blackjax.smc import extend_params, resampling, tempered
 from blackjax.smc.tuning.from_particles import inverse_mass_matrix_from_particles
 from jax import Array, lax, random
-from numpyro.infer.util import constrain_fn
 
 from blackro.names import Info, Tempering
 from blackro.util import check_keywords, keywords, mark_unconverged, prior_and_likelihood
@@ -140,8 +139,9 @@ class SMC:
     """A tempering algorithm of BlackJAX on a NumPyro model, ready to run.
 
     The entries of this module return it, for example
-    `~~blackro.smc.adaptive_tempered_smc()`. It has no public constructor: an SMC algorithm
-    without an entry runs on the inputs that `~~blackro.util.prior_and_likelihood()` builds.
+    `~~blackro.smc.adaptive_tempered_smc()`. Its constructor is not public and can change: an
+    SMC algorithm without an entry runs on the inputs that
+    `~~blackro.util.prior_and_likelihood()` builds.
 
     Attributes
     ----------
@@ -205,7 +205,7 @@ class SMC:
         slowest one ends, and a run that ended keeps its state.
         """
         key_prior, key_loop, key_samples = random.split(rng_key, 3)
-        particles, logprior_fn, loglikelihood_fn = prior_and_likelihood(
+        particles, logprior_fn, loglikelihood_fn, postprocess_fn = prior_and_likelihood(
             key_prior, self.model, self.num_particles, model_args, model_kwargs
         )
         algorithm = self._build(particles, logprior_fn, loglikelihood_fn)
@@ -260,9 +260,7 @@ class SMC:
             # new one, so the last correction is still in the weights.
             index = self._resampling_fn(key_samples, inner.weights, self.num_particles)
             draws = jax.tree.map(lambda leaf: leaf[index], inner.particles)
-        samples = constrain_fn(
-            self.model, model_args, model_kwargs, draws, return_deterministic=True, batch_ndims=1
-        )
+        samples = jax.vmap(postprocess_fn)(draws)
         parameters = state.parameter_override if wrapped else self._mcmc_parameters
         return SMCResult(
             samples={k: mark_unconverged(converged, v) for k, v in samples.items()},
@@ -327,7 +325,8 @@ def tempered_smc(
         For a keyword that `blackjax.tempered_smc` does not take, and for an inner kernel
         that is given in part.
     ValueError
-        If the schedule does not end at exactly 1.
+        If the schedule decreases, has a negative or `NaN` value, or does not end at exactly 1,
+        and for fewer than 2 particles.
 
     Notes
     -----
@@ -336,8 +335,11 @@ def tempered_smc(
       the standard deviation of the log evidence over 16 keys was 0.6 to 0.9 for 10 linear
       steps, and below 0.1 for 50 linear steps and for 12 geometric steps from 0.001. The
       posterior moments were right in all of these runs.
-      `~~blackro.smc.adaptive_tempered_smc()` finds the schedule itself: 0.05 to 0.06 in 10
-      or 11 iterations.
+      `~~blackro.smc.adaptive_tempered_smc()` finds the schedule itself: below 0.1 in 10 or
+      11 iterations.
+    - **A large last step leaves few distinct draws,** because the draws are the particles
+      resampled by their last weights: a schedule that jumped from 0.1 to 1 left an effective
+      sample size of 4 of 1,000. `result.state.weights` shows it.
     - **The last value is compared with 1 as it is given.** `jnp.linspace(0, 1, n + 1)[1:]` and
       `jnp.geomspace(1e-3, 1, n)` end at 1; a cumulative sum of equal steps often does not.
 
@@ -876,7 +878,7 @@ def _tempering(
 ) -> SMC:
     """Build one of the four tempering algorithms, with the caller's inner kernel or without."""
     row = _row(entry, algorithm)
-    num_iterations, schedule = _iterations(entry, row, schedule, max_iterations)
+    num_iterations, schedule = _iterations(entry, row, schedule, max_iterations, num_particles)
     sizes = row.sizes(num_iterations)
     kernel = dict(
         mcmc_step_fn=mcmc_step_fn, mcmc_init_fn=mcmc_init_fn, mcmc_parameters=mcmc_parameters
@@ -936,7 +938,7 @@ def _wrapped(
 ) -> SMC:
     """Build a tempering algorithm inside a BlackJAX wrapper; `kernel=None` is the default."""
     row = _row(entry, algorithm)
-    num_iterations, schedule = _iterations(entry, row, schedule, max_iterations)
+    num_iterations, schedule = _iterations(entry, row, schedule, max_iterations, num_particles)
     sizes = row.sizes(num_iterations)
     default = kernel is None
     if kernel is None:
@@ -993,23 +995,35 @@ def _declared(row: _Row) -> dict[str, bool]:
 
 
 def _iterations(
-    entry: str, row: _Row, schedule: Any, max_iterations: int | None
+    entry: str, row: _Row, schedule: Any, max_iterations: int | None, num_particles: int
 ) -> tuple[int, np.ndarray | None]:
     """Size the loop: the length of a fixed schedule, or the cap of an adaptive one."""
+    # One particle has no weights to compare, and returns a wrong evidence.
+    if operator.index(num_particles) < 2:
+        msg = f"{entry}() needs at least 2 particles, got {num_particles}"
+        raise ValueError(msg)
     if row.adaptive:
         if schedule is not None or max_iterations is None:
             msg = (
                 f"{entry}() needs max_iterations and takes no schedule: the algorithm sets its own"
             )
             raise TypeError(msg)
+        if operator.index(max_iterations) < 1:
+            msg = f"{entry}() needs max_iterations of at least 1, got {max_iterations}"
+            raise ValueError(msg)
         return operator.index(max_iterations), None
     if schedule is None or max_iterations is not None:
         msg = f"{entry}() needs schedule and takes no max_iterations: the schedule is the caller's"
         raise TypeError(msg)
     # NumPy, so that an entry can also be built inside a traced function.
     schedule = np.asarray(schedule, float)
-    if schedule.ndim != 1 or schedule.size == 0 or schedule[-1] != 1:
-        msg = f"{entry}() needs a schedule with one axis that ends at exactly 1, got {schedule}"
+    # A negative, `NaN` or decreasing value returns a wrong evidence with `converged=True`.
+    increasing = schedule.ndim == 1 and bool((np.diff(schedule, prepend=0.0) >= 0).all())
+    if not increasing or schedule.size == 0 or schedule[-1] != 1:
+        msg = (
+            f"{entry}() needs a schedule with one axis that does not decrease, from 0 or above "
+            f"to exactly 1, got {schedule} with the last value {np.ravel(schedule)[-1:].tolist()}"
+        )
         raise ValueError(msg)
     return schedule.size, schedule
 

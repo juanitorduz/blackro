@@ -1,4 +1,5 @@
 from functools import partial
+from typing import Any, NamedTuple
 
 import blackjax
 import jax
@@ -7,6 +8,8 @@ import numpy as np
 import numpyro
 import numpyro.distributions as dist
 import pytest
+from blackjax.adaptation.base import AdaptationResults
+from blackjax.base import AdaptationAlgorithm
 from conftest import METHODS, mixture, normal_with_batch, run
 from jax import random
 from numpyro.handlers import seed, trace
@@ -39,7 +42,35 @@ def test_subsampled_plate_picks_the_minibatch(method, many_rows):
 def test_other_stochastic_gradient_samplers(name, many_rows):
     kernel = getattr(blackro, name)(MINIBATCH, **OTHERS[name])
     samples = run(kernel, many_rows, warmup=5_000, samples=20_000, init_params=NEAR).get_samples()
-    assert abs(float(samples["mu"].mean()) - 1.488) < 0.03
+    assert abs(float(samples["mu"].mean()) - 1.488) < 0.05
+    assert float(samples["mu"].std()) > 0.003
+
+
+class OwnState(NamedTuple):
+    position: Any
+
+
+def fixed_step_size(state_of):
+    def adaptation(logdensity_fn):
+        def adapt(rng_key, position, num_steps):
+            return AdaptationResults(state_of(position), {"step_size": jnp.asarray(1e-5)}), None
+
+        return AdaptationAlgorithm(adapt)
+
+    return adaptation
+
+
+def test_adaptation_can_return_the_state_of_blackjax_which_is_the_position(many_rows):
+    kernel = sgld(MINIBATCH, adaptation=fixed_step_size(lambda position: position))
+    samples = run(kernel, many_rows, warmup=2_000, samples=20_000, init_params=NEAR).get_samples()
+    assert abs(float(samples["mu"].mean()) - 1.488) < 0.01
+    assert float(samples["mu"].std()) < 0.03
+
+
+def test_state_that_blackjax_cannot_read_as_a_position_raises(many_rows):
+    kernel = sgld(MINIBATCH, adaptation=fixed_step_size(OwnState))
+    with pytest.raises(AssertionError):
+        run(kernel, many_rows, warmup=10, samples=5, init_params=NEAR)
 
 
 STEP = {

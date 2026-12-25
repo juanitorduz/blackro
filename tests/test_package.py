@@ -108,6 +108,16 @@ WRAPPED_IN_ADAPTATION = {
     "adjusted_mclmc_find_L_and_step_size": "adjusted_mclmc_adaptation",
     "chees_adaptation": "chees_adaptation",
 }
+SAME_OBJECT_AS_AN_ENTRY = {
+    "multinomial_hmc": "mhmc",
+    "dynamic_hmc": "dhmc",
+    "barker_proposal": "barker",
+}
+CONSTRUCTOR_OF_AN_ENTRY = {
+    "rmh_as_top_level_api": "rmh",
+    "irmh_as_top_level_api": "irmh",
+    "normal_random_walk": "additive_step_random_walk",
+}
 NOT_ALGORITHMS = {
     "window_adaptation",
     "window_adaptation_low_rank",
@@ -115,12 +125,6 @@ NOT_ALGORITHMS = {
     "pathfinder_adaptation",
     "meads_adaptation",
     "mclmc_lrd_warmup",
-    "multinomial_hmc",
-    "dynamic_hmc",
-    "barker_proposal",
-    "normal_random_walk",
-    "rmh_as_top_level_api",
-    "irmh_as_top_level_api",
     "ess",
     "rhat",
     "ess_bulk",
@@ -164,10 +168,17 @@ def test_every_blackjax_name_has_an_entry_or_a_reason() -> None:
         if not name.startswith("_") and not inspect.ismodule(getattr(blackjax, name))
     }
     names = set(blackjax.__all__) | public
+    other_names = [set(SAME_OBJECT_AS_AN_ENTRY), set(CONSTRUCTOR_OF_AN_ENTRY)]
     groups = [ENTRIES, set(WITHOUT_AN_ENTRY), set(WRAPPED_IN_ADAPTATION), NOT_ALGORITHMS]
-    assert sorted(name for group in groups for name in group) == sorted(names)
+    assert sorted(name for group in groups + other_names for name in group) == sorted(names)
     for name in ENTRIES:
         assert inspect.isfunction(getattr(blackro, name)), name
+    for alias, name in SAME_OBJECT_AS_AN_ENTRY.items():
+        assert getattr(blackjax, alias) is getattr(blackjax, name), alias
+    for alias in ("rmh", "irmh"):
+        constructor = getattr(blackjax, f"{alias}_as_top_level_api")
+        assert constructor is getattr(blackjax, alias).differentiable
+    assert set(CONSTRUCTOR_OF_AN_ENTRY.values()) <= ENTRIES
     assert not set(WITHOUT_AN_ENTRY) & set(dir(blackro))
     assert all(hasattr(blackro, wrapper) for wrapper in WRAPPED_IN_ADAPTATION.values())
 

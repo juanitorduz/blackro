@@ -33,6 +33,7 @@ The contract of the entries:
   compiled program, and in `jax.vmap` to batch over keys.
 """
 
+import operator
 from collections.abc import Callable
 from typing import Any, NamedTuple
 
@@ -42,7 +43,6 @@ import jax.numpy as jnp
 from blackjax.ns import utils
 from jax import Array, lax, random
 from jax.scipy.special import logsumexp
-from numpyro.infer.util import constrain_fn
 
 from blackro.names import (
     NS_INNER_STEPS_PER_DIMENSION,
@@ -109,9 +109,9 @@ class NSResult(NamedTuple):
 class NS:
     """A nested sampler of BlackJAX on a NumPyro model, ready to run.
 
-    The entries of this module return it: `~~blackro.ns.nss()` and `~~blackro.ns.nsswig()`. It
-    has no public constructor: a nested sampler without an entry runs on the inputs that
-    `~~blackro.util.prior_and_likelihood()` builds.
+    The entries of this module return it: `~~blackro.ns.nss()` and `~~blackro.ns.nsswig()`. Its
+    constructor is not public and can change: a nested sampler without an entry runs on the
+    inputs that `~~blackro.util.prior_and_likelihood()` builds.
 
     Attributes
     ----------
@@ -171,7 +171,7 @@ class NS:
             deviation, whether the run converged, and the points of the run.
         """
         key_prior, key_init, key_loop, key_weights, key_draws = random.split(rng_key, 5)
-        particles, logprior_fn, loglikelihood_fn = prior_and_likelihood(
+        particles, logprior_fn, loglikelihood_fn, postprocess_fn = prior_and_likelihood(
             key_prior, self.model, self.num_live, model_args, model_kwargs
         )
         num_inner_steps = self._num_inner_steps
@@ -223,9 +223,7 @@ class NS:
         scaled = log_weight - log_weight.max()
         index = random.choice(key_draws, len(scaled), (self._num_draws,), p=jnp.exp(scaled))
         draws = jax.tree.map(lambda leaf: leaf[index], points.position)
-        samples = constrain_fn(
-            self.model, model_args, model_kwargs, draws, return_deterministic=True, batch_ndims=1
-        )
+        samples = jax.vmap(postprocess_fn)(draws)
         return NSResult(
             samples={k: mark_unconverged(converged, v) for k, v in samples.items()},
             log_evidence=log_evidence.mean(),
@@ -260,7 +258,9 @@ def nss(
         NumPyro model with continuous latent sites and a proper prior for each.
     num_live
         Number of live points. It sets the accuracy: the standard deviation of the log
-        evidence falls with its square root.
+        evidence falls with its square root. It must be well above the number of parameters,
+        because the inner sampler takes its widths from the live points: with 2 or 3 live
+        points on 2 parameters the log evidence was far too low with `converged=True`.
     num_draws
         Number of posterior draws in `samples`, resampled from the weighted points.
     tolerance
@@ -271,8 +271,8 @@ def nss(
     max_iterations
         Cap on the iterations; it sizes the buffer of dead points. An iteration replaces
         `num_delete` points. The run needs about `num_live / num_delete` iterations per nat
-        of information that the data add to the prior, and about 8 nats more to meet the
-        default `tolerance`, so the defaults cover about 90 nats.
+        of information that the data add to the prior, and 4 to 8 nats more to meet the
+        default `tolerance` (at 2 to 30 parameters), so the defaults cover about 90 nats.
     num_inner_steps
         BlackJAX's number of slice steps for a new point. The default is `max(5, 2 * d)` for
         `d` unconstrained dimensions, which is the advice of BlackJAX's docstring.
@@ -291,9 +291,9 @@ def nss(
     Raises
     ------
     TypeError
-        If `blackjax.nss` does not take a keyword.
+        If `blackjax.nss` does not take a keyword, and for a size that is not an integer.
     ValueError
-        If `num_delete` is not between 1 and `num_live - 1`.
+        If `num_delete` is not between 1 and `num_live - 1`, and for a size below 1.
 
     Notes
     -----
@@ -303,7 +303,7 @@ def nss(
       `log_evidence` and `ess` show how far it got.
     - **`log_evidence_sd` is the uncertainty of the prior volumes only;** the error of the
       inner sampler is not in it. On normal models with a known evidence, the errors over 16
-      or more keys spread 0.9 to 1.25 times as wide as it, at 2, 10 and 30 parameters and in
+      or more keys spread 0.6 to 1.3 times as wide as it, at 2, 10 and 30 parameters and in
       both precisions. At 30 parameters the default `num_inner_steps` gave a mean error of
       about +0.1, half of `log_evidence_sd`, and twice as many inner steps gave none.
     - **Memory:** the run holds `max_iterations * num_delete + num_live` points and 100
@@ -355,9 +355,9 @@ def nsswig(
 
     The inner sampler moves a point along one coordinate after the other, with a width from
     the spread of the live points. One inner step is a sweep over all coordinates: with the
-    same `num_inner_steps`, a run took 7 times as long as `~~blackro.ns.nss()` on a normal
-    model with 10 parameters and 13 times as long with 30. The coordinates suit a posterior
-    whose unconstrained sites are close to independent.
+    same `num_inner_steps`, a run took 5 to 7 times as long as `~~blackro.ns.nss()` on a
+    normal model with 10 parameters and 13 to 22 times as long with 30. The coordinates suit a
+    posterior whose unconstrained sites are close to independent.
 
     Parameters
     ----------
@@ -429,10 +429,17 @@ def _entry(
     **settings: Any,
 ) -> NS:
     check_keywords(entry, parameters, keywords(algorithm.differentiable, skip=2))
+    # A size that is no integer, or below 1, fails in the run with a message from JAX.
+    sizes = dict(num_live=num_live, num_draws=settings["num_draws"])
+    sizes["max_iterations"] = settings["max_iterations"]
+    for name, value in sizes.items():
+        if operator.index(value) < 1:
+            msg = f"{entry}() needs {name} of at least 1, got {value}"
+            raise ValueError(msg)
     if num_delete is None:
         num_delete = max(1, num_live // NS_LIVE_PER_DELETE)
     # With no survivor BlackJAX has no start for the new points and returns a wrong evidence.
-    if not 0 < num_delete < num_live:
+    if not 0 < operator.index(num_delete) < num_live:
         msg = f"{entry}() needs 0 < num_delete < num_live, got {num_delete} and {num_live}"
         raise ValueError(msg)
     return NS(

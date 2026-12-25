@@ -80,8 +80,9 @@ def mclmc_adaptation(
     Returns
     -------
     AdaptationAlgorithm
-        Its `run(rng_key, position, num_steps)` spends `num_steps` sampler steps, to within
-        two steps, and returns `L`, `step_size` and `inverse_mass_matrix`.
+        Its `run(rng_key, position, num_steps)` takes the budget of sampler steps as its third
+        argument. It spends the budget to within two steps when the fractions sum to at most
+        1, and returns `L`, `step_size` and `inverse_mass_matrix`.
 
     Raises
     ------
@@ -93,12 +94,16 @@ def mclmc_adaptation(
     - **The fractions are shares of the budget.** BlackJAX reads its step count as the length
       of the later sampling run and spends the three fractions of it, and a third of the second
       one again for the preconditioner. The wrapper passes the fractions on unchanged and
-      chooses the step count so that the stages together spend the budget. Only the ratios
-      between the fractions matter.
-    - **A collapsed step size is NaN.** BlackJAX's tuner can collapse to a step size of zero,
-      for example from a start far in the tails in single precision, and it leaves that check
-      to the caller. A collapsed step size is returned as NaN here, so that every later step
-      reports a failure instead of a chain that silently never moves.
+      chooses the step count so that the stages together spend the budget. For fractions that
+      sum to at most 1, only the ratios between them matter. With a larger sum BlackJAX's
+      rounding of the stage lengths can spend more than two steps above the budget.
+    - **A step size of exactly zero is returned as NaN.** BlackJAX's tuner can collapse to a
+      step size of zero, for example from a start far in the tails in single precision, and it
+      leaves that check to the caller. The wrapper returns a step size that is zero or NaN as
+      NaN, so that every later step reports a failure.
+    - **Zero divergences do not prove that the chain moved.** A tiny positive step size is
+      not marked. The chain then stays near its start and reports no failure, so look at the
+      spread of the draws.
     """
     spent = frac_tune1 + frac_tune2 + frac_tune3
     if diagonal_preconditioning:
@@ -142,12 +147,12 @@ def adjusted_mclmc_adaptation(
     frac_tune2: float = 0.1,
     frac_tune3: float = 0.0,
     diagonal_preconditioning: bool = True,
+    params: MCLMCAdaptationState | None = None,
     max: str = "avg",
     num_windows: int = 1,
     tuning_factor: float = 1.3,
     target_num_integration_steps: float = 2.0,
     integrator: Callable[..., Any] = isokinetic_mclachlan,
-    divergence_threshold: float = 1_000,
     L_proposal_factor: float = jnp.inf,
 ) -> AdaptationAlgorithm:
     """Tune the step size, the preconditioner and the number of steps of `blackjax.adjusted_mclmc`.
@@ -174,11 +179,15 @@ def adjusted_mclmc_adaptation(
         chain. When it is not zero, the first stage runs once more after it.
     diagonal_preconditioning
         Tune a diagonal preconditioner. With `False` the tuner returns ones.
+    params
+        Step size and preconditioner that the tuner starts from. BlackJAX replaces its `L`
+        with `target_num_integration_steps` times its step size. `None` is BlackJAX's default
+        start.
     max
         `"avg"` or `"max"`: scale the trajectory length with the average or with the largest
         variance. BlackJAX advises the average.
     num_windows
-        Number of times the first two stages are repeated. The fractions are divided by it.
+        Number of times the three stages are repeated. The fractions are divided by it.
     tuning_factor
         Factor on the trajectory length that the second stage estimates.
     target_num_integration_steps
@@ -186,9 +195,6 @@ def adjusted_mclmc_adaptation(
         be a whole number, and at least 2.
     integrator
         Integrator used while tuning. Give the same one to `blackjax.adjusted_mclmc`.
-    divergence_threshold
-        Energy difference above which a transition counts as divergent while tuning. Give the
-        same one to `blackjax.adjusted_mclmc`.
     L_proposal_factor
         Momentum refreshment inside a trajectory while tuning; infinity means none. Give the
         same one to `blackjax.adjusted_mclmc`.
@@ -196,8 +202,9 @@ def adjusted_mclmc_adaptation(
     Returns
     -------
     AdaptationAlgorithm
-        Its `run(rng_key, position, num_steps)` spends at most `num_steps` sampler steps, and
-        with one window at least `num_steps` minus three. It returns `step_size`,
+        Its `run(rng_key, position, num_steps)` takes the budget of sampler steps as its third
+        argument. In the range that the Notes give, it spends at most the budget, and with one
+        window at least the budget minus three. It returns `step_size`,
         `inverse_mass_matrix` and `integration_steps_params`, the 1-tuple with the number of
         integration steps. The second value of `run` is BlackJAX's count of the integration
         steps that the tuner took.
@@ -214,7 +221,15 @@ def adjusted_mclmc_adaptation(
       of the later sampling run. The wrapper passes the fractions on unchanged and chooses the
       step count so that the stages together spend the budget. BlackJAX cuts the length of
       every stage down to a whole number, so some steps of the budget stay unspent: at most
-      three per window, and two more per window when `frac_tune3` is not zero.
+      three per window, and two more per window when `frac_tune3` is not zero. These bounds
+      hold for fractions that sum to at most 1 and a second stage that is switched off
+      (`frac_tune2=0`) or at least one step long. Outside that range the tuner can spend more
+      than the budget or much less.
+    - **One sampler step of the tuner can cost many integration steps.** The budget counts
+      transitions. On data that is not standardized the tuner can spend tens of thousands of
+      integration steps per transition: 45,323 against a target of 2 were measured on a
+      regression with a covariate of mean 50. A compiled loop cannot be interrupted, so
+      standardize the data. The second value of `run` is the count of integration steps.
     - **The number of integration steps is the tuned quotient.** BlackJAX's tuner returns a
       trajectory length `L` and a step size, and `L / step_size` is
       `target_num_integration_steps` up to rounding error. The sampler gets that quotient
@@ -222,11 +237,14 @@ def adjusted_mclmc_adaptation(
       or down depending on the rounding error, so it raises.
     - **Do not give `num_integration_steps` to the sampler.** The tuner sets the number of
       steps through `integration_steps_params`, and BlackJAX deprecates the other name.
-    - **A failed tuning is NaN.** BlackJAX's tuner can return a step size that is not a
-      number, for example from a start far in the tails in single precision. The sampler then
-      takes no integration step and reports nothing. The wrapper sets the log density of the
-      returned state to NaN in that case, so that every later step reports a divergence
-      instead of a chain that silently never moves.
+    - **A step size that is NaN or zero is marked.** BlackJAX's tuner can return a step size
+      that is not a number, for example from a start far in the tails in single precision. The
+      sampler then takes no integration step and reports nothing. The wrapper sets the log
+      density of the returned state to NaN in that case, so that every later step reports a
+      divergence.
+    - **Zero divergences do not prove that the chain moved.** A tiny positive step size or
+      preconditioner is not marked. The chain then stays near its start and reports no
+      divergence, so look at the spread of the draws.
     """
     if not float(target_num_integration_steps).is_integer():
         msg = (
@@ -236,9 +254,7 @@ def adjusted_mclmc_adaptation(
             " average number of steps."
         )
         raise ValueError(msg)
-    kernel = blackjax.adjusted_mclmc.build_kernel(
-        integrator=integrator, divergence_threshold=divergence_threshold
-    )
+    kernel = blackjax.adjusted_mclmc.build_kernel(integrator=integrator)
 
     def init(position: dict[str, Array], rng_key: Array) -> Any:
         return blackjax.adjusted_mclmc.init(position, logdensity_fn)
@@ -261,6 +277,7 @@ def adjusted_mclmc_adaptation(
         frac_tune2=frac_tune2,
         frac_tune3=frac_tune3,
         diagonal_preconditioning=diagonal_preconditioning,
+        params=params,
         max=max,
         num_windows=num_windows,
         tuning_factor=tuning_factor,
@@ -276,12 +293,12 @@ def adjusted_mclmc_dynamic_adaptation(
     frac_tune2: float = 0.1,
     frac_tune3: float = 0.0,
     diagonal_preconditioning: bool = True,
+    params: MCLMCAdaptationState | None = None,
     max: str = "avg",
     num_windows: int = 1,
     tuning_factor: float = 1.3,
     target_num_integration_steps: float = 2.0,
     integrator: Callable[..., Any] = isokinetic_mclachlan,
-    divergence_threshold: float = 1_000,
     L_proposal_factor: float = jnp.inf,
 ) -> AdaptationAlgorithm:
     """Tune the step size, the preconditioner and the steps of `blackjax.adjusted_mclmc_dynamic`.
@@ -308,11 +325,15 @@ def adjusted_mclmc_dynamic_adaptation(
         chain. When it is not zero, the first stage runs once more after it.
     diagonal_preconditioning
         Tune a diagonal preconditioner. With `False` the tuner returns ones.
+    params
+        Step size and preconditioner that the tuner starts from. BlackJAX replaces its `L`
+        with `target_num_integration_steps` times its step size. `None` is BlackJAX's default
+        start.
     max
         `"avg"` or `"max"`: scale the trajectory length with the average or with the largest
         variance. BlackJAX advises the average.
     num_windows
-        Number of times the first two stages are repeated. The fractions are divided by it.
+        Number of times the three stages are repeated. The fractions are divided by it.
     tuning_factor
         Factor on the trajectory length that the second stage estimates.
     target_num_integration_steps
@@ -321,9 +342,6 @@ def adjusted_mclmc_dynamic_adaptation(
         sampler moves slowly: BlackJAX advises 1.2 for the shortest trajectories.
     integrator
         Integrator used while tuning. Give the same one to `blackjax.adjusted_mclmc_dynamic`.
-    divergence_threshold
-        Energy difference above which a transition counts as divergent while tuning. Give the
-        same one to `blackjax.adjusted_mclmc_dynamic`.
     L_proposal_factor
         Momentum refreshment inside a trajectory while tuning; infinity means none. Give the
         same one to `blackjax.adjusted_mclmc_dynamic`.
@@ -331,8 +349,9 @@ def adjusted_mclmc_dynamic_adaptation(
     Returns
     -------
     AdaptationAlgorithm
-        Its `run(rng_key, position, num_steps)` spends at most `num_steps` sampler steps, and
-        with one window at least `num_steps` minus three. It returns `step_size`,
+        Its `run(rng_key, position, num_steps)` takes the budget of sampler steps as its third
+        argument. In the range that the Notes give, it spends at most the budget, and with one
+        window at least the budget minus three. It returns `step_size`,
         `inverse_mass_matrix`, `integration_steps_fn` and `integration_steps_params`, the
         1-tuple with the average number of integration steps. The second value of `run` is
         BlackJAX's count of the integration steps that the tuner took.
@@ -349,23 +368,32 @@ def adjusted_mclmc_dynamic_adaptation(
       of the later sampling run. The wrapper passes the fractions on unchanged and chooses the
       step count so that the stages together spend the budget. BlackJAX cuts the length of
       every stage down to a whole number, so some steps of the budget stay unspent: at most
-      three per window, and two more per window when `frac_tune3` is not zero.
+      three per window, and two more per window when `frac_tune3` is not zero. These bounds
+      hold for fractions that sum to at most 1 and a second stage that is switched off
+      (`frac_tune2=0`) or at least one step long. Outside that range the tuner can spend more
+      than the budget or much less.
+    - **One sampler step of the tuner can cost many integration steps.** The budget counts
+      transitions. On data that is not standardized the tuner can spend tens of thousands of
+      integration steps per transition: 45,323 against a target of 2 were measured on a
+      regression with a covariate of mean 50. A compiled loop cannot be interrupted, so
+      standardize the data. The second value of `run` is the count of integration steps.
     - **The average number of integration steps is the tuned quotient.** BlackJAX's tuner
       returns a trajectory length `L` and a step size, and the sampler gets `L / step_size`, as
       in BlackJAX's own example. It is `target_num_integration_steps` up to rounding error.
     - **Do not give `integration_steps_fn` to the sampler.** The tuner returns the function it
       tuned with, so a second one raises `TypeError`.
-    - **A failed tuning is NaN.** BlackJAX's tuner can return a step size that is not a
-      number, for example from a start far in the tails in single precision. The sampler then
-      takes no integration step and reports nothing. The wrapper sets the log density of the
-      returned state to NaN in that case, so that every later step reports a divergence
-      instead of a chain that silently never moves.
+    - **A step size that is NaN or zero is marked.** BlackJAX's tuner can return a step size
+      that is not a number, for example from a start far in the tails in single precision. The
+      sampler then takes no integration step and reports nothing. The wrapper sets the log
+      density of the returned state to NaN in that case, so that every later step reports a
+      divergence.
+    - **Zero divergences do not prove that the chain moved.** A tiny positive step size or
+      preconditioner is not marked. The chain then stays near its start and reports no
+      divergence, so look at the spread of the draws.
     """
     integration_steps_fn = make_random_trajectory_length_fn(True)
     kernel = blackjax.adjusted_mclmc_dynamic.build_kernel(
-        integration_steps_fn=integration_steps_fn,
-        integrator=integrator,
-        divergence_threshold=divergence_threshold,
+        integration_steps_fn=integration_steps_fn, integrator=integrator
     )
 
     def init(position: dict[str, Array], rng_key: Array) -> Any:
@@ -389,6 +417,7 @@ def adjusted_mclmc_dynamic_adaptation(
         frac_tune2=frac_tune2,
         frac_tune3=frac_tune3,
         diagonal_preconditioning=diagonal_preconditioning,
+        params=params,
         max=max,
         num_windows=num_windows,
         tuning_factor=tuning_factor,
@@ -453,10 +482,10 @@ def chees_adaptation(
     -------
     AdaptationAlgorithm
         Its `run(rng_key, positions, num_steps)` takes the positions of all chains, with
-        `num_chains` as the leading axis of every array, and spends `num_steps` sampler steps
-        per chain. It returns `step_size`, `inverse_mass_matrix`, `integration_steps_params`
-        and the two functions that draw the trajectory length, `next_random_arg_fn` and
-        `integration_steps_fn`.
+        `num_chains` as the leading axis of every array, and spends its third argument as
+        sampler steps per chain. It returns `step_size`, `inverse_mass_matrix`,
+        `integration_steps_params` and the two functions that draw the trajectory length,
+        `next_random_arg_fn` and `integration_steps_fn`.
 
     Notes
     -----
@@ -515,7 +544,8 @@ def _adjusted_mclmc_adaptation(
         )
         raise ValueError(msg)
     # The tuner runs its first stage again after a second stage that is not empty, and once
-    # more after a third stage that is not empty.
+    # more after a third stage that is not empty. A second stage that BlackJAX cuts down to
+    # zero steps counts as not empty here, so the budget is then not spent.
     repeats = (frac_tune2 > 0) + (frac_tune3 > 0)
     spent = _positive(frac_tune1 * (1 + repeats) + frac_tune2 + frac_tune3)
 

@@ -9,10 +9,12 @@ import numpy as np
 import numpyro
 import numpyro.distributions as dist
 import pytest
+from blackjax.smc import resampling
 from blackjax.smc.pretuning import build_pretune
 from blackjax.smc.tempered import TemperedSMCState
 from conftest import REFERENCE, assert_matches_reference, normal_with_batch, regression
 from jax import random
+from jax.core import Tracer
 from jax.flatten_util import ravel_pytree
 
 from blackro.smc import (
@@ -29,7 +31,7 @@ from blackro.util import inference_adapter
 
 NUM_PARTICLES = 1_000
 NUM_KEYS = 4
-EVIDENCE_TOLERANCE = 0.12
+EVIDENCE_TOLERANCE = 0.08
 SCHEDULE = jnp.geomspace(1e-3, 1.0, 25)
 STEP, INIT = blackjax.hmc.build_kernel(), blackjax.hmc.init
 
@@ -233,6 +235,54 @@ def test_tempered_draws_carry_the_weights_of_the_last_iteration(data):
     assert_matches_reference(result.samples)
 
 
+def test_callers_resampling_fn_is_used_by_blackjax_and_for_the_final_draws(few_rows):
+    traced = []
+
+    def resample(rng_key, weights, num_samples):
+        traced.append(isinstance(weights, Tracer))
+        return resampling.multinomial(rng_key, weights, num_samples)
+
+    smc = tempered_smc(
+        normal_with_batch, schedule=SCHEDULE, num_particles=50, resampling_fn=resample
+    )
+    smc.run(random.key(0), few_rows)
+    assert set(traced) == {True, False}
+
+
+@pytest.mark.parametrize(
+    "kernel",
+    [{}, {"mcmc_step_fn": STEP, "mcmc_init_fn": INIT, "mcmc_parameters": None}],
+    ids=["default_kernel", "callers_kernel"],
+)
+def test_num_mcmc_steps_reaches_blackjax(kernel, few_rows):
+    """Without inner steps the draws are resampled particles: 64 distinct of 1,000, not 837."""
+    if kernel:
+        kernel = dict(kernel, mcmc_parameters=hmc_parameters(2))
+
+    def distinct(**parameters):
+        smc = adaptive_tempered_smc(normal_with_batch, num_particles=NUM_PARTICLES, **parameters)
+        return len(np.unique(np.asarray(jax.jit(smc.run)(random.key(0), few_rows).samples["mu"])))
+
+    assert distinct(num_mcmc_steps=0, **kernel) < 200
+    assert distinct(**kernel) > 600
+
+
+def with_param(obs):
+    scale = numpyro.param("scale", lambda key: 1.0 + random.uniform(key))
+    mu = numpyro.sample("mu", dist.Normal(0.0, 3.0))
+    numpyro.deterministic("scaled", scale * mu)
+    numpyro.sample("obs", dist.Normal(mu, scale), obs=obs)
+
+
+@pytest.mark.parametrize("name", ["adaptive_tempered_smc", "adaptive_persistent_sampling_smc"])
+def test_param_site_that_starts_from_a_function_has_one_value_in_the_run(name, few_rows):
+    result = ENTRIES[name](with_param, 1).run(random.key(0), few_rows)
+    ratio = result.samples["scaled"] / result.samples["mu"]
+    assert bool(result.converged)
+    assert 1.0 < float(ratio[0]) < 2.0
+    np.testing.assert_allclose(ratio, ratio[0], rtol=1e-5)
+
+
 def test_callers_inner_kernel_moves_the_particles(few_rows, exact_log_evidence):
     seen = []
 
@@ -383,7 +433,18 @@ def test_everything_after_the_model_is_keyword_only(name):
 
 
 @pytest.mark.parametrize(
-    "last", [float(np.nextafter(np.float32(1.0), np.float32(0.0))), 1.5], ids=["below", "above"]
+    "schedule",
+    [
+        [0.1, 0.5, float(np.nextafter(np.float32(1.0), np.float32(0.0)))],
+        [0.1, 0.5, 1.5],
+        [-0.5, 0.5, 1.0],
+        [0.2, float("nan"), 1.0],
+        [0.5, 0.2, 1.0],
+        [[0.5, 1.0]],
+        [],
+        1.0,
+    ],
+    ids=["below", "above", "negative", "nan", "decreasing", "two_axes", "empty", "scalar"],
 )
 @pytest.mark.parametrize(
     ("entry", "arguments"),
@@ -394,9 +455,41 @@ def test_everything_after_the_model_is_keyword_only(name):
     ],
     ids=["tempered_smc", "persistent_sampling_smc", "inner_kernel_tuning"],
 )
-def test_schedule_that_does_not_end_at_one_raises_at_construction(entry, arguments, last):
-    with pytest.raises(ValueError, match="ends at exactly 1"):
-        entry(regression, schedule=[0.1, 0.5, last], num_particles=10, **arguments)
+def test_schedule_that_would_give_a_wrong_evidence_raises_at_construction(
+    entry, arguments, schedule
+):
+    with pytest.raises(ValueError, match="to exactly 1"):
+        entry(regression, schedule=schedule, num_particles=10, **arguments)
+
+
+def test_schedule_message_shows_a_last_value_that_prints_as_one():
+    with pytest.raises(ValueError, match=r"0\.9999999999999999"):
+        tempered_smc(regression, schedule=np.cumsum(np.full(10, 0.1)), num_particles=10)
+
+
+@pytest.mark.parametrize(
+    ("sizes", "error"),
+    [
+        ({"num_particles": 1}, ValueError),
+        ({"num_particles": 0}, ValueError),
+        ({"num_particles": 500.0}, TypeError),
+        ({"num_particles": 10, "max_iterations": 0}, ValueError),
+        ({"num_particles": 10, "max_iterations": 2.5}, TypeError),
+    ],
+)
+@pytest.mark.parametrize(
+    "build",
+    [
+        adaptive_tempered_smc,
+        lambda model, **sizes: inner_kernel_tuning(
+            model, smc_algorithm=blackjax.adaptive_tempered_smc, target_ess=0.5, **sizes
+        ),
+    ],
+    ids=["adaptive_tempered_smc", "inner_kernel_tuning"],
+)
+def test_size_that_would_fail_in_the_run_raises_at_construction(build, sizes, error):
+    with pytest.raises(error):
+        build(regression, **sizes)
 
 
 @pytest.mark.parametrize(

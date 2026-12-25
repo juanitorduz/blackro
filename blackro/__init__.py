@@ -1,4 +1,4 @@
-"""Run BlackJAX algorithms on NumPyro models: `blackro.<name>` for every `blackjax.<name>`."""
+"""Run BlackJAX algorithms on NumPyro models: `blackro.<name>` runs `blackjax.<name>`."""
 
 from importlib.metadata import PackageNotFoundError, version
 

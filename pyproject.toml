@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "blackro"
 version = "0.1.0"
-description = "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC."
+description = "Run BlackJAX algorithms on NumPyro models."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }

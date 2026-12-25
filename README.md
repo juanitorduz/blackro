@@ -134,7 +134,7 @@ An MCMC run converts like any NumPyro run, and the draws of every other run conv
 | Sequential Monte Carlo | `tempered_smc`, `adaptive_tempered_smc`, `persistent_sampling_smc`, `adaptive_persistent_sampling_smc`, `inner_kernel_tuning`, `pretuning` |
 | Nested sampling | `nss`, `nsswig` |
 
-Three BlackJAX algorithms have no entry, because BlackJAX's own result is wrong or limited for them and blackro never replaces BlackJAX's arithmetic: `orbital_hmc`, `schrodinger_follmer` and `partial_posteriors_smc`. An algorithm without an entry still runs through `blackro.BlackJAXKernel` (MCMC), `blackro.VI` (an approximation of your own) or `blackro.prior_and_likelihood` (the inputs of a particle sampler).
+Three BlackJAX algorithms have no entry, because BlackJAX's own result is wrong or limited for them and blackro never replaces BlackJAX's arithmetic: `orbital_hmc`, `schrodinger_follmer` and `partial_posteriors_smc`. A sampler of your own runs through `blackro.BlackJAXKernel`, an approximation of your own through `blackro.VI`, and a particle sampler of your own on the inputs that `blackro.prior_and_likelihood` builds.
 
 The [documentation](https://juanitorduz.github.io/blackro/) has the API reference and one example notebook. The limits of each algorithm are in the `Notes` of its docstring.
 

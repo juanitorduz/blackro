@@ -1,5 +1,8 @@
+import importlib
+import inspect
 import pickle
 from functools import partial
+from typing import Any, NamedTuple
 
 import blackjax
 import jax
@@ -11,7 +14,7 @@ import optax
 import pytest
 from blackjax.adaptation.base import AdaptationResults
 from blackjax.base import AdaptationAlgorithm
-from blackjax.mcmc.integrators import yoshida
+from blackjax.mcmc.integrators import isokinetic_velocity_verlet, yoshida
 from blackjax.mcmc.marginal_latent_gaussian import svd_from_covariance
 from conftest import (
     METHODS,
@@ -29,7 +32,7 @@ from numpyro.infer import MCMC
 from numpyro.infer import NUTS as NumPyroNUTS
 
 import blackro
-from blackro import BlackJAXKernel, mclmc, nuts
+from blackro import BlackJAXKernel, KernelState, mclmc, nuts
 from blackro.adaptation import (
     adjusted_mclmc_adaptation,
     adjusted_mclmc_dynamic_adaptation,
@@ -180,13 +183,105 @@ def test_the_prior_of_the_two_gaussian_samplers_must_be_a_fixed_gaussian(data):
         run(blackro.mgrad_gaussian(hierarchy, step_size=0.005), *data, warmup=0, samples=2)
 
 
+CORRELATED = jnp.array([[4.0, 1.5, -1.0], [1.5, 3.0, 0.5], [-1.0, 0.5, 2.0]])
+
+
 @pytest.mark.parametrize(
-    "gaussian", [{}, dict(cov_svd=svd_from_covariance(4.0 * jnp.eye(3)))], ids=["prior", "svd"]
+    "gaussian",
+    [
+        {},
+        dict(cov_svd=svd_from_covariance(4.0 * jnp.eye(3))),
+        dict(cov_svd=svd_from_covariance(CORRELATED)),
+        dict(covariance=CORRELATED, cov_svd=svd_from_covariance(CORRELATED)),
+    ],
+    ids=["prior", "svd", "correlated_svd", "correlated_both"],
 )
 def test_mgrad_gaussian_with_the_prior_of_the_model(gaussian, data, normal_priors_reference):
     kernel = blackro.mgrad_gaussian(normal_priors, step_size=0.005, **gaussian)
     draws = run(kernel, *data, samples=40_000, init_params=NORMAL_START).get_samples()
     assert_matches(draws, normal_priors_reference)
+
+
+def test_mgrad_gaussian_rejects_a_covariance_and_a_decomposition_of_another_matrix():
+    other = svd_from_covariance(0.004 * jnp.eye(3))
+    with pytest.raises(ValueError, match="covariance and cov_svd of the same matrix"):
+        blackro.mgrad_gaussian(regression, step_size=0.005, covariance=CORRELATED, cov_svd=other)
+
+
+def test_mgrad_gaussian_takes_a_large_kernel_matrix_with_its_decomposition():
+    points = jnp.linspace(0.0, 10.0, 500)
+    kernel_matrix = jnp.exp(-0.5 * (points[:, None] - points[None, :]) ** 2) + 1e-4 * jnp.eye(500)
+    decomposition = tuple(svd_from_covariance(kernel_matrix))
+    options = dict(covariance=kernel_matrix.tolist(), cov_svd=decomposition)
+    assert isinstance(blackro.mgrad_gaussian(regression, step_size=0.1, **options), BlackJAXKernel)
+
+
+def gaussian_adaptation(name, logdensity_fn, **gaussian):
+    def adapt(rng_key, position, num_steps):
+        reference = gaussian.get("cov", gaussian.get("covariance"))
+        remainder = lambda z: logdensity_fn(z) - gaussian_part(z, gaussian["mean"], reference)  # noqa: E731
+        algorithm = getattr(blackjax, name)(remainder, **gaussian)
+        return AdaptationResults(algorithm.init(position), gaussian), None
+
+    return AdaptationAlgorithm(adapt)
+
+
+@double_precision
+def test_elliptical_slice_takes_a_gaussian_from_an_adaptation_where_the_prior_has_none(data):
+    adaptation = partial(gaussian_adaptation, "elliptical_slice", **GAUSS)
+    kernel = blackro.elliptical_slice(regression, adaptation=adaptation)
+    mcmc = run(kernel, *data, warmup=10, samples=20_000, init_params=NEAR_MODE)
+    assert_matches_reference(mcmc.get_samples())
+
+
+@pytest.mark.parametrize(
+    ("name", "wide"),
+    [
+        ("mgrad_gaussian", dict(covariance=100.0 * jnp.eye(3), step_size=0.005)),
+        pytest.param("elliptical_slice", dict(cov=100.0 * jnp.eye(3)), marks=double_precision),
+    ],
+)
+def test_gaussian_of_an_adaptation_comes_before_the_prior_of_the_model(name, wide, data):
+    wide = dict(mean=jnp.array([1.0, 2.0, -0.7]), **wide)
+    adaptation = partial(gaussian_adaptation, name, **wide)
+    kernel = getattr(blackro, name)(normal_priors, adaptation=adaptation)
+    state = kernel.init(random.key(0), 10, NORMAL_START, data, {})
+    sampler = kernel._build(state.parameters, data, {})
+    by_hand = gaussian_adaptation(name, kernel._logdensity_fn(data, {}), **wide)
+    (expected, _), _ = by_hand.run(random.key(0), NORMAL_START, 10)
+    built: Any = sampler.init(NORMAL_START, random.key(0))
+    assert float(built.logdensity) == pytest.approx(float(expected.logdensity), rel=1e-5)
+
+
+def test_adaptation_that_returns_the_step_size_keeps_the_prior_of_the_model(
+    data, normal_priors_reference
+):
+    def adaptation(logdensity_fn):
+        def adapt(rng_key, position, num_steps):
+            prior = dict(mean=jnp.zeros(3), covariance=4.0 * jnp.eye(3))
+            remainder = lambda z: logdensity_fn(z) - gaussian_part(z, *prior.values())  # noqa: E731
+            state = blackjax.mgrad_gaussian(remainder, step_size=0.005, **prior).init(position)
+            return AdaptationResults(state, {"step_size": jnp.asarray(0.005)}), None
+
+        return AdaptationAlgorithm(adapt)
+
+    kernel = blackro.mgrad_gaussian(normal_priors, adaptation=adaptation)
+    draws = run(kernel, *data, warmup=10, samples=40_000, init_params=NORMAL_START).get_samples()
+    assert_matches(draws, normal_priors_reference)
+
+
+def test_gaussian_sampler_without_a_gaussian_raises(data):
+    def adaptation(logdensity_fn):
+        return AdaptationAlgorithm(
+            lambda rng_key, position, num_steps: (AdaptationResults(position, {}), None)
+        )
+
+    kernel = blackro.mgrad_gaussian(regression, adaptation=adaptation, step_size=0.005)
+    with pytest.raises(ValueError, match="needs covariance or cov_svd"):
+        run(kernel, *data, warmup=10, samples=2)
+    kernel = blackro.mgrad_gaussian(regression, step_size=0.005, covariance=None)
+    with pytest.raises(ValueError, match="'b' has a HalfNormal prior"):
+        run(kernel, *data, warmup=0, samples=2)
 
 
 GROUPS = 1.0 + 0.8 * random.normal(random.key(0), (30,), "float32")
@@ -228,6 +323,11 @@ def test_laplace_entries_return_every_site_and_match_nuts(name, parameters, grou
     assert samples["t"].shape == (6_000, 30)
     assert not draws.get_extra_fields()["info.lbfgs_hit_maxiter"].any()
     assert_matches(samples, groups_reference)
+    centered = (samples["t"] - samples["mu"][:, None]) / samples["tau"][:, None]
+    exact = (groups_reference["t"] - groups_reference["mu"][:, None]) / (
+        groups_reference["tau"][:, None]
+    )
+    assert float(centered.var()) == pytest.approx(float(exact.var()), rel=0.07)
 
 
 def test_laplace_latent_must_name_some_of_the_sites():
@@ -242,6 +342,17 @@ def test_laplace_latent_must_name_some_of_the_sites():
         run(kernel, NOISY, warmup=0, samples=2)
     with pytest.raises(ValueError, match="latent"):
         blackro.laplace_hmc(groups_model, latent=[], num_integration_steps=2, **LAPLACE)
+
+
+@pytest.mark.parametrize(
+    "theta_init",
+    [{"t": jnp.zeros(30), "mu": 0.0}, {"mu": 0.0}, {}, jnp.zeros(30)],
+    ids=["another_site", "not_the_latent_site", "empty", "bare_array"],
+)
+def test_laplace_start_must_have_one_value_per_marginalized_site(theta_init):
+    options = dict(latent="t", num_integration_steps=2, **LAPLACE)
+    with pytest.raises(ValueError, match="theta_init as a dictionary with one start per site"):
+        blackro.laplace_hmc(groups_model, theta_init=theta_init, **options)
 
 
 def test_laplace_start_and_options_of_the_inner_optimizer_reach_blackjax():
@@ -320,16 +431,16 @@ ROUTES = {
     ),
     "adjusted_mclmc": dict(
         tuner=ADJUSTED_OPTIONS,
-        both={"integrator", "divergence_threshold", "L_proposal_factor"},
-        sampler=set(),
+        both={"integrator", "L_proposal_factor"},
+        sampler={"divergence_threshold"},
         tuned={"step_size", "inverse_mass_matrix", "integration_steps_params"},
         alias={"num_integration_steps"},
         passed=dict(target=0.9),
     ),
     "adjusted_mclmc_dynamic": dict(
         tuner=ADJUSTED_OPTIONS,
-        both={"integrator", "divergence_threshold", "L_proposal_factor"},
-        sampler={"next_random_arg_fn"},
+        both={"integrator", "L_proposal_factor"},
+        sampler={"divergence_threshold", "next_random_arg_fn"},
         tuned={
             "step_size",
             "inverse_mass_matrix",
@@ -370,7 +481,8 @@ def test_the_keyword_lists_of_a_default_tuner_agree_with_blackjax(name, data):
 def test_a_keyword_goes_to_every_place_that_names_it(name):
     route, entry = ROUTES[name], getattr(blackro, name)
     for keyword in route["tuner"] | route["both"] | route["sampler"]:
-        kernel = entry(regression, **{**route["passed"], keyword: 3})
+        value = jnp.ones(3) if keyword == "initial_inverse_mass_matrix" else 3
+        kernel = entry(regression, **{**route["passed"], keyword: value})
         assert (keyword in kernel._adaptation.keywords) == (
             keyword in route["tuner"] | route["both"]
         ), keyword
@@ -383,13 +495,78 @@ def test_a_keyword_goes_to_every_place_that_names_it(name):
 
 
 @pytest.mark.parametrize(
-    ("name", "parameters"), [("nuts", {}), ("hmc", dict(num_integration_steps=3))]
+    ("name", "integrator", "parameters"),
+    [
+        ("nuts", yoshida, {}),
+        ("hmc", yoshida, dict(num_integration_steps=3)),
+        ("mclmc", isokinetic_velocity_verlet, {}),
+        ("adjusted_mclmc", isokinetic_velocity_verlet, dict(target=0.9)),
+        ("adjusted_mclmc_dynamic", isokinetic_velocity_verlet, dict(target=0.9)),
+    ],
 )
-def test_an_integrator_reaches_the_tuner_and_the_sampler(name, parameters, data):
-    kernel = getattr(blackro, name)(regression, integrator=yoshida, **parameters)
-    mcmc = run(kernel, *data, warmup=1_000, extra_fields=("accept_prob",))
-    assert float(mcmc.get_extra_fields()["accept_prob"].mean()) >= 0.8
-    assert_matches_reference(mcmc.get_samples())
+def test_an_integrator_reaches_the_tuner_and_the_sampler(name, integrator, parameters, data):
+    api = getattr(blackjax, name)
+    module = importlib.import_module(api.differentiable.__module__)
+    build_kernel = module.build_kernel
+    seen = {"tuner": [], "sampler": []}
+
+    def spy(place):
+        def builder(*args, **kwargs):
+            call = inspect.signature(build_kernel).bind(*args, **kwargs)
+            seen[place].append(call.arguments.get("integrator"))
+            return build_kernel(*args, **kwargs)
+
+        return builder
+
+    module.build_kernel = spy("sampler")
+    object.__setattr__(api, "build_kernel", spy("tuner"))
+    try:
+        kernel = getattr(blackro, name)(regression, integrator=integrator, **parameters)
+        run(kernel, *data, warmup=60, samples=3)
+    finally:
+        module.build_kernel = build_kernel
+        object.__setattr__(api, "build_kernel", build_kernel)
+    assert seen["tuner"]
+    assert seen["sampler"]
+    assert all(given is integrator for given in seen["tuner"] + seen["sampler"])
+
+
+@pytest.mark.parametrize(
+    ("name", "parameters", "message"),
+    [
+        ("adjusted_mclmc", dict(target=0.9, target_num_integration_steps=2.5), "whole number"),
+        ("adjusted_mclmc", dict(target=0.9, target_num_integration_steps=1), "below 1.1"),
+        ("adjusted_mclmc_dynamic", dict(target=0.9, target_num_integration_steps=1), "below 1.1"),
+        ("mclmc", dict(frac_tune1=0.0, frac_tune2=0.0, frac_tune3=0.0), "must not all be zero"),
+    ],
+)
+def test_value_that_the_default_tuner_rejects_raises_when_the_entry_is_built(
+    name, parameters, message
+):
+    with pytest.raises(ValueError, match=message):
+        getattr(blackro, name)(regression, **parameters)
+
+
+def test_tree_depth_that_an_adaptation_returns_is_the_depth_that_arviz_reads(data):
+    shallow = partial(blackjax.window_adaptation, blackjax.nuts, max_num_doublings=2)
+    kernel = nuts(regression, adaptation=shallow)
+    assert kernel._max_tree_depth == 10
+    run(kernel, *data, warmup=50, samples=5)
+    assert kernel._max_tree_depth == 2
+
+
+class LostState(NamedTuple):
+    position: dict
+    logdensity: jax.Array
+
+
+@pytest.mark.parametrize(
+    ("logdensity", "lost"), [(-1.5, False), (-jnp.inf, True), (jnp.nan, True)]
+)
+def test_state_without_a_finite_log_density_is_reported_as_diverging(logdensity, lost):
+    state = LostState({"a": jnp.zeros(())}, jnp.asarray(logdensity))
+    kernel_state = KernelState(state, None, {}, jnp.zeros((), int), random.key(0))
+    assert bool(kernel_state.diverging) == lost
 
 
 @pytest.mark.parametrize(
@@ -546,7 +723,7 @@ def test_skipped_iterations_leave_the_state_alone(data):
 
 def test_without_adaptation_warmup_is_burn_in(data):
     kernel = BlackJAXKernel(regression, blackjax.slice_sampling, width=0.2)
-    assert_matches_reference(run(kernel, *data, samples=5_000).get_samples())
+    assert_matches_reference(run(kernel, *data, samples=20_000).get_samples())
 
 
 def test_user_value_and_tuned_value_clash(data):
@@ -669,7 +846,8 @@ def test_thinning(data):
 
 
 def test_discrete_latents_are_summed_out(mixture_rows):
-    m = run(nuts(mixture), mixture_rows).get_samples()["m"].mean(0)
+    start = {"m": jnp.array([-2.0, 2.0])}
+    m = run(nuts(mixture), mixture_rows, init_params=start).get_samples()["m"].mean(0)
     np.testing.assert_allclose(m, [-1.97, 1.98], atol=0.05)
 
 

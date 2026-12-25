@@ -54,7 +54,7 @@ def test_likelihood_with_hard_limits():
         numpyro.sample("obs", dist.Uniform(0, theta).expand([len(obs)]), obs=obs)
 
     obs = jnp.array([0.2, 0.9, 0.5])
-    particles, logprior_fn, loglikelihood_fn = prior_and_likelihood(
+    particles, logprior_fn, loglikelihood_fn, _ = prior_and_likelihood(
         random.key(102), model, 2_000, (obs,)
     )
     assert jnp.isfinite(jax.vmap(logprior_fn)(particles)).all()
@@ -66,7 +66,7 @@ def test_likelihood_with_hard_limits():
 
 def test_prior_is_exact_with_many_observations():
     obs = 1 + random.normal(random.key(0), (100_000,), "float32")
-    _, logprior_fn, _ = prior_and_likelihood(random.key(0), normal_with_batch, 1, (obs,))
+    _, logprior_fn, _, _ = prior_and_likelihood(random.key(0), normal_with_batch, 1, (obs,))
     z = {"mu": jnp.array(0.3), "tau": jnp.array(-0.4)}
     expected = dist.Normal(0.0, 2.0).log_prob(0.3) + dist.Exponential(1.0).log_prob(jnp.exp(-0.4))
     assert abs(float(logprior_fn(z) - (expected - 0.4))) < 1e-5
@@ -107,7 +107,7 @@ def test_a_masked_observed_site_is_likelihood():
         mu = numpyro.sample("mu", dist.Normal(0.0, 2.0))
         numpyro.sample("obs", dist.Normal(mu, 1.0).mask(mask), obs=obs)
 
-    _, _, loglikelihood_fn = prior_and_likelihood(random.key(0), model, 10)
+    _, _, loglikelihood_fn, _ = prior_and_likelihood(random.key(0), model, 10)
     expected = dist.Normal(0.3, 1.0).log_prob(obs[mask]).sum()
     assert loglikelihood_fn({"mu": jnp.array(0.3)}) == pytest.approx(float(expected), rel=1e-5)
 
@@ -120,13 +120,17 @@ def test_a_param_site_keeps_the_value_of_the_trace():
 
     def model():
         scale = numpyro.param("scale", start, constraint=dist.constraints.positive)
+        numpyro.deterministic("doubled", 2 * scale)
         mu = numpyro.sample("mu", dist.Normal(0.0, 2.0))
         numpyro.sample("obs", dist.Normal(mu, scale), obs=obs)
 
-    _, _, loglikelihood_fn = prior_and_likelihood(random.key(0), model, 10)
+    _, _, loglikelihood_fn, postprocess_fn = prior_and_likelihood(random.key(0), model, 10)
     at_zero, at_one = (float(loglikelihood_fn({"mu": jnp.array(m)})) for m in (0.0, 1.0))
     scale = jnp.sqrt((jnp.sum((obs - 1.0) ** 2) - jnp.sum(obs**2)) / (2 * (at_zero - at_one)))
     assert at_zero == pytest.approx(float(dist.Normal(0.0, scale).log_prob(obs).sum()), rel=1e-4)
+    sites = postprocess_fn({"mu": jnp.array(0.3)})
+    assert float(sites["doubled"]) == pytest.approx(2 * float(scale), rel=1e-4)
+    assert float(sites["mu"]) == pytest.approx(0.3)
 
 
 def test_improper_priors_are_rejected():

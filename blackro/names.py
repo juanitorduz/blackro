@@ -124,14 +124,8 @@ class SiteType:
     MUTABLE: Final = "mutable"
 
 
-SVGD_LENGTH_SCALE: Final = "length_scale"
-"""BlackJAX's name of the one parameter of its default kernel of `svgd`, in `kernel_parameters`."""
-
-MULTIPATHFINDER_POOL_FACTOR: Final = 10
-"""Size of the pool that `multipathfinder` resamples from by default, in units of `num_draws`."""
-
-MULTIPATHFINDER_MIN_SAMPLES: Final = 200
-"""BlackJAX's default of `num_samples` per path, the floor of the default of `multipathfinder`."""
+SAME_MATRIX_TOLERANCE: Final = 1e-3
+"""Largest relative difference at which `covariance` and `cov_svd` of `mgrad_gaussian` agree."""
 
 NS_LIVE_PER_DELETE: Final = 20
 """Live points per deleted point in the default `num_delete` of the nested sampling entries."""
@@ -194,7 +188,7 @@ class Parameter:
     STEP_SIZE_STOCH
         `"step_size_stoch"`, an argument of `step` for `csgld`.
     INIT_XI
-        `"init_xi"`, an argument of `init` for `sgnht`.
+        `"init_xi"`, which `sgnht` takes when it builds its first state.
     MEAN
         `"mean"`, the mean of the reference Gaussian of `elliptical_slice` and
         `mgrad_gaussian`.

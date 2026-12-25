@@ -21,7 +21,7 @@ ENTRIES = (nss, nsswig)
 NUM_KEYS = 8
 MEAN_ERROR = 0.1
 LARGEST_ERROR = 0.3
-REPORTED_SD = (0.03, 0.12)
+REPORTED_SD = (0.035, 0.09)
 
 
 def exact_log_evidence(rows):
@@ -190,8 +190,8 @@ def test_evidence_and_ess_match_blackjax_utilities_on_the_run_without_unused_row
     log_evidence = logsumexp(utils.log_weights(random.key(1), run), axis=0)
     integrator = padded.state.integrator
     assert float(padded.ess) == pytest.approx(float(utils.ess(random.key(1), run)), rel=0.02)
-    assert float(padded.log_evidence) == pytest.approx(float(log_evidence.mean()), abs=0.05)
-    assert float(padded.log_evidence_sd) == pytest.approx(float(log_evidence.std()), rel=0.5)
+    assert float(padded.log_evidence) == pytest.approx(float(log_evidence.mean()), abs=0.03)
+    assert float(padded.log_evidence_sd) == pytest.approx(float(log_evidence.std()), rel=0.25)
     assert float(padded.log_evidence) == pytest.approx(
         float(jnp.logaddexp(integrator.logZ, integrator.logZ_live)), abs=0.1
     )
@@ -218,6 +218,57 @@ def test_blackjax_arguments_reach_blackjax_and_max_steps_does_not_cap_the_run(fe
     assert result.info.log_weights.shape == (1_000 * 4 + 200,)
     assert int(result.num_iterations) > 2
     assert bool(result.converged)
+
+
+@pytest.mark.parametrize("entry", ENTRIES)
+def test_max_steps_reaches_the_slice_sampler_of_blackjax(entry, few_rows):
+    def draws(**parameters):
+        ns = entry(normal_with_batch, num_live=100, max_iterations=20, **parameters)
+        return ns.run(random.key(0), few_rows).state.particles.position["mu"]
+
+    assert not jnp.array_equal(draws(max_steps=1), draws())
+
+
+def test_run_that_a_loose_tolerance_stops_gets_the_rest_from_the_live_points(few_rows, data):
+    exact = exact_log_evidence(few_rows)
+    loose = jax.jit(nss(normal_with_batch, tolerance=3.0).run)(random.key(0), few_rows)
+    default = jax.jit(nss(normal_with_batch).run)(random.key(0), few_rows)
+    assert int(loose.num_iterations) < int(default.num_iterations) - 20
+    assert bool(loose.converged)
+    assert abs(float(loose.log_evidence) - exact) < LARGEST_ERROR
+    regression_fit = jax.jit(nss(regression, tolerance=3.0).run)(random.key(0), *data)
+    assert_matches_reference(regression_fit.samples)
+
+
+def with_param(obs):
+    scale = numpyro.param("scale", lambda key: 1.0 + random.uniform(key))
+    mu = numpyro.sample("mu", dist.Normal(0.0, 3.0))
+    numpyro.deterministic("scaled", scale * mu)
+    numpyro.sample("obs", dist.Normal(mu, scale), obs=obs)
+
+
+def test_param_site_that_starts_from_a_function_has_one_value_in_the_run(few_rows):
+    result = nss(with_param, num_live=200).run(random.key(0), few_rows)
+    ratio = result.samples["scaled"] / result.samples["mu"]
+    assert bool(result.converged)
+    assert 1.0 < float(ratio[0]) < 2.0
+    np.testing.assert_allclose(ratio, ratio[0], rtol=1e-5)
+
+
+@pytest.mark.parametrize("entry", ENTRIES)
+@pytest.mark.parametrize(
+    ("sizes", "error"),
+    [
+        ({"num_live": 200.0}, TypeError),
+        ({"num_live": 0}, ValueError),
+        ({"max_iterations": 0}, ValueError),
+        ({"num_draws": 0}, ValueError),
+        ({"num_delete": 10.0}, TypeError),
+    ],
+)
+def test_size_that_would_fail_in_the_run_raises_when_the_entry_is_built(entry, sizes, error):
+    with pytest.raises(error):
+        entry(regression, **sizes)
 
 
 @pytest.mark.parametrize("entry", ENTRIES)

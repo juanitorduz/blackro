@@ -6,7 +6,7 @@
 - `minibatch_model` is the check that `~~blackro.mcmc.BlackJAXKernel` runs before a model is
   evaluated on a minibatch.
 - `keywords` and `check_keywords` make a wrong call of an entry fail when the entry is built.
-- `mark_unconverged` marks the draws of an SMC or nested sampling run that did not converge.
+- `mark_unconverged` marks the draws of a run that did not converge or had no valid start.
 """
 
 import inspect
@@ -35,7 +35,7 @@ def prior_and_likelihood(
     num_particles: int,
     model_args: tuple[Any, ...] = (),
     model_kwargs: dict[str, Any] | None = None,
-) -> tuple[dict[str, Array], Callable[..., Array], Callable[..., Array]]:
+) -> tuple[dict[str, Array], Callable[..., Array], Callable[..., Array], Callable[..., Any]]:
     """Split a model into what BlackJAX's SMC and nested samplers consume.
 
     Everything lives in the unconstrained space. Observed sites and `numpyro.factor` count as
@@ -57,8 +57,9 @@ def prior_and_likelihood(
     Returns
     -------
     tuple
-        `(particles, logprior_fn, loglikelihood_fn)`. `particles` are prior draws with a
-        leading axis; the two functions take a single position.
+        `(particles, logprior_fn, loglikelihood_fn, postprocess_fn)`. `particles` are prior
+        draws with a leading axis. The three functions take a single position:
+        `postprocess_fn` maps it to the constrained latent sites and the deterministic sites.
 
     Raises
     ------
@@ -77,11 +78,11 @@ def prior_and_likelihood(
 
     Examples
     --------
-    Nested sampling. blackro supplies the three inputs, BlackJAX the loop, and NumPyro the map
-    back to the constrained sites:
+    Nested sampling. blackro supplies the three inputs and the map back to the sites of the
+    model, and BlackJAX the loop:
 
     ```python
-    particles, logprior_fn, loglikelihood_fn = prior_and_likelihood(
+    particles, logprior_fn, loglikelihood_fn, postprocess_fn = prior_and_likelihood(
         random.key(0), model, 1_000, model_args=(x, y)
     )
     nested = blackjax.nss(logprior_fn, loglikelihood_fn, num_inner_steps=10, num_delete=50)
@@ -92,7 +93,7 @@ def prior_and_likelihood(
         dead.append(info)
     run = blackjax.ns.utils.finalise(live, dead)
     draws = blackjax.ns.utils.sample(random.key(2), run, 4_000).position
-    samples = constrain_fn(model, (x, y), {}, draws, return_deterministic=True, batch_ndims=1)
+    samples = jax.vmap(postprocess_fn)(draws)
     ```
     """
     model_kwargs = model_kwargs or {}
@@ -136,7 +137,10 @@ def prior_and_likelihood(
         log_probs, _ = compute_log_probs(model, model_args, model_kwargs, sites)
         return sum((log_probs[name] for name in observed), start=jnp.zeros(()))
 
-    return particles, logprior_fn, loglikelihood_fn
+    def postprocess_fn(z: dict[str, Array]) -> dict[str, Array]:
+        return constrain_fn(model, model_args, model_kwargs, z, return_deterministic=True)
+
+    return particles, logprior_fn, loglikelihood_fn, postprocess_fn
 
 
 def inference_adapter(
@@ -177,13 +181,13 @@ def inference_adapter(
 
     Notes
     -----
-    The tree has one `sample` dimension and no chains, so `arviz.summary` needs
+    The tree has one dimension, `"sample"`, and no chains, so `arviz.summary` needs
     `sample_dims=["sample"]` and `kind="stats"`: the default diagnostics compare chains.
 
     Examples
     --------
     ```python
-    result = blackro.adaptive_tempered_smc(model).run(random.key(0), x, y)
+    result = blackro.adaptive_tempered_smc(model, num_particles=1_000).run(random.key(0), x, y)
     adapter = blackro.inference_adapter(model, result.samples, model_args=(x, y))
     idata = arviz.from_numpyro(adapter, log_likelihood=True)
     arviz.summary(idata, sample_dims=["sample"], kind="stats")
@@ -217,8 +221,9 @@ def mark_unconverged(converged: Array, value: Array) -> Array:
     """Return `value`, or a mark of the same type when a run did not converge.
 
     A compiled run cannot raise, so the draws of a run that did not converge are replaced by
-    values that cannot pass for draws. A site keeps the type that the model gives it:
-    `jnp.where(converged, value, nan)` would turn an integer site into floating point.
+    a mark. A site keeps the type that the model gives it: `jnp.where(converged, value, nan)`
+    would turn an integer site into floating point. The mark of a boolean or an unsigned
+    site is an ordinary value of the site, so `converged` is the test, not the draws.
 
     Parameters
     ----------

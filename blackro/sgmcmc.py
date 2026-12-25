@@ -233,7 +233,8 @@ def sgnht(
         Whether the starting point must have finite gradients.
     **parameters
         `step_size` (required) and `temperature`, which BlackJAX takes in `step`; `init_xi`,
-        which it takes in `init`; and `alpha` and `beta` of the constructor.
+        which it takes when it builds its first state; and `alpha` and `beta` of the
+        constructor.
 
     Returns
     -------

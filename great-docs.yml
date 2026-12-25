@@ -175,9 +175,7 @@ reference:
       - names.DEFAULT
       - names.SAMPLE_DIM
       - names.POSTPROCESS_SEED
-      - names.SVGD_LENGTH_SCALE
-      - names.MULTIPATHFINDER_POOL_FACTOR
-      - names.MULTIPATHFINDER_MIN_SAMPLES
+      - names.SAME_MATRIX_TOLERANCE
       - names.NS_LIVE_PER_DELETE
       - names.NS_MIN_INNER_STEPS
       - names.NS_INNER_STEPS_PER_DIMENSION
@@ -239,7 +237,7 @@ skill:
       use: "arviz.from_numpyro(mcmc), with extra_fields=(\"num_steps\", \"energy\") for the sample stats"
     - need: "ArviZ DataTree of a run that is not MCMC"
       use: "arviz.from_numpyro(blackro.inference_adapter(model, result.samples, model_args=...)), then arviz.summary(idata, sample_dims=[\"sample\"], kind=\"stats\")"
-    - need: "An algorithm that has no entry"
+    - need: "A sampler or an approximation of your own"
       use: "blackro.BlackJAXKernel(model, algorithm, adaptation, **parameters) for MCMC, blackro.VI(model, fit, draw) for an approximation, blackro.prior_and_likelihood(...) for the inputs of a particle sampler"
   gotchas:
     - "num_warmup of MCMC is the budget of the adaptation: the adaptation runs inside the kernel's init and the loop then skips num_warmup iterations. Without an adaptation it is ordinary burn-in."
@@ -248,10 +246,11 @@ skill:
     - "An entry with a default tuner needs num_warmup > 0. For fixed parameters pass adaptation=None with the parameters of the sampler, and init_params near the mode."
     - "hmc needs num_integration_steps, and adjusted_mclmc needs target (the acceptance rate to tune for; BlackJAX's own callers use 0.9)."
     - "hmc with the default tuner can stand still at an acceptance rate near 1 when num_integration_steps times the tuned step size is near a full period. Check the effective sample size."
-    - "mclmc needs standardized data or a start near the mode, and zero divergences do not mean that it converged: check r_hat and the effective sample size."
+    - "mclmc, adjusted_mclmc and adjusted_mclmc_dynamic need standardized data or a start near the mode, and zero divergences do not mean that the chain moved or converged: check r_hat and the effective sample size."
+    - "mgrad_gaussian with covariance and cov_svd needs both of the same matrix. A schedule of tempered_smc must not decrease and must end at exactly 1."
     - "elliptical_slice raises in single precision: call jax.config.update(\"jax_enable_x64\", True) first."
     - "The result of an SMC or nested sampling run has converged. When it is False, the draws are marked (NaN for floating-point sites) and are not a posterior."
-    - "The guide of a variational entry (vi.guide) exists after the first run and takes result.params of one run. svgd has no guide."
+    - "The guide of a variational entry (vi.guide) exists after the first run and takes result.params of one run. svgd has no guide. A compiled run on a model without a valid start returns NaN draws and NaN params."
     - "blackjax.orbital_hmc, blackjax.schrodinger_follmer and blackjax.partial_posteriors_smc have no entry, because BlackJAX's own result is wrong or limited for them."
     - "To continue from mcmc.last_state use the same kernel object or pickle the whole MCMC object."
     - "Stochastic gradient samplers reject discrete latent sites and latent sites inside a subsampled plate with ValueError."
