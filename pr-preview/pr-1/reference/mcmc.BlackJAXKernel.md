@@ -4,7 +4,7 @@ Run any BlackJAX MCMC sampler with `numpyro.infer.MCMC`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L166-L512)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L197-L531)
 
 ``` python
 mcmc.BlackJAXKernel(
@@ -19,23 +19,23 @@ mcmc.BlackJAXKernel(
 )
 ```
 
-`num_warmup` of `MCMC` is the budget of the adaptation. Without an adaptation it is ordinary burn-in.
+`num_warmup` of `MCMC` is the number of steps that the adaptation spends. Without an adaptation it is burn-in.
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
-`algorithm: Callable[…, SamplingAlgorithm]`  
+`algorithm: Algorithm`  
 Called as `algorithm(logdensity_fn, **parameters)`, returns a BlackJAX `SamplingAlgorithm`. The MCMC samplers in the `blackjax` namespace have this shape.
 
-`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`adaptation: Adaptation | None = None`  
 Called as `adaptation(logdensity_fn)`, returns a BlackJAX `AdaptationAlgorithm`, for example `partial(blackjax.window_adaptation, blackjax.nuts)`.
 
 `cross_chain: bool = False`  
 Hand all chains to one adaptation (MEADS, ChEES). Needs `chain_method="vectorized"`. All chains then share the tuned values.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `validate_grad: bool = True`  
@@ -46,17 +46,15 @@ Fixed parameters of `algorithm`, under BlackJAX's names. A parameter that the ad
 
 ## Notes
 
-- **Fixed parameters need a sensible start.** With a hand-set step size, pass `init_params` near the mode to `MCMC.run`: a step size that fits the mode is too large in the tails, and a chain that starts there can stay frozen.
-- **Warmup draws are not available.** `collect_warmup=True` returns copies of the state after the adaptation. NumPyro's progress bar does not show the adaptation; `with blackjax.progress_bar(): mcmc.run(...)` does, and it needs the extra `blackjax[progress]`.
-- **Parallel chains on a CPU.** Call `numpyro.set_host_device_count(n)` before importing `blackjax` or `blackro`: BlackJAX starts the JAX backend at import, and the call has no effect after that. `chain_method="vectorized"` needs no such call.
-- **Compilation.** The adaptation and the sampling loop are two compiled programs, so a run compiles about twice as long as NumPyro's own NUTS. Chains of one run share them. Every call of `MCMC.run` compiles the adaptation again, also with the same data and with `jit_model_args=True`.
-- **The whole adaptation is compiled.** A tuner that converts a traced value in Python cannot run here, for example `blackjax.mclmc_lrd_warmup`.
-- **Continuation.** To continue from `mcmc.last_state`, use the same kernel object or pickle the whole `MCMC` object: static settings and the model's density are on the kernel, not in the state. A fresh kernel raises with `num_warmup=0`. With `num_warmup > 0` it does not raise: it runs its own adaptation and continues the saved state with its own static settings.
-- **Cross-chain adaptations need starts near the posterior.** From the default starts, MEADS can fail in every chain and ChEES can leave single chains stuck. Pass `init_params` that are near the posterior and differ across chains.
-- **Chain methods agree in distribution.** Draw by draw they can differ after a long warmup, as with NumPyro's own NUTS.
-- **`param` sites keep the value of the first run** on a kernel, as in NumPyro's HMC.
-- **`numpyro.prng_key()` in a model** gives one fixed draw for an exact sampler, as with NumPyro's own kernels.
-- **A sampler must keep one position per latent site.** `blackjax.orbital_hmc` and the Laplace samplers do not, so they raise here. The Laplace samplers have entries that add the missing sites, for example [laplace_hmc()](../reference/mcmc.laplace_hmc.md#blackro.mcmc.laplace_hmc).
+- With a hand-set step size, pass `init_params` near the mode to `MCMC.run`. A step size that fits the mode is too large in the tails, and a chain that starts there can freeze.
+- `collect_warmup=True` returns copies of the state after the adaptation. NumPyro's progress bar does not cover the adaptation. `with blackjax.progress_bar(): mcmc.run(...)` does, and needs the extra `blackjax[progress]`.
+- For parallel chains on a CPU, call `numpyro.set_host_device_count(n)` before you import `blackjax` or `blackro`, because BlackJAX starts the JAX backend at import.
+- The adaptation and the sampling loop are two compiled programs. The chains of a run share them, and every call of `MCMC.run` compiles the adaptation again.
+- An adaptation that converts a traced value in Python cannot run here, for example `blackjax.mclmc_lrd_warmup`.
+- To continue from `mcmc.last_state`, use the same kernel object or pickle the whole `MCMC` object, because the kernel holds the static settings and the density of the model. A fresh kernel raises with `num_warmup=0`. With `num_warmup > 0` it runs its own adaptation and continues the saved state with its own static settings.
+- MEADS and ChEES need `init_params` that are near the posterior and differ across chains.
+- As in NumPyro's own kernels, `param` sites keep the value of the first run, and `numpyro.prng_key()` in a model gives an exact sampler one fixed draw.
+- The sampler must keep one position per latent site. `blackjax.orbital_hmc` does not, so it raises. The Laplace samplers have entries that add the missing sites, for example [laplace_hmc()](../reference/mcmc.laplace_hmc.md#blackro.mcmc.laplace_hmc).
 
 ## Examples
 
@@ -68,14 +66,14 @@ mcmc = MCMC(kernel, num_warmup=1_000, num_samples=1_000)
 mcmc.run(random.key(0), x, y)
 ```
 
-Another adaptation for NUTS. BlackJAX's window, low-rank, staged and Pathfinder adaptations fit through `functools.partial`:
+NUTS with another adaptation. The window, staged and Pathfinder adaptations of BlackJAX are passed the same way:
 
 ``` python
 low_rank = partial(blackjax.window_adaptation_low_rank, blackjax.nuts)
 kernel = BlackJAXKernel(model, blackjax.nuts, low_rank)
 ```
 
-MEADS fits the same way. It tunes all chains together, and their number is divisible by 4:
+MEADS tunes all chains together. Their number must be divisible by 4:
 
 ``` python
 meads = partial(blackjax.meads_adaptation, num_chains=32)
@@ -86,7 +84,7 @@ mcmc = MCMC(
 mcmc.run(random.key(0), x, y, init_params=starts_near_the_posterior)
 ```
 
-ChEES, another cross-chain adaptation, takes more arguments than the others, so [chees_adaptation()](../reference/adaptation.chees_adaptation.md#blackro.adaptation.chees_adaptation) wraps it:
+ChEES goes through [chees_adaptation()](../reference/adaptation.chees_adaptation.md#blackro.adaptation.chees_adaptation):
 
 ``` python
 chees = partial(blackro.chees_adaptation, num_chains=32, step_size=0.1, optim=optax.adam(0.02))
@@ -112,7 +110,7 @@ Leave the compiled adaptation out of pickles.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L510-L512)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L529-L531)
 
 ``` python
 __getstate__()
@@ -124,7 +122,7 @@ Initialize the model, run the adaptation and return the first state.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L331-L450)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L350-L469)
 
 ``` python
 init(
@@ -144,7 +142,7 @@ One PRNG key, or one key per chain with `chain_method="vectorized"`.
 `num_warmup: int`  
 Number of steps the adaptation may spend.
 
-`init_params: dict[str, Array] | None`  
+`init_params: Position | None`  
 Unconstrained starting position, or `None` to use `init_strategy`.
 
 `model_args: tuple[Any, …]`  
@@ -163,6 +161,12 @@ The state after the adaptation, with `skip` set to `num_warmup`.
 `ValueError`  
 If `cross_chain=True`, an adaptation runs and the keys are not batched, or if the sampler does not keep one position per latent site.
 
+`TypeError`  
+If a parameter is missing, or if the adaptation also returns it.
+
+`RuntimeError`  
+If NumPyro finds no start with a finite log density and gradient.
+
 `AttributeError`  
 If the state of the sampler has no `position`.
 
@@ -172,7 +176,7 @@ Return the map from the unconstrained position to the sites of the model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L488-L508)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L507-L527)
 
 ``` python
 postprocess_fn(
@@ -200,7 +204,7 @@ Advance every chain by one step, or skip while the warmup budget is spent.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L452-L486)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L471-L505)
 
 ``` python
 sample(

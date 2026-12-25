@@ -4,7 +4,7 @@ Run `blackjax.slice_sampling`, hit-and-run slice sampling, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1271-L1315)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1374-L1423)
 
 ``` python
 mcmc.slice_sampling(
@@ -20,13 +20,13 @@ mcmc.slice_sampling(
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
-`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`adaptation: Adaptation | None = None`  
 `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -43,8 +43,16 @@ Parameters of `blackjax.slice_sampling` under BlackJAX's names: `proposal_genera
 `BlackJAXKernel`  
 A kernel for `numpyro.infer.MCMC`.
 
+## Raises
+
+`TypeError`  
+If a keyword is not one of BlackJAX's, or a required one is missing.
+
+`ValueError`  
+If `adaptation` is neither `None` nor a function.
+
 ## Notes
 
 - The sampler needs no gradient. On a model that JAX cannot differentiate in reverse mode, pass `validate_grad=False`.
-- **A chain can be lost in single precision.** In one run of 20,000 draws the log density of the state became minus infinity at draw 18,862 and the chain never came back; the same key in double precision was fine. A draw whose state has no finite log density is reported as [diverging](../reference/blackro.mcmc.KernelState.diverging.md): 15 of the 1,138 draws after the loss were.
-- **A negative `width` did not return in 90 seconds:** BlackJAX does not check it, and a compiled loop cannot be interrupted.
+- In single precision a chain can get stuck at a point without a finite log density. Some of its later draws are then reported as [diverging](../reference/blackro.mcmc.KernelState.diverging.md).
+- `width` must be positive. BlackJAX does not check it, and a negative value can loop without end.

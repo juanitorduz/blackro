@@ -4,7 +4,7 @@ Run `blackjax.hmc`, Hamiltonian Monte Carlo with a fixed trajectory, on a NumPyr
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L646-L698)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L662-L717)
 
 ``` python
 mcmc.hmc(
@@ -20,13 +20,13 @@ mcmc.hmc(
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
-`adaptation: Literal["default"] | Callable[…, AdaptationAlgorithm] | None = "default"`  
+`adaptation: Literal["default"] | Adaptation | None = "default"`  
 `"default"` for BlackJAX's Stan-style window adaptation, `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -43,8 +43,15 @@ Under BlackJAX's names. `num_integration_steps` is required. With the default ad
 `BlackJAXKernel`  
 A kernel for `numpyro.infer.MCMC`.
 
+## Raises
+
+`TypeError`  
+If a keyword is not one of BlackJAX's, a required one is missing, or the default adaptation sets it.
+
+`ValueError`  
+If `adaptation` is something else, or `cross_chain=True` with the default adaptation.
+
 ## Notes
 
-- **With the default adaptation the chain can stand still, with no divergence and an acceptance rate near 1.** The adaptation sets the step size and the caller the number of steps. Where their product is near a full period of the posterior (2 pi in the tuned metric), the trajectory returns to its start. On the regression model of the tests, 8 steps gave an effective sample size as low as 6, and 2, 3 and 6 steps none below 300. Check the effective sample size, change `num_integration_steps`, or use [nuts()](../reference/mcmc.nuts.md#blackro.mcmc.nuts).
-- **Where a keyword goes with the default adaptation.** `integrator` goes to the adaptation and to the sampler. `num_integration_steps` goes to the adaptation, which returns it. `divergence_threshold` and `build_proposal` reach the sampler only.
-- [energy](../reference/blackro.mcmc.KernelState.energy.md) is the energy of the proposal, also when the step is rejected.
+- The chain can stand still with an acceptance rate near 1 when `num_integration_steps` times the tuned step size is close to a full period of the posterior (2 pi in the tuned metric), because the trajectory then ends where it started. Check the effective sample size, and change `num_integration_steps` or use [nuts()](../reference/mcmc.nuts.md#blackro.mcmc.nuts).
+- With the default adaptation, `integrator` goes to the adaptation and to the sampler, and `divergence_threshold` and `build_proposal` go to the sampler only.

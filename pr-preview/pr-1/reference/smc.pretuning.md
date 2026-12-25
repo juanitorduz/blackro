@@ -4,7 +4,7 @@ Run `blackjax.pretuning` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L743-L862)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L740-L855)
 
 ``` python
 smc.pretuning(
@@ -23,22 +23,22 @@ The wrapper keeps one value per particle of the tuned parameters of the inner ke
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model with continuous latent sites and a proper prior for each.
 
-`smc_algorithm: Any`  
+`smc_algorithm: GenerateSamplingAPI`  
 The BlackJAX algorithm to wrap, as in BlackJAX: `blackjax.tempered_smc` or `blackjax.adaptive_tempered_smc`.
 
 `num_particles: int`  
 Number of particles.
 
-`schedule: Any = None`  
+`schedule: ArrayLike | None = None`  
 The tempering parameters of the iterations, ending at exactly 1; for `blackjax.tempered_smc`, and only then.
 
 `max_iterations: int | None = None`  
 Largest number of iterations; for `blackjax.adaptive_tempered_smc`, and only then. It has no default here.
 
-`resampling_fn: Callable[…, Array] = resampling.systematic`  
+`resampling_fn: ResamplingFn = resampling.systematic`  
 A resampling function of `blackjax.smc.resampling`. The entry also resamples the final particles with it.
 
 `**parameters: Any`  
@@ -52,16 +52,16 @@ An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResul
 ## Raises
 
 `TypeError`  
-For a keyword that neither `blackjax.pretuning` nor `smc_algorithm` takes, a required argument that is missing, and a `schedule` or `max_iterations` that `smc_algorithm` does not use.
+For a keyword that neither `blackjax.pretuning` nor `smc_algorithm` takes, a required argument that is missing, a `schedule` or `max_iterations` that `smc_algorithm` does not use, and a size that is not an integer.
 
 `ValueError`  
-If `smc_algorithm` is not one of the two tempered algorithms, or the schedule does not end at exactly 1.
+If `smc_algorithm` is not one of the two tempered algorithms, for fewer than 2 particles, for `max_iterations` below 1, and if the schedule decreases, has a negative or `NaN` value, or does not end at exactly 1.
 
 ## Notes
 
-- **There is no default inner kernel and no default setting.** `pretune_fn` comes from `blackjax.smc.pretuning.build_pretune`. Its `alpha` is added to a squared jumping distance and its `sigma_parameters` to the tuned values, so both depend on the scale of the posterior.
-- **`initial_parameter_value` needs the size of the model.** A tuned parameter has one value per particle, with a leading axis of `num_particles`. BlackJAX's default measure needs a shared dense inverse mass matrix of shape `(1, d, d)`, where `d` is the number of unconstrained parameters of the model.
-- **The persistent samplers cannot be wrapped:** `blackjax.pretuning` builds the state and replaces the update of the particles in a way that only the two tempered algorithms take.
+- `pretune_fn` comes from `blackjax.smc.pretuning.build_pretune`. Its `alpha` and `sigma_parameters` depend on the scale of the posterior, so they have no default.
+- In `initial_parameter_value` a tuned parameter has a leading axis of `num_particles`. BlackJAX's default measure needs a shared dense inverse mass matrix of shape `(1, d, d)` for a model with `d` unconstrained parameters.
+- The persistent samplers cannot be wrapped.
 
 ## Examples
 

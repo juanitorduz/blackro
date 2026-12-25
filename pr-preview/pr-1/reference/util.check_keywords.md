@@ -4,7 +4,7 @@ Fail for a keyword that an entry does not take, and for a required one that is m
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L307-L338)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L296-L326)
 
 ``` python
 util.check_keywords(
@@ -15,7 +15,7 @@ util.check_keywords(
 )
 ```
 
-BlackJAX reports such a call when the sampler is built, which is inside the compiled run and names a function the caller never called. The entries call this when they are built.
+BlackJAX reports such a call only inside the compiled run.
 
 ## Parameters
 

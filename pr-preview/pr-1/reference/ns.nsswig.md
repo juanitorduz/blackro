@@ -4,7 +4,7 @@ Nested slice-within-Gibbs sampling, `blackjax.nsswig`, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L343-L418)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L336-L410)
 
 ``` python
 ns.nsswig(
@@ -20,11 +20,11 @@ ns.nsswig(
 )
 ```
 
-The inner sampler moves a point along one coordinate after the other, with a width from the spread of the live points. One inner step is a sweep over all coordinates: with the same `num_inner_steps`, a run took 5 to 7 times as long as [nss()](../reference/ns.nss.md#blackro.ns.nss) on a normal model with 10 parameters and 13 to 22 times as long with 30. The coordinates suit a posterior whose unconstrained sites are close to independent.
+The inner sampler moves a point along one coordinate after the other, with a width from the spread of the live points. One inner step is a sweep over all coordinates, so a run is slower than [nss()](../reference/ns.nss.md#blackro.ns.nss) with the same `num_inner_steps`. It suits a posterior whose unconstrained sites are close to independent.
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model with continuous latent sites and a proper prior for each.
 
 `num_live: int = 1000`  
@@ -56,10 +56,10 @@ Call its `run(rng_key, *model_args, **model_kwargs)` for a [NSResult](../referen
 ## Raises
 
 `TypeError`  
-If `blackjax.nsswig` does not take a keyword.
+If `blackjax.nsswig` does not take a keyword, and for a size that is not an integer.
 
 `ValueError`  
-If `num_delete` is not between 1 and `num_live - 1`.
+If `num_delete` is not between 1 and `num_live - 1`, and for a size below 1.
 
 ## Notes
 

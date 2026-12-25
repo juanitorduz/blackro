@@ -214,6 +214,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
   <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
+  <li><a href="#raises" id="toc-raises" class="nav-link" data-scroll-target="#raises">Raises</a></li>
   <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">Notes</a></li>
   </ul>
 </nav>
@@ -248,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L428-L525" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L371-L472" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">adaptation</span><span class="op">.</span><span class="fu">chees_adaptation</span>(</span>
@@ -268,13 +269,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The options are those of <code>blackjax.chees_adaptation</code> and of its <code>run</code>. ChEES tunes one step size and one trajectory length for all chains, so the kernel needs <code>cross_chain=True</code> and <code>numpyro.infer.MCMC</code> needs <code>chain_method="vectorized"</code>.</p>
+<p>The options are those of <code>blackjax.chees_adaptation</code> and of its <code>run</code>. ChEES tunes one step size and one trajectory length for all chains, so the kernel needs <code>cross_chain=True</code> and <code>MCMC</code> needs <code>chain_method="vectorized"</code>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">logdensity_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Array]</span></code></dt>
+<dt><code><span class="doc-parameter-name">logdensity_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">LogDensityFn</span></code></dt>
 <dd>
 <p>Log density over the unconstrained position.</p>
 </dd>
@@ -300,7 +301,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">decay_rate</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="fl">0.5</span></span></code></dt>
 <dd>
-<p>How much the moving averages of the step size and the trajectory length favor recent steps.</p>
+<p>Weight of the old steps in the moving averages of the step size and the trajectory length: 0.0 keeps only the last step, and 1.0 weights all steps equally.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">max_leapfrog_steps</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">1000</span></span></code></dt>
 <dd>
@@ -310,7 +311,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Selects what <code>run</code> keeps of every tuning step in its second return value.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">mass_matrix_estimation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">mass_matrix_estimation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"diagonal"</span>] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p><code>None</code> tunes with a unit mass matrix. <code>"diagonal"</code> estimates a diagonal one from all chains.</p>
 </dd>
@@ -331,7 +332,18 @@ Number of sampling steps after which the jitter sequence repeats. Set it to <cod
 <dl>
 <dt><code> <span class="doc-parameter-annotation">AdaptationAlgorithm</span></code></dt>
 <dd>
-Its <code>run(rng_key, positions, num_steps)</code> takes the positions of all chains, with <code>num_chains</code> as the leading axis of every array, and spends its third argument as sampler steps per chain. It returns <code>step_size</code>, <code>inverse_mass_matrix</code>, <code>integration_steps_params</code> and the two functions that draw the trajectory length, <code>next_random_arg_fn</code> and <code>integration_steps_fn</code>.
+Its <code>run(rng_key, positions, num_steps)</code> takes the positions of all chains, with <code>num_chains</code> as the leading axis of every array, and a budget of sampler steps per chain. It returns <code>step_size</code>, <code>inverse_mass_matrix</code>, <code>integration_steps_params</code> and the two functions that draw the trajectory length, <code>next_random_arg_fn</code> and <code>integration_steps_fn</code>.
+</dd>
+</dl>
+</div>
+</section>
+<section id="raises" class="level2 doc-raises">
+<h2 class="doc-raises anchored" data-anchor-id="raises">Raises</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If BlackJAX rejects the value of an option, for example of <code>mass_matrix_estimation</code>.
 </dd>
 </dl>
 </div>
@@ -339,8 +351,8 @@ Its <code>run(rng_key, positions, num_steps)</code> takes the positions of all c
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>Start the chains near the posterior.</strong> All chains share one step size, and a chain that starts far out can stay at its start. Such a chain reports every draw as divergent. Give <code>MCMC.run</code> starts near the posterior that differ between chains (<code>init_params</code>).</li>
-<li><strong>No <code>jitter_generator</code>.</strong> BlackJAX’s option is not offered: the function that the tuner returns for it holds a value of the compiled adaptation, and the sampling loop cannot use it.</li>
+<li>Start the chains near the posterior, at points that differ (<code>init_params</code> of <code>MCMC.run</code>). All chains share one step size, and a chain that starts far out can stay at its start. Such a chain reports every draw as divergent.</li>
+<li>BlackJAX’s <code>jitter_generator</code> is not available, because the function that the tuner returns for it cannot leave the compiled adaptation.</li>
 </ul>
 
 

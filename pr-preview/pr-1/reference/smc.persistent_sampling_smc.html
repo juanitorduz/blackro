@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L446-L531" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L448-L532" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">smc</span><span class="op">.</span><span class="fu">persistent_sampling_smc</span>(</span>
@@ -272,11 +272,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites and a proper prior for each.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">schedule</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
+<dt><code><span class="doc-parameter-name">schedule</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ArrayLike</span></code></dt>
 <dd>
 <p>The tempering parameters of the iterations, increasing, one per iteration. The start at 0 is not part of it, and the last value is exactly 1. BlackJAX’s <code>n_schedule</code> is its length.</p>
 </dd>
@@ -284,11 +284,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Number of particles of one iteration.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">mcmc_step_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">mcmc_step_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">StepFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>The inner kernel, as in <a href="../reference/smc.tempered_smc.html#blackro.smc.tempered_smc" class="gdls-link gdls-code">tempered_smc()</a>. Without the three arguments of the inner kernel the entry uses the default kernel of <a href="../reference/smc.inner_kernel_tuning.html#blackro.smc.inner_kernel_tuning" class="gdls-link gdls-code">inner_kernel_tuning()</a>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">mcmc_init_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">mcmc_init_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>Builds the state of the inner kernel.</p>
 </dd>
@@ -296,7 +296,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>The parameters of the inner kernel, each an array with a leading axis of length 1 or <code>num_particles</code>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Array]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
+<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ResamplingFn</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
 <dd>
 <p>A resampling function of <code>blackjax.smc.resampling</code>.</p>
 </dd>
@@ -324,11 +324,11 @@ An object whose <code>run(rng_key, *model_args, **model_kwargs)</code> returns a
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-<p>For a keyword that <code>blackjax.persistent_sampling_smc</code> does not take, <code>n_schedule</code> included, and for an inner kernel that is given in part.</p>
+<p>For a keyword that <code>blackjax.persistent_sampling_smc</code> does not take, <code>n_schedule</code> included, for an inner kernel that is given in part, and for a size that is not an integer.</p>
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If the schedule does not end at exactly 1.
+If the schedule decreases, has a negative or <code>NaN</code> value, or does not end at exactly 1, and for fewer than 2 particles.
 </dd>
 </dl>
 </div>
@@ -336,9 +336,9 @@ If the schedule does not end at exactly 1.
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>The memory grows with the schedule.</strong> The state holds <code>len(schedule) + 1</code> copies of the particles.</li>
-<li><strong><code>samples</code> are the particles of the last iteration,</strong> which BlackJAX resampled and moved at tempering parameter 1. <code>result.state.persistent_particles</code> and <code>result.state.persistent_weights</code> hold the larger weighted sample of all iterations.</li>
-<li><strong>There is no safe default schedule,</strong> as for <a href="../reference/smc.tempered_smc.html#blackro.smc.tempered_smc" class="gdls-link gdls-code">tempered_smc()</a>. With 10 linear steps on the regression of that note, the log evidence was 0.7 to 0.9 too low on average over 16 keys, with a standard deviation of about 1.</li>
+<li>The state holds <code>len(schedule) + 1</code> copies of the particles.</li>
+<li><code>samples</code> are the particles of the last iteration, which BlackJAX resampled and moved at tempering parameter 1. <code>result.state.persistent_particles</code> and <code>result.state.persistent_weights</code> hold the larger weighted sample of all iterations.</li>
+<li>A poor schedule shows in the log evidence first, as for <a href="../reference/smc.tempered_smc.html#blackro.smc.tempered_smc" class="gdls-link gdls-code">tempered_smc()</a>.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

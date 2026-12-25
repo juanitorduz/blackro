@@ -4,7 +4,7 @@ Run `blackjax.sghmc`, stochastic gradient Hamiltonian Monte Carlo, on a NumPyro 
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L166-L207)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L165-L206)
 
 ``` python
 sgmcmc.sghmc(
@@ -20,13 +20,13 @@ sgmcmc.sghmc(
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model that picks its own minibatch, as in [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md#blackro.sgmcmc.keyed_minibatch).
 
-`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`adaptation: Adaptation | None = None`  
 `None`, or a function `logdensity_fn -> AdaptationAlgorithm`. BlackJAX has no tuner for this sampler.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  

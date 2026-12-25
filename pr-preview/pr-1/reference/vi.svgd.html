@@ -132,49 +132,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/reference/vi.svgd.html">
 <link rel="alternate" type="text/markdown" href="vi.svgd.md">
 
-  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
-  <script>document.addEventListener("DOMContentLoaded", function () {
- var mathElements = document.getElementsByClassName("math");
- var macros = [];
- for (var i = 0; i < mathElements.length; i++) {
-  var texText = mathElements[i].firstChild;
-  if (mathElements[i].tagName == "SPAN") {
-   katex.render(texText.data, mathElements[i], {
-    displayMode: mathElements[i].classList.contains('display'),
-    throwOnError: false,
-    macros: macros,
-    fleqn: false
-   });
-}}});
-  </script>
-  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
-
-<script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
 
 <meta property="og:title" content="vi.svgd() | blackro">
 <meta property="og:description" content="Stein variational gradient descent, blackjax.svgd on a model.">
@@ -293,7 +250,7 @@ window.Quarto = {
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L614-L702" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L592-L679" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vi</span><span class="op">.</span><span class="fu">svgd</span>(</span>
@@ -314,13 +271,13 @@ window.Quarto = {
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">optimizer</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">GradientTransformation</span></code></dt>
 <dd>
-<p>Optax optimizer that applies the update of the particles. It has no default. A choice that worked on a small regression is <code>optax.adam(optax.cosine_decay_schedule(0.1, num_steps), b2=0.9)</code>.</p>
+<p>Optax optimizer that applies the update of the particles, for example <code>optax.adam(optax.cosine_decay_schedule(0.1, num_steps), b2=0.9)</code>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">num_steps</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span></code></dt>
 <dd>
@@ -334,9 +291,9 @@ window.Quarto = {
 <dd>
 <p>Starting parameters of the kernel, which BlackJAX takes when it builds its first state. <code>None</code> is BlackJAX’s default.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
-<p>NumPyro initialization strategy for the starting particles.</p>
+<p>NumPyro initialization strategy for the starting particles, which must differ.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">**parameters</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
 <dd>
@@ -370,9 +327,9 @@ If <code>blackjax.svgd</code> does not take a keyword.
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>No guide.</strong> The particles are the draws, so there is no distribution to draw from again, and <code>vi.guide</code> raises. Use <code>Predictive(model, posterior_samples=result.samples)</code> for predictions and <a href="../reference/util.inference_adapter.html#blackro.util.inference_adapter" class="gdls-link gdls-code">inference_adapter</a> for ArviZ.</li>
-<li><strong>The standard deviations are too small with few particles:</strong> by about <span class="math inline">10\%</span> with 50 particles and <span class="math inline">5\%</span> with 200 on a regression with three sites. More steps do not change that.</li>
-<li><strong>A step costs time proportional to the square of <code>num_particles</code>.</strong></li>
+<li><code>vi.guide</code> raises, because the particles are the draws and there is no distribution to draw from. Use <code>Predictive(model, posterior_samples=result.samples)</code> for predictions and <a href="../reference/util.inference_adapter.html#blackro.util.inference_adapter" class="gdls-link gdls-code">inference_adapter</a> for ArviZ.</li>
+<li>Few particles give standard deviations that are too small, and more steps do not help.</li>
+<li>The cost of a step grows with the square of <code>num_particles</code>.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

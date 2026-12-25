@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L288-L425" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L258-L368" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">adaptation</span><span class="op">.</span><span class="fu">adjusted_mclmc_dynamic_adaptation</span>(</span>
@@ -276,7 +276,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">logdensity_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Array]</span></code></dt>
+<dt><code><span class="doc-parameter-name">logdensity_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">LogDensityFn</span></code></dt>
 <dd>
 <p>Log density over the unconstrained position.</p>
 </dd>
@@ -304,7 +304,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Step size and preconditioner that the tuner starts from. BlackJAX replaces its <code>L</code> with <code>target_num_integration_steps</code> times its step size. <code>None</code> is BlackJAX’s default start.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">max</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"avg"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">max</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"avg"</span>, <span class="st">"max"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"avg"</span></span></code></dt>
 <dd>
 <p><code>"avg"</code> or <code>"max"</code>: scale the trajectory length with the average or with the largest variance. BlackJAX advises the average.</p>
 </dd>
@@ -318,7 +318,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">target_num_integration_steps</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="fl">2.0</span></span></code></dt>
 <dd>
-<p>Average number of integration steps per transition that the step size is tuned for, at least 1.1. Just above 1.1 the tuner cannot enlarge the step size much, and the sampler moves slowly: BlackJAX advises 1.2 for the shortest trajectories.</p>
+<p>Average number of integration steps per transition that the step size is tuned for, at least 1.1. BlackJAX advises 2.0, and 1.2 for the shortest trajectories.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">integrator</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">isokinetic_mclachlan</span></code></dt>
 <dd>
@@ -337,7 +337,7 @@ Momentum refreshment inside a trajectory while tuning; infinity means none. Give
 <dl>
 <dt><code> <span class="doc-parameter-annotation">AdaptationAlgorithm</span></code></dt>
 <dd>
-Its <code>run(rng_key, position, num_steps)</code> takes the budget of sampler steps as its third argument. In the range that the Notes give, it spends at most the budget, and with one window at least the budget minus three. It returns <code>step_size</code>, <code>inverse_mass_matrix</code>, <code>integration_steps_fn</code> and <code>integration_steps_params</code>, the 1-tuple with the average number of integration steps. The second value of <code>run</code> is BlackJAX’s count of the integration steps that the tuner took.
+Its <code>run(rng_key, position, num_steps)</code> takes a budget of sampler steps, see <em>Notes</em>, and returns <code>step_size</code>, <code>inverse_mass_matrix</code>, <code>integration_steps_fn</code> and <code>integration_steps_params</code>, the 1-tuple with the average number of integration steps. The second value of <code>run</code> is the number of integration steps that the tuner took.
 </dd>
 </dl>
 </div>
@@ -355,14 +355,7 @@ If <code>target_num_integration_steps</code> is below 1.1, where the step size o
 </section>
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
-<ul>
-<li><strong>The fractions are shares of the budget.</strong> BlackJAX reads its step count as the length of the later sampling run. The wrapper passes the fractions on unchanged and chooses the step count so that the stages together spend the budget. BlackJAX cuts the length of every stage down to a whole number, so some steps of the budget stay unspent: at most three per window, and two more per window when <code>frac_tune3</code> is not zero. These bounds hold for fractions that sum to at most 1 and a second stage that is switched off (<code>frac_tune2=0</code>) or at least one step long. Outside that range the tuner can spend more than the budget or much less.</li>
-<li><strong>One sampler step of the tuner can cost many integration steps.</strong> The budget counts transitions. On data that is not standardized the tuner can spend tens of thousands of integration steps per transition: 45,323 against a target of 2 were measured on a regression with a covariate of mean 50. A compiled loop cannot be interrupted, so standardize the data. The second value of <code>run</code> is the count of integration steps.</li>
-<li><strong>The average number of integration steps is the tuned quotient.</strong> BlackJAX’s tuner returns a trajectory length <code>L</code> and a step size, and the sampler gets <code>L / step_size</code>, as in BlackJAX’s own example. It is <code>target_num_integration_steps</code> up to rounding error.</li>
-<li><strong>Do not give <code>integration_steps_fn</code> to the sampler.</strong> The tuner returns the function it tuned with, so a second one raises <code>TypeError</code>.</li>
-<li><strong>A step size that is NaN or zero is marked.</strong> BlackJAX’s tuner can return a step size that is not a number, for example from a start far in the tails in single precision. The sampler then takes no integration step and reports nothing. The wrapper sets the log density of the returned state to NaN in that case, so that every later step reports a divergence.</li>
-<li><strong>Zero divergences do not prove that the chain moved.</strong> A tiny positive step size or preconditioner is not marked. The chain then stays near its start and reports no divergence, so look at the spread of the draws.</li>
-</ul>
+<p>The notes of <a href="../reference/adaptation.adjusted_mclmc_adaptation.html#blackro.adaptation.adjusted_mclmc_adaptation" class="gdls-link gdls-code">adjusted_mclmc_adaptation()</a> on the fractions, the data and a failed step size apply. The sampler gets the tuned <code>L / step_size</code> unrounded.</p>
 
 
 </section>

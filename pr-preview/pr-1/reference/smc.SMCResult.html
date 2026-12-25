@@ -246,7 +246,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L50-L89" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L40-L79" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">smc</span><span class="op">.</span><span class="fu">SMCResult</span>()</span></code></pre></div>
@@ -255,7 +255,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-attributes anchored" data-anchor-id="attributes">Attributes</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">samples</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, Array]</span></code></dt>
+<dt><code><span class="doc-parameter-name">samples</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Sites</span></code></dt>
 <dd>
 <p>The sites of the model with one leading axis of <code>num_particles</code> equally weighted posterior draws: the constrained latent sites and the deterministic sites. Marked when the run did not converge: a floating-point site is <code>NaN</code>, and a site of another type holds the smallest value of its type (<code>False</code> for a boolean site).</p>
 </dd>
@@ -275,7 +275,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Number of iterations of the algorithm.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">state</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
+<dt><code><span class="doc-parameter-name">state</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">PyTree</span></code></dt>
 <dd>
 <p>The state of the tempering algorithm as BlackJAX left it, unconstrained: a <code>TemperedSMCState</code> with <code>particles</code> and <code>weights</code>, or a <code>PersistentSMCState</code> with all iterations. The state of a wrapper is unwrapped.</p>
 </dd>

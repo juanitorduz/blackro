@@ -214,6 +214,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
   <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
+  <li><a href="#raises" id="toc-raises" class="nav-link" data-scroll-target="#raises">Raises</a></li>
   <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">Notes</a></li>
   </ul>
 </nav>
@@ -248,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L701-L760" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L720-L782" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">mclmc</span>(</span>
@@ -268,15 +269,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"default"</span>] | Callable[…, AdaptationAlgorithm] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"default"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"default"</span>] | Adaptation | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"default"</span></span></code></dt>
 <dd>
 <p><code>"default"</code> for <a href="../reference/adaptation.mclmc_adaptation.html#blackro.adaptation.mclmc_adaptation" class="gdls-link gdls-code">mclmc_adaptation()</a>, <code>None</code> for fixed parameters, or a function <code>logdensity_fn -&gt; AdaptationAlgorithm</code>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
 <p>NumPyro initialization strategy.</p>
 </dd>
@@ -306,13 +307,27 @@ A kernel for <code>numpyro.infer.MCMC</code>.
 </dl>
 </div>
 </section>
+<section id="raises" class="level2 doc-raises">
+<h2 class="doc-raises anchored" data-anchor-id="raises">Raises</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
+<dd>
+<p>If a keyword is not one of BlackJAX’s, a required one is missing, or the default adaptation sets it.</p>
+</dd>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If <code>adaptation</code> is something else, or <code>cross_chain=True</code> with the default adaptation, or if the default adaptation rejects the value of an option.
+</dd>
+</dl>
+</div>
+</section>
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong><code>MCMC</code> must run with <code>num_warmup &gt; 0</code></strong> when an adaptation sets the parameters.</li>
-<li><strong>The adaptation is also the burn-in.</strong> Standardize the data or start near the mode (<code>init_strategy=init_to_value(...)</code>). On unstandardized data the adaptation can collapse. A step size of exactly zero or NaN is reported as a divergence at every draw. A tiny positive step size is not: in double precision a chain stood still at a step size of 1e-15 with no divergence.</li>
-<li><strong>Zero divergences do not mean that the chain moved or converged.</strong> With a short <code>num_warmup</code>, or with posterior scales that differ by orders of magnitude, the draws can be wrong while no step fails. Check <code>r_hat</code> and the effective sample size over several chains.</li>
-<li><strong>Where a keyword goes with the default adaptation.</strong> <code>integrator</code> goes to the adaptation and to the sampler. <code>desired_energy_var_max_ratio</code> reaches the sampler only, and BlackJAX measures it against its own energy variance of 5e-4, not against the <code>desired_energy_var</code> of the same call: with a ratio of 4 the sampler rejected 4% of the steps at a <code>desired_energy_var</code> of 5e-4 and 48% at 5e-2, and reported no divergence.</li>
+<li><code>MCMC</code> must run with <code>num_warmup &gt; 0</code> when an adaptation sets the parameters.</li>
+<li>The adaptation is also the burn-in, so standardize the data or start near the mode (<code>init_strategy=init_to_value(...)</code>). On unstandardized data the adaptation can collapse. A step size of zero or NaN is reported as a divergence at every draw, and a tiny one is not reported. Check <code>r_hat</code> and the effective sample size over several chains.</li>
+<li>With the default adaptation, <code>integrator</code> goes to the adaptation and to the sampler. <code>desired_energy_var_max_ratio</code> goes to the sampler only, where BlackJAX multiplies it by its own energy variance of 5e-4 and not by the <code>desired_energy_var</code> of the call. A step that it rejects repeats the last draw and is not reported as a divergence.</li>
 </ul>
 
 

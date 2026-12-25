@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L534-L616" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L535-L617" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">smc</span><span class="op">.</span><span class="fu">adaptive_persistent_sampling_smc</span>(</span>
@@ -272,7 +272,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites and a proper prior for each.</p>
 </dd>
@@ -284,11 +284,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Largest number of iterations, required as in BlackJAX because it sizes the memory. BlackJAX does not enforce it and this entry does: a run that reaches it below tempering parameter 1 has <code>converged=False</code>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">mcmc_step_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">mcmc_step_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">StepFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>The inner kernel, as in <a href="../reference/smc.tempered_smc.html#blackro.smc.tempered_smc" class="gdls-link gdls-code">tempered_smc()</a>. Without the three arguments of the inner kernel the entry uses the default kernel of <a href="../reference/smc.inner_kernel_tuning.html#blackro.smc.inner_kernel_tuning" class="gdls-link gdls-code">inner_kernel_tuning()</a>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">mcmc_init_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">mcmc_init_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>Builds the state of the inner kernel.</p>
 </dd>
@@ -296,7 +296,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>The parameters of the inner kernel, each an array with a leading axis of length 1 or <code>num_particles</code>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Array]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
+<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ResamplingFn</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
 <dd>
 <p>A resampling function of <code>blackjax.smc.resampling</code>.</p>
 </dd>
@@ -324,7 +324,11 @@ An object whose <code>run(rng_key, *model_args, **model_kwargs)</code> returns a
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-For a keyword that <code>blackjax.adaptive_persistent_sampling_smc</code> does not take, and for an inner kernel that is given in part.
+<p>For a keyword that <code>blackjax.adaptive_persistent_sampling_smc</code> does not take, for an inner kernel that is given in part, and for a size that is not an integer.</p>
+</dd>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+For fewer than 2 particles, and for <code>max_iterations</code> below 1.
 </dd>
 </dl>
 </div>
@@ -332,9 +336,9 @@ For a keyword that <code>blackjax.adaptive_persistent_sampling_smc</code> does n
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>The memory is <code>max_iterations + 1</code> copies of the particles,</strong> whatever the number of iterations that the run takes.</li>
-<li><strong><code>target_ess</code> is in units of <code>num_particles</code> and may exceed 1,</strong> because the effective sample size counts the particles of all iterations. With BlackJAX’s default of 3 the first three iterations stay at tempering parameter 0 while the ensemble grows, so <code>max_iterations</code> must be well above <code>target_ess</code>.</li>
-<li><strong><code>samples</code> are the particles of the last iteration,</strong> as for <a href="../reference/smc.persistent_sampling_smc.html#blackro.smc.persistent_sampling_smc" class="gdls-link gdls-code">persistent_sampling_smc()</a>.</li>
+<li>The state holds <code>max_iterations + 1</code> copies of the particles, also when the run stops early.</li>
+<li><code>target_ess</code> is in units of <code>num_particles</code> and may exceed 1, because the effective sample size counts the particles of all iterations. With BlackJAX’s default of 3 the first three iterations stay at tempering parameter 0, so set <code>max_iterations</code> well above <code>target_ess</code>.</li>
+<li><code>samples</code> are the particles of the last iteration, as for <a href="../reference/smc.persistent_sampling_smc.html#blackro.smc.persistent_sampling_smc" class="gdls-link gdls-code">persistent_sampling_smc()</a>.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

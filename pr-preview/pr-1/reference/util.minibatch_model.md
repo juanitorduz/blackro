@@ -4,7 +4,7 @@ Return the model to evaluate with a fresh key, or one that raises when that is u
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L250-L283)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L239-L272)
 
 ``` python
 util.minibatch_model(
@@ -13,11 +13,11 @@ util.minibatch_model(
 )
 ```
 
-Two shapes of model give a wrong posterior with minibatches and no error. A discrete latent site would be drawn from its prior instead of summed out. A latent site inside a subsampled plate would meet other rows of the data at every step. For both, the returned model raises `ValueError` when it is called. It does not raise here, because exact samplers handle the same models correctly. `param` and `mutable` sites keep the value they have in the trace.
+A minibatch gives a wrong posterior with a discrete latent site, which would be drawn from its prior, and with a latent site inside a subsampled plate, which would meet other rows at every step. The returned model then raises `ValueError` when it is called. This function does not raise, because exact samplers handle the same models. `param` and `mutable` sites keep the value that they have in the trace.
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
 `model_trace: dict[str, Any]`  

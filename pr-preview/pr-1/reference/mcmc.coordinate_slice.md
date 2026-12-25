@@ -4,7 +4,7 @@ Run `blackjax.coordinate_slice` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1318-L1358)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1426-L1472)
 
 ``` python
 mcmc.coordinate_slice(
@@ -22,13 +22,13 @@ The sampler is slice sampling of one coordinate at a time.
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
-`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`adaptation: Adaptation | None = None`  
 `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -45,6 +45,14 @@ Parameters of `blackjax.coordinate_slice` under BlackJAX's names: `max_expansion
 `BlackJAXKernel`  
 A kernel for `numpyro.infer.MCMC`.
 
+## Raises
+
+`TypeError`  
+If a keyword is not one of BlackJAX's, or a required one is missing.
+
+`ValueError`  
+If `adaptation` is neither `None` nor a function.
+
 ## Notes
 
-A chain can be lost in single precision, as for [slice_sampling()](../reference/mcmc.slice_sampling.md#blackro.mcmc.slice_sampling). A draw whose state has no finite log density is reported as [diverging](../reference/blackro.mcmc.KernelState.diverging.md).
+In single precision a chain can get stuck, as for [slice_sampling()](../reference/mcmc.slice_sampling.md#blackro.mcmc.slice_sampling).

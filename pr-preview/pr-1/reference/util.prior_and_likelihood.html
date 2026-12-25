@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L32-L143" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L27-L134" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">util</span><span class="op">.</span><span class="fu">prior_and_likelihood</span>(</span>
@@ -272,7 +272,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>PRNG key for the particles.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites and a proper prior for each.</p>
 </dd>
@@ -297,7 +297,7 @@ Keyword arguments of the model.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">tuple</span></code></dt>
 <dd>
-<code>(particles, logprior_fn, loglikelihood_fn, postprocess_fn)</code>. <code>particles</code> are prior draws with a leading axis. The three functions take a single position: <a href="../reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel.postprocess_fn" class="gdls-link gdls-code">postprocess_fn</a> maps it to the constrained latent sites and the deterministic sites.
+<code>(particles, logprior_fn, loglikelihood_fn, postprocess_fn)</code>. <code>particles</code> are prior draws with a leading axis. The three functions take one position, and <a href="../reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel.postprocess_fn" class="gdls-link gdls-code">postprocess_fn</a> maps it to the constrained latent sites and the deterministic sites.
 </dd>
 </dl>
 </div>
@@ -316,13 +316,13 @@ If the model has discrete latent sites, a prior that cannot be sampled, or a mas
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>Every latent site needs a prior density.</strong> A site written as <code>dist.Normal(0.0, 1.0).mask(False)</code>, or inside <code>numpyro.handlers.mask</code>, is drawn from the normal distribution and scored as flat, so the particles would not be draws from the prior that weights them. Such a site raises.</li>
-<li><strong><code>param</code> and <code>mutable</code> sites keep the value that <code>rng_key</code> gives them,</strong> as in <a href="../reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel" class="gdls-link gdls-code">BlackJAXKernel</a>.</li>
+<li>A masked latent site, such as <code>dist.Normal(0.0, 1.0).mask(False)</code>, is drawn from the normal distribution and scored as flat, so its draws would not come from the prior.</li>
+<li><code>param</code> and <code>mutable</code> sites keep the value that <code>rng_key</code> gives them.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>Nested sampling. blackro supplies the three inputs and the map back to the sites of the model, and BlackJAX the loop:</p>
+<p>Nested sampling with BlackJAX’s own loop:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>particles, logprior_fn, loglikelihood_fn, postprocess_fn <span class="op">=</span> prior_and_likelihood(</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    random.key(<span class="dv">0</span>), model, <span class="dv">1_000</span>, model_args<span class="op">=</span>(x, y)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>)</span>

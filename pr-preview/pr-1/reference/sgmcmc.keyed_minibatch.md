@@ -4,7 +4,7 @@ Turn a BlackJAX stochastic gradient sampler into a plain `SamplingAlgorithm`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L42-L108)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L46-L108)
 
 ``` python
 sgmcmc.keyed_minibatch(
@@ -28,9 +28,8 @@ Constant arguments of its `step`, such as `step_size`.
 
 ## Notes
 
-- **Constant step size.** The draws are more spread out than the posterior by an amount that shrinks with the step size. Start near the mode (`init_params`).
-- **Large data.** `numpyro.plate(..., subsample_size=B)` builds an index over all rows at every step, so a step costs time proportional to the number of rows. With millions of rows, pick the rows in the model instead, as in the second example.
-- **`blackjax.csgld` with `zeta > 0`** samples a flattened density on purpose. Its draws are not posterior draws, and `MCMC` has no place for the weights that correct them.
+- With a constant step size the draws are wider than the posterior, by an amount that shrinks with the step size. Start near the mode (`init_params`).
+- `numpyro.plate(..., subsample_size=B)` builds an index over all rows at every step. With millions of rows, pick the rows in the model instead, as in the second example.
 
 ## Examples
 
@@ -48,7 +47,7 @@ mcmc = MCMC(blackro.sgld(model, step_size=1e-5), num_warmup=2_000, num_samples=2
 mcmc.run(random.key(0), x, y, init_params=near_the_mode)
 ```
 
-For large data, the model draws the rows itself, at a cost that does not depend on the number of rows:
+The model draws the rows itself, at a cost that does not depend on the number of rows:
 
 ``` python
 def model(x, y):

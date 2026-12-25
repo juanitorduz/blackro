@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L277-L364" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L282-L364" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">smc</span><span class="op">.</span><span class="fu">tempered_smc</span>(</span>
@@ -269,11 +269,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites and a proper prior for each.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">schedule</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
+<dt><code><span class="doc-parameter-name">schedule</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ArrayLike</span></code></dt>
 <dd>
 <p>The tempering parameters of the iterations, increasing, one per iteration. The start at 0 is not part of it, and the last value is exactly 1.</p>
 </dd>
@@ -281,11 +281,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Number of particles.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">mcmc_step_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">mcmc_step_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">StepFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>The inner kernel, called as <code>mcmc_step_fn(rng_key, state, logdensity_fn, **parameters)</code>, for example <code>blackjax.hmc.build_kernel()</code>. Without the three arguments of the inner kernel the entry uses the default kernel of <a href="../reference/smc.inner_kernel_tuning.html#blackro.smc.inner_kernel_tuning" class="gdls-link gdls-code">inner_kernel_tuning()</a>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">mcmc_init_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">mcmc_init_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>Builds the state of the inner kernel, called as <code>mcmc_init_fn(position, logdensity_fn)</code>, for example <code>blackjax.hmc.init</code>.</p>
 </dd>
@@ -293,7 +293,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>The parameters of the inner kernel, each an array with a leading axis: of length 1 for a value that all particles share, or of length <code>num_particles</code>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Array]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
+<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ResamplingFn</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
 <dd>
 <p>A resampling function of <code>blackjax.smc.resampling</code>. The entry also resamples the final particles with it.</p>
 </dd>
@@ -321,7 +321,7 @@ An object whose <code>run(rng_key, *model_args, **model_kwargs)</code> returns a
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-<p>For a keyword that <code>blackjax.tempered_smc</code> does not take, and for an inner kernel that is given in part.</p>
+<p>For a keyword that <code>blackjax.tempered_smc</code> does not take, for an inner kernel that is given in part, and for a size that is not an integer.</p>
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
@@ -333,9 +333,9 @@ If the schedule decreases, has a negative or <code>NaN</code> value, or does not
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>There is no safe default schedule.</strong> A poor schedule shows in the log evidence before it shows in the posterior moments. On a regression with wide priors and 1,000 particles, the standard deviation of the log evidence over 16 keys was 0.6 to 0.9 for 10 linear steps, and below 0.1 for 50 linear steps and for 12 geometric steps from 0.001. The posterior moments were right in all of these runs. <a href="../reference/smc.adaptive_tempered_smc.html#blackro.smc.adaptive_tempered_smc" class="gdls-link gdls-code">adaptive_tempered_smc()</a> finds the schedule itself: below 0.1 in 10 or 11 iterations.</li>
-<li><strong>A large last step leaves few distinct draws,</strong> because the draws are the particles resampled by their last weights: a schedule that jumped from 0.1 to 1 left an effective sample size of 4 of 1,000. <code>result.state.weights</code> shows it.</li>
-<li><strong>The last value is compared with 1 as it is given.</strong> <code>jnp.linspace(0, 1, n + 1)[1:]</code> and <code>jnp.geomspace(1e-3, 1, n)</code> end at 1; a cumulative sum of equal steps often does not.</li>
+<li>A poor schedule shows in the log evidence before it shows in the posterior. Geometric steps from a small value usually work better than linear ones, and <a href="../reference/smc.adaptive_tempered_smc.html#blackro.smc.adaptive_tempered_smc" class="gdls-link gdls-code">adaptive_tempered_smc()</a> finds the schedule itself.</li>
+<li>A large last step leaves few distinct draws, because the draws are the particles resampled by their last weights, <code>result.state.weights</code>.</li>
+<li><code>jnp.linspace(0, 1, n + 1)[1:]</code> and <code>jnp.geomspace(1e-3, 1, n)</code> end at exactly 1. A cumulative sum of equal steps often does not.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

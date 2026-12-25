@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L33-L139" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L29-L129" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">adaptation</span><span class="op">.</span><span class="fu">mclmc_adaptation</span>(</span>
@@ -274,7 +274,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">logdensity_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Array]</span></code></dt>
+<dt><code><span class="doc-parameter-name">logdensity_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">LogDensityFn</span></code></dt>
 <dd>
 <p>Log density over the unconstrained position.</p>
 </dd>
@@ -327,7 +327,7 @@ Integrator used while tuning. Give the same one to <code>blackjax.mclmc</code>.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">AdaptationAlgorithm</span></code></dt>
 <dd>
-Its <code>run(rng_key, position, num_steps)</code> takes the budget of sampler steps as its third argument. It spends the budget to within two steps when the fractions sum to at most 1, and returns <code>L</code>, <code>step_size</code> and <code>inverse_mass_matrix</code>.
+Its <code>run(rng_key, position, num_steps)</code> takes a budget of sampler steps, spends it to within two steps when the fractions sum to at most 1, and returns <code>L</code>, <code>step_size</code> and <code>inverse_mass_matrix</code>.
 </dd>
 </dl>
 </div>
@@ -346,9 +346,8 @@ If the three fractions are all zero.
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>The fractions are shares of the budget.</strong> BlackJAX reads its step count as the length of the later sampling run and spends the three fractions of it, and a third of the second one again for the preconditioner. The wrapper passes the fractions on unchanged and chooses the step count so that the stages together spend the budget. For fractions that sum to at most 1, only the ratios between them matter. With a larger sum BlackJAX’s rounding of the stage lengths can spend more than two steps above the budget.</li>
-<li><strong>A step size of exactly zero is returned as NaN.</strong> BlackJAX’s tuner can collapse to a step size of zero, for example from a start far in the tails in single precision, and it leaves that check to the caller. The wrapper returns a step size that is zero or NaN as NaN, so that every later step reports a failure.</li>
-<li><strong>Zero divergences do not prove that the chain moved.</strong> A tiny positive step size is not marked. The chain then stays near its start and reports no failure, so look at the spread of the draws.</li>
+<li>The fractions are relative shares of the budget. In BlackJAX they are fractions of the later sampling run, so the wrapper scales BlackJAX’s step count until the stages together spend the budget.</li>
+<li>BlackJAX’s tuner can collapse to a step size of zero, for example from a start far in the tails. The wrapper returns such a step size as NaN, so that every later step reports a divergence. A tiny positive step size is not marked, so check the effective sample size.</li>
 </ul>
 
 

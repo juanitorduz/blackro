@@ -4,7 +4,7 @@ Run `blackjax.dhmc`, dynamic HMC, with random trajectory lengths, on a NumPyro m
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L932-L971)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L972-L1018)
 
 ``` python
 mcmc.dhmc(
@@ -20,13 +20,13 @@ mcmc.dhmc(
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
-`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`adaptation: Adaptation | None = None`  
 `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -43,6 +43,14 @@ Parameters of `blackjax.dhmc` under BlackJAX's names: `step_size` and `inverse_m
 `BlackJAXKernel`  
 A kernel for `numpyro.infer.MCMC`.
 
+## Raises
+
+`TypeError`  
+If a keyword is not one of BlackJAX's, or a required one is missing.
+
+`ValueError`  
+If `adaptation` is neither `None` nor a function.
+
 ## Notes
 
-[chees_adaptation()](../reference/adaptation.chees_adaptation.md#blackro.adaptation.chees_adaptation) tunes this sampler over many chains: pass it as `adaptation` with `cross_chain=True`.
+[chees_adaptation()](../reference/adaptation.chees_adaptation.md#blackro.adaptation.chees_adaptation) tunes this sampler over many chains. Pass it as `adaptation` with `cross_chain=True`.

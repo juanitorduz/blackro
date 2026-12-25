@@ -4,7 +4,7 @@ Run `blackjax.rmh`, random walk Metropolis-Hastings, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1161-L1194)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1243-L1283)
 
 ``` python
 mcmc.rmh(
@@ -20,13 +20,13 @@ mcmc.rmh(
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
-`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`adaptation: Adaptation | None = None`  
 `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -42,3 +42,11 @@ Parameters of `blackjax.rmh` under BlackJAX's names: `proposal_generator` (requi
 
 `BlackJAXKernel`  
 A kernel for `numpyro.infer.MCMC`.
+
+## Raises
+
+`TypeError`  
+If a keyword is not one of BlackJAX's, or a required one is missing.
+
+`ValueError`  
+If `adaptation` is neither `None` nor a function.

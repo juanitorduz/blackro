@@ -248,7 +248,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L166-L207" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L165-L206" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">sgmcmc</span><span class="op">.</span><span class="fu">sghmc</span>(</span>
@@ -265,15 +265,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model that picks its own minibatch, as in <a href="../reference/sgmcmc.keyed_minibatch.html#blackro.sgmcmc.keyed_minibatch" class="gdls-link gdls-code">keyed_minibatch()</a>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, AdaptationAlgorithm] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Adaptation | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p><code>None</code>, or a function <code>logdensity_fn -&gt; AdaptationAlgorithm</code>. BlackJAX has no tuner for this sampler.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
 <p>NumPyro initialization strategy.</p>
 </dd>

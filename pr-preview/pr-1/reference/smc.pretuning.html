@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L743-L862" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L740-L855" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">smc</span><span class="op">.</span><span class="fu">pretuning</span>(</span>
@@ -271,11 +271,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites and a proper prior for each.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">smc_algorithm</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
+<dt><code><span class="doc-parameter-name">smc_algorithm</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">GenerateSamplingAPI</span></code></dt>
 <dd>
 <p>The BlackJAX algorithm to wrap, as in BlackJAX: <code>blackjax.tempered_smc</code> or <code>blackjax.adaptive_tempered_smc</code>.</p>
 </dd>
@@ -283,7 +283,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Number of particles.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">schedule</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">schedule</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ArrayLike | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>The tempering parameters of the iterations, ending at exactly 1; for <code>blackjax.tempered_smc</code>, and only then.</p>
 </dd>
@@ -291,7 +291,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Largest number of iterations; for <code>blackjax.adaptive_tempered_smc</code>, and only then. It has no default here.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Array]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
+<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ResamplingFn</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
 <dd>
 <p>A resampling function of <code>blackjax.smc.resampling</code>. The entry also resamples the final particles with it.</p>
 </dd>
@@ -319,11 +319,11 @@ An object whose <code>run(rng_key, *model_args, **model_kwargs)</code> returns a
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-<p>For a keyword that neither <code>blackjax.pretuning</code> nor <code>smc_algorithm</code> takes, a required argument that is missing, and a <code>schedule</code> or <code>max_iterations</code> that <code>smc_algorithm</code> does not use.</p>
+<p>For a keyword that neither <code>blackjax.pretuning</code> nor <code>smc_algorithm</code> takes, a required argument that is missing, a <code>schedule</code> or <code>max_iterations</code> that <code>smc_algorithm</code> does not use, and a size that is not an integer.</p>
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If <code>smc_algorithm</code> is not one of the two tempered algorithms, or the schedule does not end at exactly 1.
+If <code>smc_algorithm</code> is not one of the two tempered algorithms, for fewer than 2 particles, for <code>max_iterations</code> below 1, and if the schedule decreases, has a negative or <code>NaN</code> value, or does not end at exactly 1.
 </dd>
 </dl>
 </div>
@@ -331,9 +331,9 @@ If <code>smc_algorithm</code> is not one of the two tempered algorithms, or the 
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>There is no default inner kernel and no default setting.</strong> <code>pretune_fn</code> comes from <code>blackjax.smc.pretuning.build_pretune</code>. Its <code>alpha</code> is added to a squared jumping distance and its <code>sigma_parameters</code> to the tuned values, so both depend on the scale of the posterior.</li>
-<li><strong><code>initial_parameter_value</code> needs the size of the model.</strong> A tuned parameter has one value per particle, with a leading axis of <code>num_particles</code>. BlackJAX’s default measure needs a shared dense inverse mass matrix of shape <code>(1, d, d)</code>, where <code>d</code> is the number of unconstrained parameters of the model.</li>
-<li><strong>The persistent samplers cannot be wrapped:</strong> <code>blackjax.pretuning</code> builds the state and replaces the update of the particles in a way that only the two tempered algorithms take.</li>
+<li><code>pretune_fn</code> comes from <code>blackjax.smc.pretuning.build_pretune</code>. Its <code>alpha</code> and <code>sigma_parameters</code> depend on the scale of the posterior, so they have no default.</li>
+<li>In <code>initial_parameter_value</code> a tuned parameter has a leading axis of <code>num_particles</code>. BlackJAX’s default measure needs a shared dense inverse mass matrix of shape <code>(1, d, d)</code> for a model with <code>d</code> unconstrained parameters.</li>
+<li>The persistent samplers cannot be wrapped.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

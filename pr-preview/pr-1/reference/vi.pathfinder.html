@@ -132,49 +132,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/reference/vi.pathfinder.html">
 <link rel="alternate" type="text/markdown" href="vi.pathfinder.md">
 
-  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
-  <script>document.addEventListener("DOMContentLoaded", function () {
- var mathElements = document.getElementsByClassName("math");
- var macros = [];
- for (var i = 0; i < mathElements.length; i++) {
-  var texText = mathElements[i].firstChild;
-  if (mathElements[i].tagName == "SPAN") {
-   katex.render(texText.data, mathElements[i], {
-    displayMode: mathElements[i].classList.contains('display'),
-    throwOnError: false,
-    macros: macros,
-    fleqn: false
-   });
-}}});
-  </script>
-  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
-
-<script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
 
 <meta property="og:title" content="vi.pathfinder() | blackro">
 <meta property="og:description" content="Pathfinder, blackjax.pathfinder on a model.">
@@ -292,7 +249,7 @@ window.Quarto = {
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L457-L529" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L438-L509" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vi</span><span class="op">.</span><span class="fu">pathfinder</span>(</span>
@@ -315,7 +272,7 @@ window.Quarto = {
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites.</p>
 </dd>
@@ -347,7 +304,7 @@ window.Quarto = {
 <dd>
 <p>Number of posterior draws of a run.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
 NumPyro initialization strategy for the start.
 </dd>
@@ -368,8 +325,8 @@ NumPyro initialization strategy for the start.
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>One path is a rough approximation, and it depends on the start.</strong> On a regression with three sites and 100 rows, over 100 keys, the median error of a posterior mean was 0.2 posterior standard deviations and the worst was 1.6. The median error of a posterior standard deviation was <span class="math inline">7\%</span> and the worst was <span class="math inline">43\%</span>. Use <a href="../reference/vi.multipathfinder.html#blackro.vi.multipathfinder" class="gdls-link gdls-code">multipathfinder</a> when the draws are the result, and this entry for a fast first look or a start for MCMC.</li>
-<li><strong>BlackJAX’s <code>lbfgs_kwargs</code> is not an argument here.</strong> BlackJAX passes these keywords to an L-BFGS function that takes none, so every value fails.</li>
+<li>One path is a rough approximation that depends on the start. Use it for a first look or for a start of MCMC, and <a href="../reference/vi.multipathfinder.html#blackro.vi.multipathfinder" class="gdls-link gdls-code">multipathfinder</a> when you need the draws.</li>
+<li>BlackJAX’s <code>lbfgs_kwargs</code> is not available, because BlackJAX passes it to a function that does not take it.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

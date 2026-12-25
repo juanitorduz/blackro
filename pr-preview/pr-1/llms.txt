@@ -39,7 +39,7 @@
 > The NumPyro kernel behind every MCMC entry, for a sampler or an adaptation without one.
 
 - [mcmc.BlackJAXKernel](https://juanitorduz.github.io/blackro/reference/mcmc.BlackJAXKernel.html): Run any BlackJAX MCMC sampler with `numpyro.infer.MCMC`
-- [mcmc.KernelState](https://juanitorduz.github.io/blackro/reference/mcmc.KernelState.html): What `numpyro.infer.MCMC` carries from step to step
+- [mcmc.KernelState](https://juanitorduz.github.io/blackro/reference/mcmc.KernelState.html): State that `numpyro.infer.MCMC` carries from step to step
 
 #### Adaptation
 > BlackJAX tuners whose call shape does not fit the kernel as they are.
@@ -99,6 +99,20 @@
 - [util.keywords](https://juanitorduz.github.io/blackro/reference/util.keywords.html): Read the keywords that a BlackJAX function takes
 - [util.check_keywords](https://juanitorduz.github.io/blackro/reference/util.check_keywords.html): Fail for a keyword that an entry does not take, and for a required one that is missing
 
+#### Types
+> Type aliases of the signatures.
+
+- [typing.Model](https://juanitorduz.github.io/blackro/reference/typing.Model.html): A NumPyro model
+- [typing.InitStrategy](https://juanitorduz.github.io/blackro/reference/typing.InitStrategy.html): A NumPyro initialization strategy, for example `numpyro.infer.init_to_uniform`
+- [typing.Position](https://juanitorduz.github.io/blackro/reference/typing.Position.html): One unconstrained value per latent site, keyed by the name of the site
+- [typing.Sites](https://juanitorduz.github.io/blackro/reference/typing.Sites.html): Values of the sites of a model, keyed by name, as `mcmc.get_samples()` returns them
+- [typing.LogDensityFn](https://juanitorduz.github.io/blackro/reference/typing.LogDensityFn.html): A log density, called with a `Position`; a stochastic one also takes a PRNG key
+- [typing.Algorithm](https://juanitorduz.github.io/blackro/reference/typing.Algorithm.html): Builds a BlackJAX sampler, called as `algorithm(logdensity_fn, **parameters)`
+- [typing.Adaptation](https://juanitorduz.github.io/blackro/reference/typing.Adaptation.html): Builds a BlackJAX adaptation, called as `adaptation(logdensity_fn)`
+- [typing.ResamplingFn](https://juanitorduz.github.io/blackro/reference/typing.ResamplingFn.html): A function of `blackjax.smc.resampling`, called as `resample(rng_key, weights, num_samples)`
+- [typing.StepFn](https://juanitorduz.github.io/blackro/reference/typing.StepFn.html): A BlackJAX kernel, called as `step(rng_key, state, logdensity_fn, **parameters)`
+- [typing.InitFn](https://juanitorduz.github.io/blackro/reference/typing.InitFn.html): Builds the first state of a BlackJAX kernel, called as `init(position, logdensity_fn)`
+
 #### Names
 > Names and constants shared with NumPyro and BlackJAX.
 
@@ -111,10 +125,12 @@
 - [names.DEFAULT](https://juanitorduz.github.io/blackro/reference/names.DEFAULT.html): Value of `adaptation` that selects the default tuner of an MCMC entry
 - [names.SAMPLE_DIM](https://juanitorduz.github.io/blackro/reference/names.SAMPLE_DIM.html): Name of the one sample dimension of a run that is not MCMC, as ArviZ names it for SVI
 - [names.POSTPROCESS_SEED](https://juanitorduz.github.io/blackro/reference/names.POSTPROCESS_SEED.html): Seed of the subsampled plates when a position is mapped back to the sites of the model
+- [names.ADAPTATION_NUM_STEPS](https://juanitorduz.github.io/blackro/reference/names.ADAPTATION_NUM_STEPS.html): Default budget of `run` in the tuners of `blackro.adaptation`, as in BlackJAX's own tuners
+- [names.SMC_MIN_PARTICLES](https://juanitorduz.github.io/blackro/reference/names.SMC_MIN_PARTICLES.html): Smallest number of particles whose weights can be compared
 - [names.SAME_MATRIX_TOLERANCE](https://juanitorduz.github.io/blackro/reference/names.SAME_MATRIX_TOLERANCE.html): Largest relative difference at which `covariance` and `cov_svd` of `mgrad_gaussian` agree
 - [names.NS_LIVE_PER_DELETE](https://juanitorduz.github.io/blackro/reference/names.NS_LIVE_PER_DELETE.html): Live points per deleted point in the default `num_delete` of the nested sampling entries
 - [names.NS_MIN_INNER_STEPS](https://juanitorduz.github.io/blackro/reference/names.NS_MIN_INNER_STEPS.html): Floor of the default `num_inner_steps` of the nested sampling entries, as BlackJAX advises
 - [names.NS_INNER_STEPS_PER_DIMENSION](https://juanitorduz.github.io/blackro/reference/names.NS_INNER_STEPS_PER_DIMENSION.html): Default `num_inner_steps` of the nested sampling entries per dimension, as BlackJAX advises
 - [names.NS_VOLUME_PATHS](https://juanitorduz.github.io/blackro/reference/names.NS_VOLUME_PATHS.html): Simulated sequences of prior volumes per nested sampling run, BlackJAX's default of `shape`
-- [names.MCLMC_PRECONDITIONER_DIVISOR](https://juanitorduz.github.io/blackro/reference/names.MCLMC_PRECONDITIONER_DIVISOR.html): Divisor of the extra steps that BlackJAX's MCLMC tuner takes for the preconditioner
-- [names.ADJUSTED_MCLMC_MIN_STEPS](https://juanitorduz.github.io/blackro/reference/names.ADJUSTED_MCLMC_MIN_STEPS.html): Smallest `target_num_integration_steps` that BlackJAX's adjusted MCLMC tuner can reach
+- [names.MCLMC_PRECONDITIONER_DIVISOR](https://juanitorduz.github.io/blackro/reference/names.MCLMC_PRECONDITIONER_DIVISOR.html): With a preconditioner, BlackJAX's MCLMC tuner adds one step per three of its second stage
+- [names.ADJUSTED_MCLMC_MIN_STEPS](https://juanitorduz.github.io/blackro/reference/names.ADJUSTED_MCLMC_MIN_STEPS.html): Smallest `target_num_integration_steps` of the adjusted MCLMC tuner, BlackJAX's `_AVG_FLOOR`

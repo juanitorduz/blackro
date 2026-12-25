@@ -4,7 +4,7 @@ Result of [run](../reference/smc.SMC.md#blackro.smc.SMC.run); every leaf is an a
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L50-L89)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L40-L79)
 
 ``` python
 smc.SMCResult()
@@ -12,7 +12,7 @@ smc.SMCResult()
 
 ## Attributes
 
-`samples: dict[str, Array]`  
+`samples: Sites`  
 The sites of the model with one leading axis of `num_particles` equally weighted posterior draws: the constrained latent sites and the deterministic sites. Marked when the run did not converge: a floating-point site is `NaN`, and a site of another type holds the smallest value of its type (`False` for a boolean site).
 
 `log_evidence: Array`  
@@ -27,7 +27,7 @@ The tempering parameter at which the run stopped.
 `num_iterations: Array`  
 Number of iterations of the algorithm.
 
-`state: Any`  
+`state: PyTree`  
 The state of the tempering algorithm as BlackJAX left it, unconstrained: a `TemperedSMCState` with `particles` and `weights`, or a `PersistentSMCState` with all iterations. The state of a wrapper is unwrapped.
 
 `parameters: dict[str, Any]`  

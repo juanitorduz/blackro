@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L142-L285" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L132-L255" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">adaptation</span><span class="op">.</span><span class="fu">adjusted_mclmc_adaptation</span>(</span>
@@ -270,13 +270,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The options are those of <code>blackjax.adjusted_mclmc_find_L_and_step_size</code>. This wrapper is for the sampler with a fixed number of integration steps per transition. For <code>blackjax.adjusted_mclmc_dynamic</code>, which draws that number at every transition, use <a href="../reference/adaptation.adjusted_mclmc_dynamic_adaptation.html#blackro.adaptation.adjusted_mclmc_dynamic_adaptation" class="gdls-link gdls-code">adjusted_mclmc_dynamic_adaptation()</a>.</p>
+<p>The options are those of <code>blackjax.adjusted_mclmc_find_L_and_step_size</code>. The sampler takes a fixed number of integration steps per transition. For <code>blackjax.adjusted_mclmc_dynamic</code> use <a href="../reference/adaptation.adjusted_mclmc_dynamic_adaptation.html#blackro.adaptation.adjusted_mclmc_dynamic_adaptation" class="gdls-link gdls-code">adjusted_mclmc_dynamic_adaptation()</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">logdensity_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Array]</span></code></dt>
+<dt><code><span class="doc-parameter-name">logdensity_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">LogDensityFn</span></code></dt>
 <dd>
 <p>Log density over the unconstrained position.</p>
 </dd>
@@ -304,7 +304,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Step size and preconditioner that the tuner starts from. BlackJAX replaces its <code>L</code> with <code>target_num_integration_steps</code> times its step size. <code>None</code> is BlackJAX’s default start.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">max</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"avg"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">max</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"avg"</span>, <span class="st">"max"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"avg"</span></span></code></dt>
 <dd>
 <p><code>"avg"</code> or <code>"max"</code>: scale the trajectory length with the average or with the largest variance. BlackJAX advises the average.</p>
 </dd>
@@ -337,7 +337,7 @@ Momentum refreshment inside a trajectory while tuning; infinity means none. Give
 <dl>
 <dt><code> <span class="doc-parameter-annotation">AdaptationAlgorithm</span></code></dt>
 <dd>
-Its <code>run(rng_key, position, num_steps)</code> takes the budget of sampler steps as its third argument. In the range that the Notes give, it spends at most the budget, and with one window at least the budget minus three. It returns <code>step_size</code>, <code>inverse_mass_matrix</code> and <code>integration_steps_params</code>, the 1-tuple with the number of integration steps. The second value of <code>run</code> is BlackJAX’s count of the integration steps that the tuner took.
+Its <code>run(rng_key, position, num_steps)</code> takes a budget of sampler steps, see <em>Notes</em>, and returns <code>step_size</code>, <code>inverse_mass_matrix</code> and <code>integration_steps_params</code>, the 1-tuple with the number of integration steps. The second value of <code>run</code> is the number of integration steps that the tuner took.
 </dd>
 </dl>
 </div>
@@ -356,12 +356,10 @@ If <code>target_num_integration_steps</code> is not a whole number or is below 2
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>The fractions are shares of the budget.</strong> BlackJAX reads its step count as the length of the later sampling run. The wrapper passes the fractions on unchanged and chooses the step count so that the stages together spend the budget. BlackJAX cuts the length of every stage down to a whole number, so some steps of the budget stay unspent: at most three per window, and two more per window when <code>frac_tune3</code> is not zero. These bounds hold for fractions that sum to at most 1 and a second stage that is switched off (<code>frac_tune2=0</code>) or at least one step long. Outside that range the tuner can spend more than the budget or much less.</li>
-<li><strong>One sampler step of the tuner can cost many integration steps.</strong> The budget counts transitions. On data that is not standardized the tuner can spend tens of thousands of integration steps per transition: 45,323 against a target of 2 were measured on a regression with a covariate of mean 50. A compiled loop cannot be interrupted, so standardize the data. The second value of <code>run</code> is the count of integration steps.</li>
-<li><strong>The number of integration steps is the tuned quotient.</strong> BlackJAX’s tuner returns a trajectory length <code>L</code> and a step size, and <code>L / step_size</code> is <code>target_num_integration_steps</code> up to rounding error. The sampler gets that quotient rounded to the nearest integer. A target that is not a whole number would be rounded up or down depending on the rounding error, so it raises.</li>
-<li><strong>Do not give <code>num_integration_steps</code> to the sampler.</strong> The tuner sets the number of steps through <code>integration_steps_params</code>, and BlackJAX deprecates the other name.</li>
-<li><strong>A step size that is NaN or zero is marked.</strong> BlackJAX’s tuner can return a step size that is not a number, for example from a start far in the tails in single precision. The sampler then takes no integration step and reports nothing. The wrapper sets the log density of the returned state to NaN in that case, so that every later step reports a divergence.</li>
-<li><strong>Zero divergences do not prove that the chain moved.</strong> A tiny positive step size or preconditioner is not marked. The chain then stays near its start and reports no divergence, so look at the spread of the draws.</li>
+<li>The fractions are relative shares of the budget. BlackJAX rounds the length of every stage down, so a few steps stay unspent: at most three per window, and two more per window when <code>frac_tune3</code> is not zero. This holds for fractions that sum to at most 1 and a second stage that is off (<code>frac_tune2=0</code>) or at least one step long.</li>
+<li>Standardize the data. One sampler step can cost tens of thousands of integration steps on unstandardized data, and a compiled loop cannot be interrupted.</li>
+<li>The sampler gets the tuned <code>L / step_size</code>, rounded to the nearest integer, as the number of integration steps. It equals <code>target_num_integration_steps</code>.</li>
+<li>When the tuned step size is zero or NaN, the wrapper sets the log density of the returned state to NaN, so that every later step reports a divergence. A tiny positive step size is not marked, so check the effective sample size.</li>
 </ul>
 
 

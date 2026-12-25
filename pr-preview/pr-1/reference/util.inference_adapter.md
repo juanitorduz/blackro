@@ -4,7 +4,7 @@ Wrap the draws of one run that is not MCMC for `arviz.from_numpyro`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L146-L217)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L137-L208)
 
 ``` python
 util.inference_adapter(
@@ -16,14 +16,14 @@ util.inference_adapter(
 )
 ```
 
-This is the route of the ArviZ guide "Extending NumPyro Conversion to other Inference Objects". ArviZ is imported when the function is called, so it must be installed then, and `import blackro` does not need it.
+ArviZ must be installed. `import blackro` does not import it.
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model that the draws belong to.
 
-`samples: dict[str, Array]`  
+`samples: Sites`  
 The sites of the model with one leading axis, the draws: `result.samples` of a variational, SMC or nested sampling run.
 
 `model_args: tuple[Any, …] = ()`  
@@ -40,11 +40,14 @@ An adapter with the one sample dimension `"sample"`.
 ## Raises
 
 `ValueError`  
-If a site does not have the shape that the model gives it after one leading axis, as the draws of a `jax.vmap` over keys do. Convert each run on its own.
+If a site does not have its shape in the model after one leading axis, for example in the draws of a `jax.vmap` over keys. Convert each run on its own.
+
+`ImportError`  
+If ArviZ is not installed.
 
 ## Notes
 
-The tree has one dimension, `"sample"`, and no chains, so `arviz.summary` needs `sample_dims=["sample"]` and `kind="stats"`: the default diagnostics compare chains.
+The draws have no chains, so `arviz.summary` needs `sample_dims=["sample"]` and `kind="stats"`.
 
 ## Examples
 

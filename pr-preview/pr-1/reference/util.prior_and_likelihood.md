@@ -4,7 +4,7 @@ Split a model into what BlackJAX's SMC and nested samplers consume.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L32-L143)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L27-L134)
 
 ``` python
 util.prior_and_likelihood(
@@ -23,7 +23,7 @@ Everything lives in the unconstrained space. Observed sites and `numpyro.factor`
 `rng_key: Array`  
 PRNG key for the particles.
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model with continuous latent sites and a proper prior for each.
 
 `num_particles: int`  
@@ -38,7 +38,7 @@ Keyword arguments of the model.
 ## Returns
 
 `tuple`  
-`(particles, logprior_fn, loglikelihood_fn, postprocess_fn)`. `particles` are prior draws with a leading axis. The three functions take a single position: [postprocess_fn](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.postprocess_fn) maps it to the constrained latent sites and the deterministic sites.
+`(particles, logprior_fn, loglikelihood_fn, postprocess_fn)`. `particles` are prior draws with a leading axis. The three functions take one position, and [postprocess_fn](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.postprocess_fn) maps it to the constrained latent sites and the deterministic sites.
 
 ## Raises
 
@@ -47,12 +47,12 @@ If the model has discrete latent sites, a prior that cannot be sampled, or a mas
 
 ## Notes
 
-- **Every latent site needs a prior density.** A site written as `dist.Normal(0.0, 1.0).mask(False)`, or inside `numpyro.handlers.mask`, is drawn from the normal distribution and scored as flat, so the particles would not be draws from the prior that weights them. Such a site raises.
-- **`param` and `mutable` sites keep the value that `rng_key` gives them,** as in [BlackJAXKernel](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel).
+- A masked latent site, such as `dist.Normal(0.0, 1.0).mask(False)`, is drawn from the normal distribution and scored as flat, so its draws would not come from the prior.
+- `param` and `mutable` sites keep the value that `rng_key` gives them.
 
 ## Examples
 
-Nested sampling. blackro supplies the three inputs and the map back to the sites of the model, and BlackJAX the loop:
+Nested sampling with BlackJAX's own loop:
 
 ``` python
 particles, logprior_fn, loglikelihood_fn, postprocess_fn = prior_and_likelihood(

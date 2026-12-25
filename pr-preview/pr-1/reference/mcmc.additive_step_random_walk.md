@@ -4,7 +4,7 @@ Run `blackjax.additive_step_random_walk` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1233-L1268)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1329-L1371)
 
 ``` python
 mcmc.additive_step_random_walk(
@@ -22,13 +22,13 @@ The sampler is random walk Metropolis with an additive step.
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
-`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`adaptation: Adaptation | None = None`  
 `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -44,3 +44,11 @@ Parameters of `blackjax.additive_step_random_walk` under BlackJAX's names: `rand
 
 `BlackJAXKernel`  
 A kernel for `numpyro.infer.MCMC`.
+
+## Raises
+
+`TypeError`  
+If a keyword is not one of BlackJAX's, or a required one is missing.
+
+`ValueError`  
+If `adaptation` is neither `None` nor a function.

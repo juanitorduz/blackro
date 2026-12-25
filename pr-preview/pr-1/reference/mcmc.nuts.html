@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L559-L643" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L577-L659" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">nuts</span>(</span>
@@ -267,15 +267,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"default"</span>] | Callable[…, AdaptationAlgorithm] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"default"</span></span></code></dt>
+<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"default"</span>] | Adaptation | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"default"</span></span></code></dt>
 <dd>
 <p><code>"default"</code> for BlackJAX’s Stan-style window adaptation, <code>None</code> for fixed parameters, or a function <code>logdensity_fn -&gt; AdaptationAlgorithm</code>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
 <p>NumPyro initialization strategy.</p>
 </dd>
@@ -311,7 +311,7 @@ A kernel for <code>numpyro.infer.MCMC</code>.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-<p>If a keyword is not one of BlackJAX’s, for example NumPyro’s <code>target_accept_prob</code>; if the default adaptation sets it, as <code>step_size</code>; or if a required one is missing.</p>
+<p>If a keyword is not one of BlackJAX’s, a required one is missing, or the default adaptation sets it, for example <code>step_size</code>.</p>
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
@@ -323,8 +323,8 @@ If <code>adaptation</code> is something else, or <code>cross_chain=True</code> w
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong><code>MCMC</code> must run with <code>num_warmup &gt; 0</code></strong> when an adaptation sets the step size.</li>
-<li><strong>Where a keyword goes with the default adaptation.</strong> <code>integrator</code> goes to the adaptation and to the sampler, so both use the same one. <code>max_num_doublings</code> goes to the adaptation, which returns it. <code>divergence_threshold</code> reaches the sampler only: the window adaptation has no place for it and tunes with BlackJAX’s default.</li>
+<li><code>MCMC</code> must run with <code>num_warmup &gt; 0</code> when an adaptation sets the step size.</li>
+<li>With the default adaptation, <code>integrator</code> goes to the adaptation and to the sampler. <code>divergence_threshold</code> goes to the sampler only, and the window adaptation tunes with BlackJAX’s default.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

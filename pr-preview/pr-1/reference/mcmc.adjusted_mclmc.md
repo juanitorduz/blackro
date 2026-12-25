@@ -4,7 +4,7 @@ Run `blackjax.adjusted_mclmc`, MCLMC with a Metropolis step, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L763-L835)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L785-L862)
 
 ``` python
 mcmc.adjusted_mclmc(
@@ -22,13 +22,13 @@ The sampler takes a fixed number of integration steps per transition, and the ac
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
-`adaptation: Literal["default"] | Callable[…, AdaptationAlgorithm] | None = "default"`  
+`adaptation: Literal["default"] | Adaptation | None = "default"`  
 `"default"` for [adjusted_mclmc_adaptation()](../reference/adaptation.adjusted_mclmc_adaptation.md#blackro.adaptation.adjusted_mclmc_adaptation), `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -38,20 +38,28 @@ Hand all chains to one adaptation. Needs `chain_method="vectorized"` and an adap
 Whether the starting point must have finite gradients.
 
 `**parameters: Any`  
-Under BlackJAX's names. With the default adaptation: `target`, the acceptance rate to tune for, which is required (BlackJAX's own callers use 0.9); the other options of [adjusted_mclmc_adaptation()](../reference/adaptation.adjusted_mclmc_adaptation.md#blackro.adaptation.adjusted_mclmc_adaptation), such as `target_num_integration_steps`; and `integrator`, `divergence_threshold` and `L_proposal_factor` of `blackjax.adjusted_mclmc`. Otherwise the parameters of `blackjax.adjusted_mclmc`, of which `step_size` is required with `adaptation=None`.
+Under BlackJAX's names. With the default adaptation: `target`, the acceptance rate to tune for, which is required (BlackJAX's own callers use 0.9); the other options of [adjusted_mclmc_adaptation()](../reference/adaptation.adjusted_mclmc_adaptation.md#blackro.adaptation.adjusted_mclmc_adaptation), such as `target_num_integration_steps`; and `integrator`, `divergence_threshold` and `L_proposal_factor` of `blackjax.adjusted_mclmc`. Otherwise the parameters of `blackjax.adjusted_mclmc`, of which `step_size` and `integration_steps_params`, for example `(3,)`, are required with `adaptation=None`.
 
 ## Returns
 
 `BlackJAXKernel`  
 A kernel for `numpyro.infer.MCMC`.
 
+## Raises
+
+`TypeError`  
+If a keyword is not one of BlackJAX's, a required one is missing, or the default adaptation sets it.
+
+`ValueError`  
+If `adaptation` is something else, or `cross_chain=True` with the default adaptation, or if the default adaptation rejects the value of an option.
+
 ## Notes
 
-- **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-- **Standardize the data.** On a regression whose covariate had mean 50, the adaptation spent 45,323 integration steps per transition where the target was 2, and a compiled loop cannot be interrupted.
-- **Zero divergences do not mean that the chain moved.** A failed adaptation is reported as a divergence at every draw only when its step size is zero or NaN. With 10 warmup steps some chains kept one value for the whole run with no divergence. Check `r_hat` and the effective sample size over several chains.
-- **Where a keyword goes with the default adaptation.** `integrator` and `L_proposal_factor` go to the adaptation and to the sampler, so both run the same kernel. `divergence_threshold` reaches the sampler only: BlackJAX's tuner does not read the flag. The adaptation sets the number of integration steps, so `integration_steps_params` and `num_integration_steps` cannot be given.
-- **`target_num_integration_steps` must be a whole number** for this sampler. For another value use [adjusted_mclmc_dynamic()](../reference/mcmc.adjusted_mclmc_dynamic.md#blackro.mcmc.adjusted_mclmc_dynamic).
+- `MCMC` must run with `num_warmup > 0` when an adaptation sets the parameters.
+- Standardize the data. Without it, the adaptation can take tens of thousands of integration steps per transition, and a compiled loop cannot be interrupted.
+- A failed adaptation is reported as a divergence at every draw when its step size is zero or NaN. A tiny step size is not reported, so check `r_hat` and the effective sample size over several chains.
+- With the default adaptation, `integrator` and `L_proposal_factor` go to the adaptation and to the sampler, and `divergence_threshold` goes to the sampler only.
+- `target_num_integration_steps` must be a whole number for this sampler. For another value use [adjusted_mclmc_dynamic()](../reference/mcmc.adjusted_mclmc_dynamic.md#blackro.mcmc.adjusted_mclmc_dynamic).
 
 ## Examples
 

@@ -4,7 +4,7 @@ NumPyro site types that the package matches in a model trace.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L106-L124)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L85-L103)
 
 ``` python
 names.SiteType()

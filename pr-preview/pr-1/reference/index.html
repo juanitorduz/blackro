@@ -185,6 +185,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#sequential-monte-carlo" id="toc-sequential-monte-carlo" class="nav-link" data-scroll-target="#sequential-monte-carlo">Sequential Monte Carlo</a></li>
   <li><a href="#nested-sampling" id="toc-nested-sampling" class="nav-link" data-scroll-target="#nested-sampling">Nested sampling</a></li>
   <li><a href="#utilities" id="toc-utilities" class="nav-link" data-scroll-target="#utilities">Utilities</a></li>
+  <li><a href="#types" id="toc-types" class="nav-link" data-scroll-target="#types">Types</a></li>
   <li><a href="#names" id="toc-names" class="nav-link" data-scroll-target="#names">Names</a></li>
   </ul>
 </nav>
@@ -331,7 +332,7 @@ ul.task-list li input[type="checkbox"] {
 </dd>
 <dt><a href="../reference/mcmc.KernelState.html#blackro.mcmc.KernelState" class="doc-class doc-label doc-label-namedtuple">mcmc.KernelState</a></dt>
 <dd>
-<p>What <code>numpyro.infer.MCMC</code> carries from step to step.</p>
+<p>State that <code>numpyro.infer.MCMC</code> carries from step to step.</p>
 </dd>
 </dl>
 </section>
@@ -519,6 +520,54 @@ ul.task-list li input[type="checkbox"] {
 </dd>
 </dl>
 </section>
+<section id="types" class="level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="types">Types</h2>
+<div class="doc-description">
+<p>Type aliases of the signatures.</p>
+</div>
+<dl>
+<dt><a href="../reference/typing.Model.html#blackro.typing.Model" class="doc-attribute doc-label doc-label-constant">typing.Model</a></dt>
+<dd>
+<p>A NumPyro model.</p>
+</dd>
+<dt><a href="../reference/typing.InitStrategy.html#blackro.typing.InitStrategy" class="doc-attribute doc-label doc-label-constant">typing.InitStrategy</a></dt>
+<dd>
+<p>A NumPyro initialization strategy, for example <code>numpyro.infer.init_to_uniform</code>.</p>
+</dd>
+<dt><a href="../reference/typing.Position.html#blackro.typing.Position" class="doc-attribute doc-label doc-label-constant">typing.Position</a></dt>
+<dd>
+<p>One unconstrained value per latent site, keyed by the name of the site.</p>
+</dd>
+<dt><a href="../reference/typing.Sites.html#blackro.typing.Sites" class="doc-attribute doc-label doc-label-constant">typing.Sites</a></dt>
+<dd>
+<p>Values of the sites of a model, keyed by name, as <code>mcmc.get_samples()</code> returns them.</p>
+</dd>
+<dt><a href="../reference/typing.LogDensityFn.html#blackro.typing.LogDensityFn" class="doc-attribute doc-label doc-label-constant">typing.LogDensityFn</a></dt>
+<dd>
+<p>A log density, called with a <a href="../reference/typing.Position.html#blackro.typing.Position" class="gdls-link gdls-code">Position</a>; a stochastic one also takes a PRNG key.</p>
+</dd>
+<dt><a href="../reference/typing.Algorithm.html#blackro.typing.Algorithm" class="doc-attribute doc-label doc-label-constant">typing.Algorithm</a></dt>
+<dd>
+<p>Builds a BlackJAX sampler, called as <code>algorithm(logdensity_fn, **parameters)</code>.</p>
+</dd>
+<dt><a href="../reference/typing.Adaptation.html#blackro.typing.Adaptation" class="doc-attribute doc-label doc-label-constant">typing.Adaptation</a></dt>
+<dd>
+<p>Builds a BlackJAX adaptation, called as <code>adaptation(logdensity_fn)</code>.</p>
+</dd>
+<dt><a href="../reference/typing.ResamplingFn.html#blackro.typing.ResamplingFn" class="doc-attribute doc-label doc-label-constant">typing.ResamplingFn</a></dt>
+<dd>
+<p>A function of <code>blackjax.smc.resampling</code>, called as <code>resample(rng_key, weights, num_samples)</code>.</p>
+</dd>
+<dt><a href="../reference/typing.StepFn.html#blackro.typing.StepFn" class="doc-attribute doc-label doc-label-constant">typing.StepFn</a></dt>
+<dd>
+<p>A BlackJAX kernel, called as <code>step(rng_key, state, logdensity_fn, **parameters)</code>.</p>
+</dd>
+<dt><a href="../reference/typing.InitFn.html#blackro.typing.InitFn" class="doc-attribute doc-label doc-label-constant">typing.InitFn</a></dt>
+<dd>
+<p>Builds the first state of a BlackJAX kernel, called as <code>init(position, logdensity_fn)</code>.</p>
+</dd>
+</dl>
+</section>
 <section id="names" class="level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="names">Names</h2>
 <div class="doc-description">
@@ -561,6 +610,14 @@ ul.task-list li input[type="checkbox"] {
 <dd>
 <p>Seed of the subsampled plates when a position is mapped back to the sites of the model.</p>
 </dd>
+<dt><a href="../reference/names.ADAPTATION_NUM_STEPS.html#blackro.names.ADAPTATION_NUM_STEPS" class="doc-attribute doc-label doc-label-constant">names.ADAPTATION_NUM_STEPS</a></dt>
+<dd>
+<p>Default budget of <code>run</code> in the tuners of <code>blackro.adaptation</code>, as in BlackJAX’s own tuners.</p>
+</dd>
+<dt><a href="../reference/names.SMC_MIN_PARTICLES.html#blackro.names.SMC_MIN_PARTICLES" class="doc-attribute doc-label doc-label-constant">names.SMC_MIN_PARTICLES</a></dt>
+<dd>
+<p>Smallest number of particles whose weights can be compared.</p>
+</dd>
 <dt><a href="../reference/names.SAME_MATRIX_TOLERANCE.html#blackro.names.SAME_MATRIX_TOLERANCE" class="doc-attribute doc-label doc-label-constant">names.SAME_MATRIX_TOLERANCE</a></dt>
 <dd>
 <p>Largest relative difference at which <code>covariance</code> and <code>cov_svd</code> of <a href="../reference/mcmc.mgrad_gaussian.html#blackro.mcmc.mgrad_gaussian" class="gdls-link gdls-code">mgrad_gaussian</a> agree.</p>
@@ -583,11 +640,11 @@ ul.task-list li input[type="checkbox"] {
 </dd>
 <dt><a href="../reference/names.MCLMC_PRECONDITIONER_DIVISOR.html#blackro.names.MCLMC_PRECONDITIONER_DIVISOR" class="doc-attribute doc-label doc-label-constant">names.MCLMC_PRECONDITIONER_DIVISOR</a></dt>
 <dd>
-<p>Divisor of the extra steps that BlackJAX’s MCLMC tuner takes for the preconditioner.</p>
+<p>With a preconditioner, BlackJAX’s MCLMC tuner adds one step per three of its second stage.</p>
 </dd>
 <dt><a href="../reference/names.ADJUSTED_MCLMC_MIN_STEPS.html#blackro.names.ADJUSTED_MCLMC_MIN_STEPS" class="doc-attribute doc-label doc-label-constant">names.ADJUSTED_MCLMC_MIN_STEPS</a></dt>
 <dd>
-<p>Smallest <code>target_num_integration_steps</code> that BlackJAX’s adjusted MCLMC tuner can reach.</p>
+<p>Smallest <code>target_num_integration_steps</code> of the adjusted MCLMC tuner, BlackJAX’s <code>_AVG_FLOOR</code>.</p>
 </dd>
 </dl>
 

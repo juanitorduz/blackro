@@ -4,7 +4,7 @@ Pathfinder, `blackjax.pathfinder` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L457-L529)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L438-L509)
 
 ``` python
 vi.pathfinder(
@@ -25,7 +25,7 @@ L-BFGS walks from the start toward the mode. Every point of the path gives a Gau
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model with continuous latent sites.
 
 `num_samples: int = 200`  
@@ -49,7 +49,7 @@ L-BFGS stops when the relative change of the objective is below this value.
 `num_draws: int = 1000`  
 Number of posterior draws of a run.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy for the start.
 
 ## Returns
@@ -59,8 +59,8 @@ NumPyro initialization strategy for the start.
 
 ## Notes
 
-- **One path is a rough approximation, and it depends on the start.** On a regression with three sites and 100 rows, over 100 keys, the median error of a posterior mean was 0.2 posterior standard deviations and the worst was 1.6. The median error of a posterior standard deviation was $`7\%`$ and the worst was $`43\%`$. Use [multipathfinder](../reference/vi.multipathfinder.md#blackro.vi.multipathfinder) when the draws are the result, and this entry for a fast first look or a start for MCMC.
-- **BlackJAX's `lbfgs_kwargs` is not an argument here.** BlackJAX passes these keywords to an L-BFGS function that takes none, so every value fails.
+- One path is a rough approximation that depends on the start. Use it for a first look or for a start of MCMC, and [multipathfinder](../reference/vi.multipathfinder.md#blackro.vi.multipathfinder) when you need the draws.
+- BlackJAX's `lbfgs_kwargs` is not available, because BlackJAX passes it to a function that does not take it.
 
 ## Examples
 

@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1691-L1769" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1845-L1917" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">elliptical_slice</span>(</span>
@@ -263,21 +263,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>Elliptical slice sampling moves on ellipses of a reference Gaussian and has no parameter to tune. BlackJAX takes the Gaussian and the factor of the density that is not Gaussian. The entry builds that factor: the log density of the model minus the log density of the Gaussian. So any Gaussian gives the posterior, and a Gaussian near the posterior mixes fastest.</p>
+<p>Elliptical slice sampling moves on ellipses of a reference Gaussian and has no parameter to tune. BlackJAX takes the Gaussian and the rest of the log density, which the entry computes as the log density of the model minus that of the Gaussian. Any Gaussian gives the posterior, and one near the posterior mixes fastest.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, AdaptationAlgorithm] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Adaptation | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p><code>None</code>, or a function <code>logdensity_fn -&gt; AdaptationAlgorithm</code> that returns <code>mean</code> and <code>cov</code>. BlackJAX has no tuner for this sampler.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
 <p>NumPyro initialization strategy.</p>
 </dd>
@@ -313,7 +313,11 @@ A kernel for <code>numpyro.infer.MCMC</code>.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-If a keyword is not <code>mean</code> or <code>cov</code>, or only one of the two is given.
+<p>If a keyword is not <code>mean</code> or <code>cov</code>, or only one of the two is given.</p>
+</dd>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If <code>adaptation</code> is neither <code>None</code> nor a function.
 </dd>
 </dl>
 </div>
@@ -321,11 +325,10 @@ If a keyword is not <code>mean</code> or <code>cov</code>, or only one of the tw
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>The run raises <code>ValueError</code> in single precision.</strong> BlackJAX’s slice loop compares the log density with a sum that rounds back to it when the log density is large, and then never ends. A compiled loop cannot be interrupted. With the prior as the Gaussian the log density that counts is the log likelihood, which grows with the data. On a linear model with three covariates and four group intercepts, started at the prior mean, the loop stopped returning in 1 of 16 chains on 2,000 rows and in 6 of 8 on 20,000, and in none in double precision; on a regression with three sites every chain returned. Call <code>jax.config.update("jax_enable_x64", True)</code> first.</li>
-<li><strong>An adaptation must return the Gaussian that it built its state with.</strong> BlackJAX keeps the log density of the state, and with another Gaussian the slice loop did not return in 150 seconds.</li>
-<li><strong>Reading the prior needs fixed normal priors.</strong> Every latent site must have a <code>Normal</code> or <code>MultivariateNormal</code> prior whose parameters do not depend on another latent site. Any other model raises in the first run and needs <code>mean</code> and <code>cov</code>.</li>
-<li><strong>A narrow Gaussian needs a start inside it.</strong> Pass <code>init_params</code>.</li>
-<li><a href="../reference/blackro.mcmc.KernelState.potential_energy.html" class="gdls-link gdls-code">potential_energy</a> is minus the factor that is not Gaussian, not the joint density.</li>
+<li>The run raises <code>ValueError</code> in single precision, where BlackJAX’s slice loop can run without end: a large log density absorbs the small term that the loop compares with. Call <code>jax.config.update("jax_enable_x64", True)</code> first.</li>
+<li>An adaptation must return the Gaussian that it built its state with. With another one the slice loop can also run without end.</li>
+<li>Without <code>mean</code> and <code>cov</code>, every latent site must have a <code>Normal</code> or <code>MultivariateNormal</code> prior whose parameters do not depend on another latent site. Any other model raises in the first run.</li>
+<li>A narrow Gaussian needs a start inside it. Pass <code>init_params</code>.</li>
 </ul>
 
 

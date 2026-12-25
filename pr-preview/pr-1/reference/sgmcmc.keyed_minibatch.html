@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L42-L108" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L46-L108" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">sgmcmc</span><span class="op">.</span><span class="fu">keyed_minibatch</span>(</span>
@@ -286,9 +286,8 @@ Constant arguments of its <code>step</code>, such as <code>step_size</code>.
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>Constant step size.</strong> The draws are more spread out than the posterior by an amount that shrinks with the step size. Start near the mode (<code>init_params</code>).</li>
-<li><strong>Large data.</strong> <code>numpyro.plate(..., subsample_size=B)</code> builds an index over all rows at every step, so a step costs time proportional to the number of rows. With millions of rows, pick the rows in the model instead, as in the second example.</li>
-<li><strong><code>blackjax.csgld</code> with <code>zeta &gt; 0</code></strong> samples a flattened density on purpose. Its draws are not posterior draws, and <code>MCMC</code> has no place for the weights that correct them.</li>
+<li>With a constant step size the draws are wider than the posterior, by an amount that shrinks with the step size. Start near the mode (<code>init_params</code>).</li>
+<li><code>numpyro.plate(..., subsample_size=B)</code> builds an index over all rows at every step. With millions of rows, pick the rows in the model instead, as in the second example.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">
@@ -303,7 +302,7 @@ Constant arguments of its <code>step</code>, such as <code>step_size</code>.
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>mcmc <span class="op">=</span> MCMC(blackro.sgld(model, step_size<span class="op">=</span><span class="fl">1e-5</span>), num_warmup<span class="op">=</span><span class="dv">2_000</span>, num_samples<span class="op">=</span><span class="dv">20_000</span>)</span>
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>mcmc.run(random.key(<span class="dv">0</span>), x, y, init_params<span class="op">=</span>near_the_mode)</span></code></pre></div>
-<p>For large data, the model draws the rows itself, at a cost that does not depend on the number of rows:</p>
+<p>The model draws the rows itself, at a cost that does not depend on the number of rows:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> model(x, y):</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> numpyro.sample(<span class="st">"a"</span>, dist.Normal(<span class="fl">0.0</span>, <span class="fl">2.0</span>))</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    rows <span class="op">=</span> random.randint(numpyro.prng_key(), (<span class="dv">100</span>,), <span class="dv">0</span>, <span class="bu">len</span>(x))</span>

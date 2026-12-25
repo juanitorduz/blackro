@@ -212,8 +212,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#attributes" id="toc-attributes" class="nav-link active" data-scroll-target="#attributes">Attributes</a></li>
-  <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">Notes</a></li>
+  <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
+  <li><a href="#attributes" id="toc-attributes" class="nav-link" data-scroll-target="#attributes">Attributes</a></li>
   <li><a href="#methods" id="toc-methods" class="nav-link" data-scroll-target="#methods">Methods</a>
   <ul class="collapse">
   <li><a href="#run" id="toc-run" class="nav-link" data-scroll-target="#run"><span class="doc-object-name doc-function doc-label doc-label-method">run()</span></a></li>
@@ -251,7 +251,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L138-L274" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L130-L279" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">smc</span><span class="op">.</span><span class="fu">SMC</span>(</span>
@@ -267,8 +267,47 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The entries of this module return it, for example <a href="../reference/smc.adaptive_tempered_smc.html#blackro.smc.adaptive_tempered_smc" class="gdls-link gdls-code">adaptive_tempered_smc()</a>. Its constructor is not public and can change: an SMC algorithm without an entry runs on the inputs that <a href="../reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="gdls-link gdls-code">prior_and_likelihood()</a> builds.</p>
+<p>Build it with an entry of this module, for example <a href="../reference/smc.adaptive_tempered_smc.html#blackro.smc.adaptive_tempered_smc" class="gdls-link gdls-code">adaptive_tempered_smc()</a>. The constructor can change. For an algorithm without an entry, use <a href="../reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="gdls-link gdls-code">prior_and_likelihood()</a>.</p>
 </div>
+<section id="parameters" class="level2 doc-parameters">
+<h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
+<dd>
+<p>NumPyro model.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">num_particles</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span></code></dt>
+<dd>
+<p>Number of particles.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">row</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">_Row</span></code></dt>
+<dd>
+<p>How the BlackJAX algorithm takes its schedule and its sizes.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">build</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">_Build</span></code></dt>
+<dd>
+<p>Called as <code>build(particles, logprior_fn, loglikelihood_fn)</code>, returns the algorithm.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">schedule</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">np.ndarray | None</span></code></dt>
+<dd>
+<p>Tempering parameters of the iterations, or <code>None</code> for an adaptive algorithm.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">num_iterations</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span></code></dt>
+<dd>
+<p>Length of the schedule, or the cap on the iterations.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ResamplingFn</span></code></dt>
+<dd>
+<p>Resamples the final particles by their weights.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">mcmc_parameters</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, Any] | None</span></code></dt>
+<dd>
+Parameters of the inner kernel, or <code>None</code> under a wrapper, whose state holds them.
+</dd>
+</dl>
+</div>
+</section>
 <section id="attributes" class="level2 doc-attributes">
 <h2 class="doc-attributes anchored" data-anchor-id="attributes">Attributes</h2>
 <div class="doc-definition-items">
@@ -283,13 +322,6 @@ Number of particles.
 </dd>
 </dl>
 </div>
-</section>
-<section id="notes" class="level2 doc-notes">
-<h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
-<ul>
-<li><strong>The model needs a proper prior and continuous latent sites,</strong> because the particles start as draws from the prior. See <a href="../reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="gdls-link gdls-code">prior_and_likelihood()</a>.</li>
-<li><strong>No progress bar, and no continuation</strong> of a run that did not converge: run again with a larger <code>max_iterations</code>.</li>
-</ul>
 </section>
 <section id="methods" class="level2 doc-methods">
 <h2 class="doc-methods anchored" data-anchor-id="methods">Methods</h2>
@@ -317,7 +349,7 @@ Number of particles.
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L183-L274" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L185-L279" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb2"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">run</span>(</span>
@@ -326,8 +358,8 @@ Number of particles.
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="op">**</span><span class="va">model_kwargs</span>,</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
-<section id="parameters" class="level4 doc-parameters">
-<h4 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h4>
+<section id="parameters-1" class="level4 doc-parameters">
+<h4 class="doc-parameters anchored" data-anchor-id="parameters-1">Parameters</h4>
 <div class="doc-definition-items">
 <dl>
 <dt><code><span class="doc-parameter-name">rng_key</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Array</span></code></dt>
@@ -356,9 +388,20 @@ The posterior draws on the sites of the model, the log evidence, whether the run
 </dl>
 </div>
 </section>
-<section id="notes-1" class="level4 doc-notes">
-<h4 class="doc-notes anchored" data-anchor-id="notes-1">Notes</h4>
-<p>The loop is one <code>jax.lax.while_loop</code>, so a compiled function cannot stop with an error: read <code>converged</code>. Under <code>jax.vmap</code> over keys, every run continues until the slowest one ends, and a run that ended keeps its state.</p>
+<section id="raises" class="level4 doc-raises">
+<h4 class="doc-raises anchored" data-anchor-id="raises">Raises</h4>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If <a href="../reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="gdls-link gdls-code">prior_and_likelihood()</a> rejects the model.
+</dd>
+</dl>
+</div>
+</section>
+<section id="notes" class="level4 doc-notes">
+<h4 class="doc-notes anchored" data-anchor-id="notes">Notes</h4>
+<p><code>run</code> can be wrapped in <code>jax.jit</code>, and in <code>jax.vmap</code> over keys, where every run continues until the slowest one ends. A compiled function cannot raise, so check <code>converged</code>.</p>
 
 
 </section>

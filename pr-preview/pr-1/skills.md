@@ -168,6 +168,21 @@ The way to ArviZ, the inputs of the particle samplers, and the checks the entrie
 - `util.keywords`
 - `util.check_keywords`
 
+### Types
+
+Type aliases of the signatures.
+
+- `typing.Model`
+- `typing.InitStrategy`
+- `typing.Position`
+- `typing.Sites`
+- `typing.LogDensityFn`
+- `typing.Algorithm`
+- `typing.Adaptation`
+- `typing.ResamplingFn`
+- `typing.StepFn`
+- `typing.InitFn`
+
 ### Names
 
 Names and constants shared with NumPyro and BlackJAX.
@@ -181,6 +196,8 @@ Names and constants shared with NumPyro and BlackJAX.
 - `names.DEFAULT`
 - `names.SAMPLE_DIM`
 - `names.POSTPROCESS_SEED`
+- `names.ADAPTATION_NUM_STEPS`
+- `names.SMC_MIN_PARTICLES`
 - `names.SAME_MATRIX_TOLERANCE`
 - `names.NS_LIVE_PER_DELETE`
 - `names.NS_MIN_INNER_STEPS`

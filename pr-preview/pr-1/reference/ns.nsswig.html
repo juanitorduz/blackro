@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L343-L418" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L336-L410" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">ns</span><span class="op">.</span><span class="fu">nsswig</span>(</span>
@@ -266,13 +266,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The inner sampler moves a point along one coordinate after the other, with a width from the spread of the live points. One inner step is a sweep over all coordinates: with the same <code>num_inner_steps</code>, a run took 5 to 7 times as long as <a href="../reference/ns.nss.html#blackro.ns.nss" class="gdls-link gdls-code">nss()</a> on a normal model with 10 parameters and 13 to 22 times as long with 30. The coordinates suit a posterior whose unconstrained sites are close to independent.</p>
+<p>The inner sampler moves a point along one coordinate after the other, with a width from the spread of the live points. One inner step is a sweep over all coordinates, so a run is slower than <a href="../reference/ns.nss.html#blackro.ns.nss" class="gdls-link gdls-code">nss()</a> with the same <code>num_inner_steps</code>. It suits a posterior whose unconstrained sites are close to independent.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites and a proper prior for each.</p>
 </dd>
@@ -324,11 +324,11 @@ Call its <code>run(rng_key, *model_args, **model_kwargs)</code> for a <a href=".
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-<p>If <code>blackjax.nsswig</code> does not take a keyword.</p>
+<p>If <code>blackjax.nsswig</code> does not take a keyword, and for a size that is not an integer.</p>
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If <code>num_delete</code> is not between 1 and <code>num_live - 1</code>.
+If <code>num_delete</code> is not between 1 and <code>num_live - 1</code>, and for a size below 1.
 </dd>
 </dl>
 </div>

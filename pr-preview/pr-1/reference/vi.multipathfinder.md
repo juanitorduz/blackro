@@ -4,7 +4,7 @@ Multi-path Pathfinder, `blackjax.multipathfinder` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L532-L611)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L512-L589)
 
 ``` python
 vi.multipathfinder(
@@ -26,7 +26,7 @@ Pathfinder runs from `num_paths` starts. Every path contributes `num_samples` dr
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model with continuous latent sites.
 
 `num_paths: int`  
@@ -53,7 +53,7 @@ L-BFGS stops when the relative change of the objective is below this value.
 `num_draws: int = 1000`  
 Number of posterior draws of a run.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy for the starts.
 
 ## Returns
@@ -63,9 +63,9 @@ NumPyro initialization strategy for the starts.
 
 ## Notes
 
-- **The draws repeat.** They are picked from the pool with replacement, so the number of distinct draws is below `num_draws`, and it falls when few draws of the pool carry most of the weight. With the default of 200 draws per path and 4 paths, about half of 1,000 draws were distinct on a regression with three sites, and with 2,500 per path more than four fifths were.
-- **A larger pool costs memory and time in proportion.** BlackJAX evaluates the log density once per draw of every path at every L-BFGS iteration, all at once: 4 paths of 2,500 draws on 10,000 rows took 12 GB, against 1.5 GB at the default.
-- **The guide resamples from the same pool,** which is stored in `result.params`.
+- The draws are picked from the pool with replacement, so some repeat. A larger `num_samples` gives more distinct draws.
+- BlackJAX evaluates the log density of all draws of all paths at every L-BFGS iteration at once, so the memory grows with `num_paths * num_samples`.
+- The guide resamples from the same pool, which is stored in `result.params`.
 
 ## Examples
 

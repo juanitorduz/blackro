@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L146-L217" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L137-L208" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">util</span><span class="op">.</span><span class="fu">inference_adapter</span>(</span>
@@ -262,17 +262,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>This is the route of the ArviZ guide “Extending NumPyro Conversion to other Inference Objects”. ArviZ is imported when the function is called, so it must be installed then, and <code>import blackro</code> does not need it.</p>
+<p>ArviZ must be installed. <code>import blackro</code> does not import it.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model that the draws belong to.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">samples</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, Array]</span></code></dt>
+<dt><code><span class="doc-parameter-name">samples</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Sites</span></code></dt>
 <dd>
 <p>The sites of the model with one leading axis, the draws: <code>result.samples</code> of a variational, SMC or nested sampling run.</p>
 </dd>
@@ -304,14 +304,18 @@ An adapter with the one sample dimension <code>"sample"</code>.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If a site does not have the shape that the model gives it after one leading axis, as the draws of a <code>jax.vmap</code> over keys do. Convert each run on its own.
+<p>If a site does not have its shape in the model after one leading axis, for example in the draws of a <code>jax.vmap</code> over keys. Convert each run on its own.</p>
+</dd>
+<dt><code> <span class="doc-parameter-annotation">ImportError</span></code></dt>
+<dd>
+If ArviZ is not installed.
 </dd>
 </dl>
 </div>
 </section>
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
-<p>The tree has one dimension, <code>"sample"</code>, and no chains, so <code>arviz.summary</code> needs <code>sample_dims=["sample"]</code> and <code>kind="stats"</code>: the default diagnostics compare chains.</p>
+<p>The draws have no chains, so <code>arviz.summary</code> needs <code>sample_dims=["sample"]</code> and <code>kind="stats"</code>.</p>
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>

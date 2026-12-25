@@ -4,7 +4,7 @@ Run `blackjax.nuts`, the No-U-Turn sampler, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L559-L643)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L577-L659)
 
 ``` python
 mcmc.nuts(
@@ -20,13 +20,13 @@ mcmc.nuts(
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
-`adaptation: Literal["default"] | Callable[…, AdaptationAlgorithm] | None = "default"`  
+`adaptation: Literal["default"] | Adaptation | None = "default"`  
 `"default"` for BlackJAX's Stan-style window adaptation, `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -46,15 +46,15 @@ A kernel for `numpyro.infer.MCMC`.
 ## Raises
 
 `TypeError`  
-If a keyword is not one of BlackJAX's, for example NumPyro's `target_accept_prob`; if the default adaptation sets it, as `step_size`; or if a required one is missing.
+If a keyword is not one of BlackJAX's, a required one is missing, or the default adaptation sets it, for example `step_size`.
 
 `ValueError`  
 If `adaptation` is something else, or `cross_chain=True` with the default adaptation.
 
 ## Notes
 
-- **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the step size.
-- **Where a keyword goes with the default adaptation.** `integrator` goes to the adaptation and to the sampler, so both use the same one. `max_num_doublings` goes to the adaptation, which returns it. `divergence_threshold` reaches the sampler only: the window adaptation has no place for it and tunes with BlackJAX's default.
+- `MCMC` must run with `num_warmup > 0` when an adaptation sets the step size.
+- With the default adaptation, `integrator` goes to the adaptation and to the sampler. `divergence_threshold` goes to the sampler only, and the window adaptation tunes with BlackJAX's default.
 
 ## Examples
 

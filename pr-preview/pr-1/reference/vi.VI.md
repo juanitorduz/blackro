@@ -4,7 +4,7 @@ Run a variational approximation on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L72-L324)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L59-L307)
 
 ``` python
 vi.VI(
@@ -19,17 +19,17 @@ vi.VI(
 )
 ```
 
-Two functions declare the approximation. [VI](../reference/vi.VI.md#blackro.vi.VI) supplies their inputs from the model, maps the draws back to the sites, and builds the guide. The entries of this module are presets of it; write the two functions yourself for an approximation that has no entry.
+`fit` and `draw` define the approximation. [VI](../reference/vi.VI.md#blackro.vi.VI) supplies their inputs from the model, maps the draws back to the sites, and builds the guide. The entries of this module are presets of it.
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model with continuous latent sites.
 
-`fit: Callable[…, tuple[Any, Any]]`  
+`fit: Callable[[Array, LogDensityFn, Position], tuple[PyTree, PyTree]]`  
 `fit(rng_key, logdensity_fn, position) -> (state, info)`. `logdensity_fn` takes one unconstrained position. `position` is one unconstrained start, a dictionary of sites, or has a leading axis of `num_starts` when that is set. `state` and `info` are trees of arrays.
 
-`draw: Callable[…, dict[str, Array]]`  
+`draw: Callable[[Array, PyTree, int], Position]`  
 `draw(rng_key, state, num_draws) -> positions`, the same dictionary of sites with a leading axis of `num_draws`. It gets no log density.
 
 `num_draws: int = 1000`  
@@ -38,7 +38,7 @@ Number of posterior draws of a run.
 `num_starts: int | None = None`  
 Number of starts that `fit` takes, or `None` for one start without a leading axis.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy for the starts.
 
 `has_guide: bool = True`  
@@ -51,20 +51,15 @@ The model, under the name that `numpyro.infer.SVI` gives it.
 
 ## Notes
 
-- **A model without a valid start gives `NaN` draws under `jax.jit` and `jax.vmap`.** NumPyro raises `RuntimeError` when no start has a finite log density and gradient, for example for an observation outside the support of its likelihood. A compiled function cannot raise, so there the draws and `params` are marked as [mark_unconverged](../reference/util.mark_unconverged.md#blackro.util.mark_unconverged) does.
-- **`run` writes one static record to the object:** the names of the leaves of the state, its tree definition and the names of the `param` sites of the model, as NumPyro's automatic guides record their prototype at the first call. It holds no shapes, no arrays and no log density.
-- **The guide belongs to the last trace of `run`,** and raises before the first one.
-- **A latent site that the fit did not have is drawn from the model,** as with NumPyro's guides: for example a site that the model samples only for predictions.
-- **A `param` site of the model keeps the value that it had in the fit,** in the draws and in the guide.
-- **The guide takes the `params` of one run.** With the batched `params` of a `jax.vmap` over keys it raises: `ValueError` when the draws do not have the shapes of the sites, and before that a shape error of JAX when BlackJAX cannot draw from the batched state. Select one fit first: `jax.tree.map(lambda leaf: leaf[0], result.params)`.
-- **`result.params` is the whole state of BlackJAX in flat form,** with the state of the optimizer or the history of L-BFGS in it.
-- **`Predictive(vi.guide, ...)` also returns the deterministic sites,** which NumPyro's `AutoNormal` does not.
-- **The draws in a tree from `arviz.from_numpyro_svi` are new draws from the guide,** not `result.samples`. For those use [inference_adapter](../reference/util.inference_adapter.md#blackro.util.inference_adapter).
-- **No progress bar, and no continuation** of a fit that did not converge: run again with a larger budget.
+- `run` can be wrapped in `jax.jit` and `jax.vmap`. NumPyro raises `RuntimeError` for a model without a valid start, and a compiled `run` returns `NaN` draws and `params` instead.
+- The guide belongs to the last trace of `run`, and takes the `params` of one run. Select one from a batch with `jax.tree.map(lambda leaf: leaf[0], result.params)`.
+- The guide draws a latent site that the fit did not have from the model, for example a site that the model samples only for predictions. A `param` site keeps the value of the fit.
+- `Predictive(vi.guide, ...)` also returns the deterministic sites.
+- `arviz.from_numpyro_svi` stores new draws from the guide. To store `result.samples`, use [inference_adapter](../reference/util.inference_adapter.md#blackro.util.inference_adapter).
 
 ## Examples
 
-A Gaussian at the mode with the inverse Hessian as its covariance, as an approximation of your own. Adam walks to the mode from the start, and Newton steps finish:
+An approximation of your own: a Gaussian at the mode, with the inverse Hessian as covariance. Adam walks to the mode, and Newton steps finish:
 
 ``` python
 def fit(rng_key, logdensity_fn, position):
@@ -132,7 +127,7 @@ Fit the approximation and draw from it.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L198-L257)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L168-L235)
 
 ``` python
 run(
@@ -157,3 +152,11 @@ Keyword arguments of the model.
 
 `VIResult`  
 The draws on the sites of the model, the state and the report of BlackJAX, and the state in flat form for the guide.
+
+#### Raises
+
+`RuntimeError`  
+If no start has a finite log density and gradient, outside a compiled function.
+
+`ValueError`  
+If the draws of the approximation do not have the shapes of the latent sites.

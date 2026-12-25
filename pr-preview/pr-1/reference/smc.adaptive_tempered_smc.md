@@ -4,7 +4,7 @@ Run `blackjax.adaptive_tempered_smc` on a NumPyro model: the schedule follows th
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L367-L443)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L367-L445)
 
 ``` python
 smc.adaptive_tempered_smc(
@@ -25,7 +25,7 @@ Every iteration raises the tempering parameter until the effective sample size o
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model with continuous latent sites and a proper prior for each.
 
 `num_particles: int`  
@@ -37,16 +37,16 @@ Largest number of iterations. BlackJAX has no such bound; a run that reaches it 
 `target_ess: float = 0.5`  
 Effective sample size that an iteration keeps, as a fraction of `num_particles`. BlackJAX has no default for it.
 
-`mcmc_step_fn: Callable[…, Any] | None = None`  
+`mcmc_step_fn: StepFn | None = None`  
 The inner kernel, as in [tempered_smc()](../reference/smc.tempered_smc.md#blackro.smc.tempered_smc). Without the three arguments of the inner kernel the entry uses the default kernel of [inner_kernel_tuning()](../reference/smc.inner_kernel_tuning.md#blackro.smc.inner_kernel_tuning).
 
-`mcmc_init_fn: Callable[…, Any] | None = None`  
+`mcmc_init_fn: InitFn | None = None`  
 Builds the state of the inner kernel.
 
 `mcmc_parameters: dict[str, Any] | None = None`  
 The parameters of the inner kernel, each an array with a leading axis of length 1 or `num_particles`.
 
-`resampling_fn: Callable[…, Array] = resampling.systematic`  
+`resampling_fn: ResamplingFn = resampling.systematic`  
 A resampling function of `blackjax.smc.resampling`. The entry also resamples the final particles with it.
 
 `**parameters: Any`  
@@ -60,7 +60,10 @@ An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResul
 ## Raises
 
 `TypeError`  
-For a keyword that `blackjax.adaptive_tempered_smc` does not take, and for an inner kernel that is given in part.
+For a keyword that `blackjax.adaptive_tempered_smc` does not take, for an inner kernel that is given in part, and for a size that is not an integer.
+
+`ValueError`  
+For fewer than 2 particles, and for `max_iterations` below 1.
 
 ## Examples
 

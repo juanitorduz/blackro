@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L532-L611" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L512-L589" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vi</span><span class="op">.</span><span class="fu">multipathfinder</span>(</span>
@@ -273,7 +273,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites.</p>
 </dd>
@@ -309,7 +309,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Number of posterior draws of a run.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
 NumPyro initialization strategy for the starts.
 </dd>
@@ -330,9 +330,9 @@ NumPyro initialization strategy for the starts.
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>The draws repeat.</strong> They are picked from the pool with replacement, so the number of distinct draws is below <code>num_draws</code>, and it falls when few draws of the pool carry most of the weight. With the default of 200 draws per path and 4 paths, about half of 1,000 draws were distinct on a regression with three sites, and with 2,500 per path more than four fifths were.</li>
-<li><strong>A larger pool costs memory and time in proportion.</strong> BlackJAX evaluates the log density once per draw of every path at every L-BFGS iteration, all at once: 4 paths of 2,500 draws on 10,000 rows took 12 GB, against 1.5 GB at the default.</li>
-<li><strong>The guide resamples from the same pool,</strong> which is stored in <code>result.params</code>.</li>
+<li>The draws are picked from the pool with replacement, so some repeat. A larger <code>num_samples</code> gives more distinct draws.</li>
+<li>BlackJAX evaluates the log density of all draws of all paths at every L-BFGS iteration at once, so the memory grows with <code>num_paths * num_samples</code>.</li>
+<li>The guide resamples from the same pool, which is stored in <code>result.params</code>.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

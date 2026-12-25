@@ -257,7 +257,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L72-L324" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L59-L307" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vi</span><span class="op">.</span><span class="fu">VI</span>(</span>
@@ -272,21 +272,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>Two functions declare the approximation. <a href="../reference/vi.VI.html#blackro.vi.VI" class="gdls-link gdls-code">VI</a> supplies their inputs from the model, maps the draws back to the sites, and builds the guide. The entries of this module are presets of it; write the two functions yourself for an approximation that has no entry.</p>
+<p><code>fit</code> and <code>draw</code> define the approximation. <a href="../reference/vi.VI.html#blackro.vi.VI" class="gdls-link gdls-code">VI</a> supplies their inputs from the model, maps the draws back to the sites, and builds the guide. The entries of this module are presets of it.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">fit</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, tuple[Any, Any]]</span></code></dt>
+<dt><code><span class="doc-parameter-name">fit</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[Array, LogDensityFn, Position], tuple[PyTree, PyTree]]</span></code></dt>
 <dd>
 <p><code>fit(rng_key, logdensity_fn, position) -&gt; (state, info)</code>. <code>logdensity_fn</code> takes one unconstrained position. <code>position</code> is one unconstrained start, a dictionary of sites, or has a leading axis of <code>num_starts</code> when that is set. <code>state</code> and <code>info</code> are trees of arrays.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">draw</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, dict[str, Array]]</span></code></dt>
+<dt><code><span class="doc-parameter-name">draw</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[Array, PyTree, int], Position]</span></code></dt>
 <dd>
 <p><code>draw(rng_key, state, num_draws) -&gt; positions</code>, the same dictionary of sites with a leading axis of <code>num_draws</code>. It gets no log density.</p>
 </dd>
@@ -298,7 +298,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Number of starts that <code>fit</code> takes, or <code>None</code> for one start without a leading axis.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
 <p>NumPyro initialization strategy for the starts.</p>
 </dd>
@@ -323,21 +323,16 @@ The model, under the name that <code>numpyro.infer.SVI</code> gives it.
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>A model without a valid start gives <code>NaN</code> draws under <code>jax.jit</code> and <code>jax.vmap</code>.</strong> NumPyro raises <code>RuntimeError</code> when no start has a finite log density and gradient, for example for an observation outside the support of its likelihood. A compiled function cannot raise, so there the draws and <code>params</code> are marked as <a href="../reference/util.mark_unconverged.html#blackro.util.mark_unconverged" class="gdls-link gdls-code">mark_unconverged</a> does.</li>
-<li><strong><code>run</code> writes one static record to the object:</strong> the names of the leaves of the state, its tree definition and the names of the <code>param</code> sites of the model, as NumPyro’s automatic guides record their prototype at the first call. It holds no shapes, no arrays and no log density.</li>
-<li><strong>The guide belongs to the last trace of <code>run</code>,</strong> and raises before the first one.</li>
-<li><strong>A latent site that the fit did not have is drawn from the model,</strong> as with NumPyro’s guides: for example a site that the model samples only for predictions.</li>
-<li><strong>A <code>param</code> site of the model keeps the value that it had in the fit,</strong> in the draws and in the guide.</li>
-<li><strong>The guide takes the <code>params</code> of one run.</strong> With the batched <code>params</code> of a <code>jax.vmap</code> over keys it raises: <code>ValueError</code> when the draws do not have the shapes of the sites, and before that a shape error of JAX when BlackJAX cannot draw from the batched state. Select one fit first: <code>jax.tree.map(lambda leaf: leaf[0], result.params)</code>.</li>
-<li><strong><code>result.params</code> is the whole state of BlackJAX in flat form,</strong> with the state of the optimizer or the history of L-BFGS in it.</li>
-<li><strong><code>Predictive(vi.guide, ...)</code> also returns the deterministic sites,</strong> which NumPyro’s <code>AutoNormal</code> does not.</li>
-<li><strong>The draws in a tree from <code>arviz.from_numpyro_svi</code> are new draws from the guide,</strong> not <code>result.samples</code>. For those use <a href="../reference/util.inference_adapter.html#blackro.util.inference_adapter" class="gdls-link gdls-code">inference_adapter</a>.</li>
-<li><strong>No progress bar, and no continuation</strong> of a fit that did not converge: run again with a larger budget.</li>
+<li><code>run</code> can be wrapped in <code>jax.jit</code> and <code>jax.vmap</code>. NumPyro raises <code>RuntimeError</code> for a model without a valid start, and a compiled <code>run</code> returns <code>NaN</code> draws and <code>params</code> instead.</li>
+<li>The guide belongs to the last trace of <code>run</code>, and takes the <code>params</code> of one run. Select one from a batch with <code>jax.tree.map(lambda leaf: leaf[0], result.params)</code>.</li>
+<li>The guide draws a latent site that the fit did not have from the model, for example a site that the model samples only for predictions. A <code>param</code> site keeps the value of the fit.</li>
+<li><code>Predictive(vi.guide, ...)</code> also returns the deterministic sites.</li>
+<li><code>arviz.from_numpyro_svi</code> stores new draws from the guide. To store <code>result.samples</code>, use <a href="../reference/util.inference_adapter.html#blackro.util.inference_adapter" class="gdls-link gdls-code">inference_adapter</a>.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>A Gaussian at the mode with the inverse Hessian as its covariance, as an approximation of your own. Adam walks to the mode from the start, and Newton steps finish:</p>
+<p>An approximation of your own: a Gaussian at the mode, with the inverse Hessian as covariance. Adam walks to the mode, and Newton steps finish:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit(rng_key, logdensity_fn, position):</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    flat, unravel <span class="op">=</span> ravel_pytree(position)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    optimizer <span class="op">=</span> optax.adam(<span class="fl">0.05</span>)</span>
@@ -439,7 +434,7 @@ Before the first <code>run</code>, and for an approximation without a guide.
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L198-L257" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L168-L235" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb3"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">run</span>(</span>
@@ -474,6 +469,21 @@ Keyword arguments of the model.
 <dt><code> <span class="doc-parameter-annotation">VIResult</span></code></dt>
 <dd>
 The draws on the sites of the model, the state and the report of BlackJAX, and the state in flat form for the guide.
+</dd>
+</dl>
+</div>
+</section>
+<section id="raises-1" class="level4 doc-raises">
+<h4 class="doc-raises anchored" data-anchor-id="raises-1">Raises</h4>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">RuntimeError</span></code></dt>
+<dd>
+<p>If no start has a finite log density and gradient, outside a compiled function.</p>
+</dd>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If the draws of the approximation do not have the shapes of the latent sites.
 </dd>
 </dl>
 </div>

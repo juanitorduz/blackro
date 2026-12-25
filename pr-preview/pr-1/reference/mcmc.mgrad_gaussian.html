@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1772-L1861" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1920-L2004" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">mgrad_gaussian</span>(</span>
@@ -263,21 +263,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The marginal sampler for latent Gaussian models proposes with the gradient of the factor of the density that is not Gaussian. The entry builds that factor as <a href="../reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="gdls-link gdls-code">elliptical_slice()</a> does.</p>
+<p>The marginal sampler for latent Gaussian models splits the log density into a reference Gaussian and the rest, as in <a href="../reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="gdls-link gdls-code">elliptical_slice()</a>, and proposes with the gradient of the rest.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, AdaptationAlgorithm] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">adaptation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Adaptation | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p><code>None</code>, or a function <code>logdensity_fn -&gt; AdaptationAlgorithm</code>. BlackJAX has no tuner for this sampler.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
 <p>NumPyro initialization strategy.</p>
 </dd>
@@ -317,7 +317,7 @@ A kernel for <code>numpyro.infer.MCMC</code>.
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If <code>covariance</code> and <code>cov_svd</code> are both given and their difference is more than a thousandth of the norm of <code>covariance</code>.
+If <code>covariance</code> and <code>cov_svd</code> differ by more than a thousandth of the norm of <code>covariance</code>, or if <code>adaptation</code> is neither <code>None</code> nor a function.
 </dd>
 </dl>
 </div>
@@ -325,12 +325,11 @@ If <code>covariance</code> and <code>cov_svd</code> are both given and their dif
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong><code>covariance</code> and <code>cov_svd</code> must be the same matrix.</strong> BlackJAX samples with <code>cov_svd</code> and the entry subtracts the Gaussian of <code>covariance</code>, so two matrices give a wrong posterior. The check when the entry is built compares norms: it does not see a difference in a direction of small variance, and it does not see what an adaptation returns.</li>
-<li><strong>The step size is found by hand.</strong> BlackJAX’s default of 1 fits a density on the scale of its Gaussian. On the regression model of the tests the sampler matched at 0.003 to 0.005 and accepted less than 1% of the proposals a decade above. Aim for an acceptance rate near one half.</li>
-<li><strong>The chain needs a start near the mode.</strong> Pass <code>init_params</code>.</li>
-<li><strong>The covariance is dense:</strong> BlackJAX decomposes it, at a cost cubic in the dimension.</li>
-<li><strong>Reading the prior needs fixed normal priors,</strong> as for <a href="../reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="gdls-link gdls-code">elliptical_slice()</a>.</li>
-<li><a href="../reference/blackro.mcmc.KernelState.potential_energy.html" class="gdls-link gdls-code">potential_energy</a> is minus the factor that is not Gaussian, not the joint density.</li>
+<li><code>covariance</code> and <code>cov_svd</code> must be the same matrix, or the posterior is wrong. The check compares norms, so it can miss a difference in a direction of small variance, and it does not see what an adaptation returns.</li>
+<li>Tune <code>step_size</code> by hand to an acceptance rate near one half. BlackJAX’s default of 1 fits a density on the scale of its Gaussian and is often far too large.</li>
+<li>The chain needs a start near the mode. Pass <code>init_params</code>.</li>
+<li>The covariance is dense, and BlackJAX decomposes it at a cost cubic in the dimension.</li>
+<li>Without a covariance the priors must be fixed normal priors, as for <a href="../reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="gdls-link gdls-code">elliptical_slice()</a>.</li>
 </ul>
 
 

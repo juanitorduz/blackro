@@ -148,8 +148,14 @@ ul.task-list li input[type="checkbox"] {
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
 <!-- sidebar -->
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#raises" id="toc-raises" class="nav-link active" data-scroll-target="#raises">Raises</a></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -183,10 +189,21 @@ ul.task-list li input[type="checkbox"] {
 <p><code><span class="doc-parameter-name">mcmc.KernelState.potential_energy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Array</span></code></p>
 </div>
 <div class="doc-text">
-<p><code>blackjax.elliptical_slice</code> and <code>blackjax.mgrad_gaussian</code> keep only the non-Gaussian factor of the density in their state, so for them this is not the joint density.</p>
+<p>For <code>blackjax.elliptical_slice</code> and <code>blackjax.mgrad_gaussian</code> this is not the full density, because their state leaves out the reference Gaussian.</p>
+</div>
+<section id="raises" class="level2 doc-raises">
+<h2 class="doc-raises anchored" data-anchor-id="raises">Raises</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If the state of the sampler has no log density.
+</dd>
+</dl>
 </div>
 
 
+</section>
 
 </main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">

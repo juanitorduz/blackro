@@ -4,7 +4,7 @@ BlackJAX names of the diagnostics that the package reads from a sampler's `info`
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L65-L86)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L44-L65)
 
 ``` python
 names.Info()

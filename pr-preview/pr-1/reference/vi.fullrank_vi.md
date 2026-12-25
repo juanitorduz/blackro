@@ -4,7 +4,7 @@ Full-rank variational inference, `blackjax.fullrank_vi` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L393-L454)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L376-L435)
 
 ``` python
 vi.fullrank_vi(
@@ -19,15 +19,15 @@ vi.fullrank_vi(
 )
 ```
 
-The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX starts it with a unit covariance, so it needs more steps than the mean-field form when the posterior is narrow: on a regression with three sites and 100 rows, with `optax.adam(1e-2)`, it matched the posterior at 10,000 steps and not at 5,000, where the mean-field form matched at 500.
+The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX starts it with a unit covariance, so it can need many more steps than [meanfield_vi](../reference/vi.meanfield_vi.md#blackro.vi.meanfield_vi) when the posterior is narrow.
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model with continuous latent sites.
 
 `optimizer: GradientTransformation`  
-Optax optimizer of the objective. It has no default: a learning rate that suits one model does not suit the next.
+Optax optimizer of the objective, for example `optax.adam(1e-2)`.
 
 `num_steps: int`  
 Number of optimization steps.
@@ -38,8 +38,8 @@ Number of draws that estimate the objective at every step, as in BlackJAX.
 `num_draws: int = 1000`  
 Number of posterior draws of a run.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
-NumPyro initialization strategy for the start.
+`init_strategy: InitStrategy = init_to_uniform`  
+NumPyro initialization strategy, which only checks that the model has a valid start. BlackJAX starts the approximation at a mean of zero.
 
 `**parameters: Any`  
 Other arguments of `blackjax.fullrank_vi`: `objective`, `stl_estimator`.

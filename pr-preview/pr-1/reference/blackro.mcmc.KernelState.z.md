@@ -2,4 +2,4 @@
 
 Unconstrained position.
 
-`mcmc.KernelState.z: dict[str, Array]`
+`mcmc.KernelState.z: Position`

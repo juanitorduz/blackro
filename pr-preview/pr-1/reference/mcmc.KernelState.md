@@ -1,23 +1,23 @@
 # mcmc.KernelState
 
-What `numpyro.infer.MCMC` carries from step to step.
+State that `numpyro.infer.MCMC` carries from step to step.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L81-L163)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L57-L194)
 
 ``` python
 mcmc.KernelState()
 ```
 
-The fields hold BlackJAX objects unchanged, so `extra_fields=("info.acceptance_rate", "parameters.step_size")` works. The properties give the same values under the names that NumPyro's own kernels use. ArviZ's NumPyro converter reads those names, so `extra_fields=("num_steps", "energy")` and `arviz.from_numpyro(mcmc)` work as with `numpyro.infer.NUTS`. A property raises `ValueError` when the sampler has no such quantity, for example [energy](../reference/blackro.mcmc.KernelState.energy.md) for a slice sampler.
+The fields hold BlackJAX's objects, for example `extra_fields=("info.acceptance_rate", "parameters.step_size")`. The properties give the same values under NumPyro's names, which ArviZ's converter reads, for example `extra_fields=("num_steps", "energy")`.
 
 ## Attributes
 
-`state: Any`  
+`state: PyTree`  
 State of the BlackJAX sampler. Its `position` has one entry per latent site.
 
-`info: Any`  
+`info: PyTree`  
 What BlackJAX returned with the last step (zeros before the first step).
 
 `parameters: dict[str, Any]`  
@@ -34,7 +34,7 @@ Key of the next step.
 | Name | Description |
 |----|----|
 | [accept_prob](blackro.mcmc.KernelState.accept_prob.md) | Acceptance rate of the last transition. |
-| [adapt_state](blackro.mcmc.KernelState.adapt_state.md) | The tuned parameters, so that `extra_fields=("adapt_state.step_size",)` works. |
+| [adapt_state](blackro.mcmc.KernelState.adapt_state.md) | Tuned parameters under NumPyro's name, as in `extra_fields=("adapt_state.step_size",)`. |
 | [diverging](blackro.mcmc.KernelState.diverging.md) | Whether the last step diverged. |
 | [energy](blackro.mcmc.KernelState.energy.md) | Hamiltonian energy that BlackJAX reports for the last transition (HMC family). |
 | [num_steps](blackro.mcmc.KernelState.num_steps.md) | Integration steps of the last transition; ArviZ derives `tree_depth` from it. |

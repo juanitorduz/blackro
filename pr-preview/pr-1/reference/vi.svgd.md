@@ -4,7 +4,7 @@ Stein variational gradient descent, `blackjax.svgd` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L614-L702)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L592-L679)
 
 ``` python
 vi.svgd(
@@ -23,11 +23,11 @@ A set of particles moves toward the posterior while a kernel keeps them apart. T
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model with continuous latent sites.
 
 `optimizer: GradientTransformation`  
-Optax optimizer that applies the update of the particles. It has no default. A choice that worked on a small regression is `optax.adam(optax.cosine_decay_schedule(0.1, num_steps), b2=0.9)`.
+Optax optimizer that applies the update of the particles, for example `optax.adam(optax.cosine_decay_schedule(0.1, num_steps), b2=0.9)`.
 
 `num_steps: int`  
 Number of updates of the particles.
@@ -38,8 +38,8 @@ Number of particles, which is the number of posterior draws.
 `kernel_parameters: dict[str, Any] | None = None`  
 Starting parameters of the kernel, which BlackJAX takes when it builds its first state. `None` is BlackJAX's default.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
-NumPyro initialization strategy for the starting particles.
+`init_strategy: InitStrategy = init_to_uniform`  
+NumPyro initialization strategy for the starting particles, which must differ.
 
 `**parameters: Any`  
 Other arguments of `blackjax.svgd`: `kernel`, `update_kernel_parameters`.
@@ -56,9 +56,9 @@ If `blackjax.svgd` does not take a keyword.
 
 ## Notes
 
-- **No guide.** The particles are the draws, so there is no distribution to draw from again, and `vi.guide` raises. Use `Predictive(model, posterior_samples=result.samples)` for predictions and [inference_adapter](../reference/util.inference_adapter.md#blackro.util.inference_adapter) for ArviZ.
-- **The standard deviations are too small with few particles:** by about $`10\%`$ with 50 particles and $`5\%`$ with 200 on a regression with three sites. More steps do not change that.
-- **A step costs time proportional to the square of `num_particles`.**
+- `vi.guide` raises, because the particles are the draws and there is no distribution to draw from. Use `Predictive(model, posterior_samples=result.samples)` for predictions and [inference_adapter](../reference/util.inference_adapter.md#blackro.util.inference_adapter) for ArviZ.
+- Few particles give standard deviations that are too small, and more steps do not help.
+- The cost of a step grows with the square of `num_particles`.
 
 ## Examples
 

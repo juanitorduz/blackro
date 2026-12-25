@@ -4,7 +4,7 @@ Run `blackjax.laplace_mhmc` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1521-L1574)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1652-L1713)
 
 ``` python
 mcmc.laplace_mhmc(
@@ -25,22 +25,22 @@ Multinomial HMC runs on some latent sites, and a Laplace approximation marginali
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model.
 
 `latent: str | Sequence[str]`  
 Names of the latent sites that the Laplace approximation marginalizes. The sampler runs on the other latent sites.
 
-`theta_init: dict[str, Array] | None = None`  
+`theta_init: Position | None = None`  
 Start of the inner optimizer, one unconstrained value per site in `latent`. Zeros when `None`.
 
 `optimizer_kwargs: dict[str, Any] | None = None`  
 Options of the inner L-BFGS optimizer, for example `{"maxiter": 50}`. BlackJAX takes them as loose keywords.
 
-`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`adaptation: Adaptation | None = None`  
 `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -56,6 +56,14 @@ Parameters of `blackjax.laplace_mhmc` under BlackJAX's names: `step_size`, `inve
 
 `BlackJAXKernel`  
 A kernel for `numpyro.infer.MCMC`.
+
+## Raises
+
+`TypeError`  
+If a keyword is not one of BlackJAX's, or a required one is missing.
+
+`ValueError`  
+If `adaptation` is neither `None` nor a function, `latent` is empty, or `theta_init` does not have one start per site in `latent`.
 
 ## Notes
 

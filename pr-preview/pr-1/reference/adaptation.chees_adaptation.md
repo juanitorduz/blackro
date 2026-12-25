@@ -4,7 +4,7 @@ Tune the step size and the trajectory length of `blackjax.dhmc` with ChEES, on a
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L428-L525)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L371-L472)
 
 ``` python
 adaptation.chees_adaptation(
@@ -24,11 +24,11 @@ adaptation.chees_adaptation(
 )
 ```
 
-The options are those of `blackjax.chees_adaptation` and of its `run`. ChEES tunes one step size and one trajectory length for all chains, so the kernel needs `cross_chain=True` and `numpyro.infer.MCMC` needs `chain_method="vectorized"`.
+The options are those of `blackjax.chees_adaptation` and of its `run`. ChEES tunes one step size and one trajectory length for all chains, so the kernel needs `cross_chain=True` and `MCMC` needs `chain_method="vectorized"`.
 
 ## Parameters
 
-`logdensity_fn: Callable[…, Array]`  
+`logdensity_fn: LogDensityFn`  
 Log density over the unconstrained position.
 
 `num_chains: int`  
@@ -47,7 +47,7 @@ Share of the trajectory length that is jittered: 1.0 draws the length between ze
 Harmonic mean of the acceptance rates of the chains that the step size aims for.
 
 `decay_rate: float = 0.5`  
-How much the moving averages of the step size and the trajectory length favor recent steps.
+Weight of the old steps in the moving averages of the step size and the trajectory length: 0.0 keeps only the last step, and 1.0 weights all steps equally.
 
 `max_leapfrog_steps: int = 1000`  
 Largest number of integration steps of one transition while tuning.
@@ -55,7 +55,7 @@ Largest number of integration steps of one transition while tuning.
 `adaptation_info_fn: Callable[…, Any] = return_all_adapt_info`  
 Selects what `run` keeps of every tuning step in its second return value.
 
-`mass_matrix_estimation: str | None = None`  
+`mass_matrix_estimation: Literal["diagonal"] | None = None`  
 `None` tunes with a unit mass matrix. `"diagonal"` estimates a diagonal one from all chains.
 
 `mass_matrix_window_fraction: float = 0.5`  
@@ -67,9 +67,14 @@ Number of sampling steps after which the jitter sequence repeats. Set it to `num
 ## Returns
 
 `AdaptationAlgorithm`  
-Its `run(rng_key, positions, num_steps)` takes the positions of all chains, with `num_chains` as the leading axis of every array, and spends its third argument as sampler steps per chain. It returns `step_size`, `inverse_mass_matrix`, `integration_steps_params` and the two functions that draw the trajectory length, `next_random_arg_fn` and `integration_steps_fn`.
+Its `run(rng_key, positions, num_steps)` takes the positions of all chains, with `num_chains` as the leading axis of every array, and a budget of sampler steps per chain. It returns `step_size`, `inverse_mass_matrix`, `integration_steps_params` and the two functions that draw the trajectory length, `next_random_arg_fn` and `integration_steps_fn`.
+
+## Raises
+
+`ValueError`  
+If BlackJAX rejects the value of an option, for example of `mass_matrix_estimation`.
 
 ## Notes
 
-- **Start the chains near the posterior.** All chains share one step size, and a chain that starts far out can stay at its start. Such a chain reports every draw as divergent. Give `MCMC.run` starts near the posterior that differ between chains (`init_params`).
-- **No `jitter_generator`.** BlackJAX's option is not offered: the function that the tuner returns for it holds a value of the compiled adaptation, and the sampling loop cannot use it.
+- Start the chains near the posterior, at points that differ (`init_params` of `MCMC.run`). All chains share one step size, and a chain that starts far out can stay at its start. Such a chain reports every draw as divergent.
+- BlackJAX's `jitter_generator` is not available, because the function that the tuner returns for it cannot leave the compiled adaptation.

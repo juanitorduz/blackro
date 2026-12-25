@@ -4,13 +4,11 @@ BlackJAX parameter names that the MCMC entries route, set or read by name.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L157-L217)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L137-L193)
 
 ``` python
 names.Parameter()
 ```
-
-An entry passes most keywords on without naming them. These are the ones with a place of their own: a tuner returns them, BlackJAX takes them outside the constructor, or the entry needs their value.
 
 ## Attributes
 

@@ -4,7 +4,7 @@ Run `blackjax.sgld`, stochastic gradient Langevin dynamics, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L111-L163)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L111-L162)
 
 ``` python
 sgmcmc.sgld(
@@ -20,13 +20,13 @@ sgmcmc.sgld(
 
 ## Parameters
 
-`model: Callable[…, Any]`  
+`model: Model`  
 NumPyro model that picks its own minibatch, as in [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md#blackro.sgmcmc.keyed_minibatch).
 
-`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`adaptation: Adaptation | None = None`  
 `None`, or a function `logdensity_fn -> AdaptationAlgorithm`. BlackJAX has no tuner for this sampler.
 
-`init_strategy: Callable[…, Any] = init_to_uniform`  
+`init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
 
 `cross_chain: bool = False`  
@@ -53,7 +53,7 @@ If `adaptation` is neither `None` nor a function.
 
 ## Notes
 
-The limits are those of [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md#blackro.sgmcmc.keyed_minibatch): a constant step size widens the draws, and the chain needs a start near the mode.
+The notes of [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md#blackro.sgmcmc.keyed_minibatch) on the step size and the start apply.
 
 ## Examples
 

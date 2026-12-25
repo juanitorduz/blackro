@@ -4,7 +4,7 @@ BlackJAX names of the sampler state that the package reads by name.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L89-L103)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L68-L82)
 
 ``` python
 names.State()

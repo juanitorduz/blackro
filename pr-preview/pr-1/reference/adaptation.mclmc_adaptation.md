@@ -4,7 +4,7 @@ Tune `L`, the step size and the diagonal preconditioner of `blackjax.mclmc`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L33-L139)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L29-L129)
 
 ``` python
 adaptation.mclmc_adaptation(
@@ -27,7 +27,7 @@ The options are those of `blackjax.mclmc_find_L_and_step_size`, which tunes in t
 
 ## Parameters
 
-`logdensity_fn: Callable[…, Array]`  
+`logdensity_fn: LogDensityFn`  
 Log density over the unconstrained position.
 
 `frac_tune1: float = 0.1`  
@@ -63,7 +63,7 @@ Integrator used while tuning. Give the same one to `blackjax.mclmc`.
 ## Returns
 
 `AdaptationAlgorithm`  
-Its `run(rng_key, position, num_steps)` takes the budget of sampler steps as its third argument. It spends the budget to within two steps when the fractions sum to at most 1, and returns `L`, `step_size` and `inverse_mass_matrix`.
+Its `run(rng_key, position, num_steps)` takes a budget of sampler steps, spends it to within two steps when the fractions sum to at most 1, and returns `L`, `step_size` and `inverse_mass_matrix`.
 
 ## Raises
 
@@ -72,6 +72,5 @@ If the three fractions are all zero.
 
 ## Notes
 
-- **The fractions are shares of the budget.** BlackJAX reads its step count as the length of the later sampling run and spends the three fractions of it, and a third of the second one again for the preconditioner. The wrapper passes the fractions on unchanged and chooses the step count so that the stages together spend the budget. For fractions that sum to at most 1, only the ratios between them matter. With a larger sum BlackJAX's rounding of the stage lengths can spend more than two steps above the budget.
-- **A step size of exactly zero is returned as NaN.** BlackJAX's tuner can collapse to a step size of zero, for example from a start far in the tails in single precision, and it leaves that check to the caller. The wrapper returns a step size that is zero or NaN as NaN, so that every later step reports a failure.
-- **Zero divergences do not prove that the chain moved.** A tiny positive step size is not marked. The chain then stays near its start and reports no failure, so look at the spread of the draws.
+- The fractions are relative shares of the budget. In BlackJAX they are fractions of the later sampling run, so the wrapper scales BlackJAX's step count until the stages together spend the budget.
+- BlackJAX's tuner can collapse to a step size of zero, for example from a start far in the tails. The wrapper returns such a step size as NaN, so that every later step reports a divergence. A tiny positive step size is not marked, so check the effective sample size.

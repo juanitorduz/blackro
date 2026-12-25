@@ -4,7 +4,7 @@ Result of [run](../reference/vi.VI.md#blackro.vi.VI.run); every leaf is an array
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L46-L69)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L33-L56)
 
 ``` python
 vi.VIResult()
@@ -12,13 +12,13 @@ vi.VIResult()
 
 ## Attributes
 
-`samples: dict[str, Array]`  
+`samples: Sites`  
 The sites of the model with one leading axis, the draws: the constrained latent sites and the deterministic sites, as `mcmc.get_samples()` returns them.
 
-`state: Any`  
+`state: PyTree`  
 The state that BlackJAX fitted.
 
-`info: Any`  
+`info: PyTree`  
 What BlackJAX reports about the fit: the objective of every step, or the path of Pathfinder. For [svgd](../reference/vi.svgd.md#blackro.vi.svgd) it is the mean log density of the particles after every step.
 
 `params: dict[str, Array]`  

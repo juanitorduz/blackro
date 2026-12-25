@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L619-L740" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L620-L737" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">smc</span><span class="op">.</span><span class="fu">inner_kernel_tuning</span>(</span>
@@ -275,11 +275,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites and a proper prior for each.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">smc_algorithm</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
+<dt><code><span class="doc-parameter-name">smc_algorithm</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">GenerateSamplingAPI</span></code></dt>
 <dd>
 <p>The BlackJAX algorithm to wrap, as in BlackJAX: <code>blackjax.tempered_smc</code>, <code>blackjax.adaptive_tempered_smc</code>, <code>blackjax.persistent_sampling_smc</code> or <code>blackjax.adaptive_persistent_sampling_smc</code>.</p>
 </dd>
@@ -287,7 +287,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Number of particles.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">schedule</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">schedule</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ArrayLike | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>The tempering parameters of the iterations, ending at exactly 1; for a wrapped algorithm with a fixed schedule, and only then.</p>
 </dd>
@@ -295,11 +295,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Largest number of iterations; for a wrapped algorithm that sets its own schedule, and only then. It has no default here.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">mcmc_step_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">mcmc_step_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">StepFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>The inner kernel, called as <code>mcmc_step_fn(rng_key, state, logdensity_fn, **parameters)</code>. Without the four arguments of the inner kernel the entry uses the default kernel, see <em>Notes</em>.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">mcmc_init_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">mcmc_init_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
 <p>Builds the state of the inner kernel, called as <code>mcmc_init_fn(position, logdensity_fn)</code>.</p>
 </dd>
@@ -311,7 +311,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>The parameters of the inner kernel for the first iteration.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Array]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
+<dt><code><span class="doc-parameter-name">resampling_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">ResamplingFn</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">resampling.systematic</span></code></dt>
 <dd>
 <p>A resampling function of <code>blackjax.smc.resampling</code>.</p>
 </dd>
@@ -339,11 +339,11 @@ An object whose <code>run(rng_key, *model_args, **model_kwargs)</code> returns a
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-<p>For a keyword that neither <code>blackjax.inner_kernel_tuning</code> nor <code>smc_algorithm</code> takes, a required argument of <code>smc_algorithm</code> that is missing, an inner kernel that is given in part, and a <code>schedule</code> or <code>max_iterations</code> that <code>smc_algorithm</code> does not use.</p>
+<p>For a keyword that neither <code>blackjax.inner_kernel_tuning</code> nor <code>smc_algorithm</code> takes, a required argument of <code>smc_algorithm</code> that is missing, an inner kernel that is given in part, a <code>schedule</code> or <code>max_iterations</code> that <code>smc_algorithm</code> does not use, and a size that is not an integer.</p>
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If <code>smc_algorithm</code> is not one of the four algorithms, or the schedule does not end at exactly 1.
+If <code>smc_algorithm</code> is not one of the four algorithms, for fewer than 2 particles, for <code>max_iterations</code> below 1, and if the schedule decreases, has a negative or <code>NaN</code> value, or does not end at exactly 1.
 </dd>
 </dl>
 </div>
@@ -351,9 +351,9 @@ If <code>smc_algorithm</code> is not one of the four algorithms, or the schedule
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>The default inner kernel is HMC with the mass matrix of the particles.</strong> After every iteration the inverse mass matrix is <code>blackjax.smc.tuning.from_particles.inverse_mass_matrix_from_particles(particles)</code>, the diagonal of their variances. The step size of 0.25 is then in units of the standard deviation of the particles, and a transition has 4 integration steps. On posteriors with 10, 30 and 60 parameters whose scales were 33 times apart, the acceptance rate stayed at 0.95 or more, and the mean error of the log evidence over 32 keys was at most 0.05 with 2,000 particles.</li>
-<li><strong>The update function does not see the previous parameters,</strong> so it can compute them from the particles and cannot adapt a step size from the acceptance rate.</li>
-<li><strong>Wrappers are not nested.</strong> <code>smc_returns_state_with_parameter_override</code> is not an argument of this entry.</li>
+<li>The default inner kernel is HMC with 4 integration steps. After every iteration its inverse mass matrix is the diagonal of the variances of the particles, so the step size of 0.25 is in units of their standard deviation.</li>
+<li>The update function does not see the previous parameters, so it cannot adapt a step size from the acceptance rate.</li>
+<li>Wrappers cannot be nested: <code>smc_returns_state_with_parameter_override</code> is not an argument.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

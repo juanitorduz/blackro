@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L393-L454" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L376-L435" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vi</span><span class="op">.</span><span class="fu">fullrank_vi</span>(</span>
@@ -264,19 +264,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX starts it with a unit covariance, so it needs more steps than the mean-field form when the posterior is narrow: on a regression with three sites and 100 rows, with <code>optax.adam(1e-2)</code>, it matched the posterior at 10,000 steps and not at 5,000, where the mean-field form matched at 500.</p>
+<p>The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX starts it with a unit covariance, so it can need many more steps than <a href="../reference/vi.meanfield_vi.html#blackro.vi.meanfield_vi" class="gdls-link gdls-code">meanfield_vi</a> when the posterior is narrow.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
 <div class="doc-definition-items">
 <dl>
-<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
+<dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Model</span></code></dt>
 <dd>
 <p>NumPyro model with continuous latent sites.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">optimizer</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">GradientTransformation</span></code></dt>
 <dd>
-<p>Optax optimizer of the objective. It has no default: a learning rate that suits one model does not suit the next.</p>
+<p>Optax optimizer of the objective, for example <code>optax.adam(1e-2)</code>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">num_steps</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span></code></dt>
 <dd>
@@ -290,9 +290,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Number of posterior draws of a run.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
+<dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitStrategy</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
-<p>NumPyro initialization strategy for the start.</p>
+<p>NumPyro initialization strategy, which only checks that the model has a valid start. BlackJAX starts the approximation at a mean of zero.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">**parameters</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
 <dd>
