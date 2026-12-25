@@ -1,6 +1,6 @@
 # names.Tempering
 
-BlackJAX names and blackro defaults of the entries of `blackro.smc`.
+BlackJAX names and BlackRo defaults of the entries of `blackro.smc`.
 
 Usage
 

@@ -1,8 +1,8 @@
-# Getting started with `blackro`
+# Getting started with BlackRo
 
-[`blackro`](https://github.com/juanitorduz/blackro) runs the algorithms of [BlackJAX](https://blackjax-devs.github.io/blackjax/) on a [NumPyro](https://num.pyro.ai/) model: `blackro.<name>(model, ...)` stands for `blackjax.<name>(logdensity_fn, ...)`. An MCMC sampler is a kernel for NumPyro's own `MCMC` class, so `Predictive`, `print_summary` and [ArviZ](https://python.arviz.org/) work as they do with `numpyro.infer.NUTS`.
+[BlackRo](https://github.com/juanitorduz/blackro) runs the algorithms of [BlackJAX](https://blackjax-devs.github.io/blackjax/) on a [NumPyro](https://num.pyro.ai/) model: `blackro.<name>(model, ...)` stands for `blackjax.<name>(logdensity_fn, ...)`. An MCMC sampler is a kernel for NumPyro's own `MCMC` class, so `Predictive`, `print_summary` and [ArviZ](https://python.arviz.org/) work as they do with `numpyro.infer.NUTS`.
 
-In this notebook we simulate a linear regression and fit it three times with `blackro`: with NUTS, with microcanonical Langevin Monte Carlo (MCLMC), and with HMC. We then fit the same model with NumPyro's NUTS and compare the four posteriors. At the end we run an algorithm that is not MCMC, sequential Monte Carlo, which also estimates the log evidence.
+In this notebook we simulate a linear regression and fit it three times with BlackRo: with NUTS, with microcanonical Langevin Monte Carlo (MCLMC), and with HMC. We then fit the same model with NumPyro's NUTS and compare the four posteriors. At the end we run an algorithm that is not MCMC, sequential Monte Carlo, which also estimates the log evidence.
 
 ## Prepare notebook
 
@@ -98,7 +98,7 @@ b \sim \text{Normal}(0, 2)
 
 The covariate has unit scale, so $`b`$ is the change of $`y`$ for one standard deviation of $`x`$. The outcome has a standard deviation of about two, so a prior scale of $`2`$ for $`a`$ and $`b`$ covers every plausible line without favoring one. The prior of $`\sigma`$ puts most of its mass below $`2`$, which is the scale of the outcome itself.
 
-The model function is plain NumPyro. `blackro` needs no change to it.
+The model function is plain NumPyro. BlackRo needs no change to it.
 
 ``` python
 def model(x: jax.Array, y: jax.Array | None = None) -> None:
@@ -165,7 +165,7 @@ Group: /
 │           mu        (chain, draw, mu_dim_0) float32 3MB 2.696 3.126 ... 2.0 0.2981
 │           sigma     (chain, draw) float32 16kB 0.5234 0.4626 0.5029 ... 0.5229 0.4867
 │       Attributes:
-│           created_at:                 2026-12-25T09:16:09.402448+00:00
+│           created_at:                 2026-12-25T14:23:56.541866+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -184,7 +184,7 @@ Group: /
 │           tree_depth              (chain, draw) int64 32kB 3 2 2 3 3 2 ... 2 2 2 2 3 3
 │           reached_max_tree_depth  (chain, draw) bool 4kB False False ... False False
 │       Attributes:
-│           created_at:                 2026-12-25T09:16:09.415862+00:00
+│           created_at:                 2026-12-25T14:23:56.555298+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -200,7 +200,7 @@ Group: /
 │       Data variables:
 │           obs      (chain, draw, obs_id) float32 3MB ...
 │       Attributes:
-│           created_at:                 2026-12-25T09:16:09.447366+00:00
+│           created_at:                 2026-12-25T14:23:56.589090+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -218,7 +218,7 @@ Group: /
 │           mu        (chain, draw, mu_dim_0) float32 3MB 2.696 3.126 ... 2.0 0.2981
 │           obs       (chain, draw, obs_id) float32 3MB 1.632 2.864 ... 2.69 0.1573
 │       Attributes:
-│           created_at:                 2026-12-25T09:16:09.448335+00:00
+│           created_at:                 2026-12-25T14:23:56.590418+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -232,7 +232,7 @@ Group: /
         Data variables:
             obs      (obs_id) float32 800B ...
         Attributes:
-            created_at:                 2026-12-25T09:16:09.448927+00:00
+            created_at:                 2026-12-25T14:23:56.591598+00:00
             creation_library:           ArviZ
             creation_library_version:   1.4.0
             creation_library_language:  Python
@@ -342,7 +342,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T09:16:09.402448+00:00
+2026-12-25T14:23:56.541866+00:00
 
 creation_library  
 ArviZ
@@ -460,7 +460,7 @@ False False False ... False False
 Attributes: (7)
 
 created_at  
-2026-12-25T09:16:09.415862+00:00
+2026-12-25T14:23:56.555298+00:00
 
 creation_library  
 ArviZ
@@ -543,7 +543,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T09:16:09.447366+00:00
+2026-12-25T14:23:56.589090+00:00
 
 creation_library  
 ArviZ
@@ -651,7 +651,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T09:16:09.448335+00:00
+2026-12-25T14:23:56.590418+00:00
 
 creation_library  
 ArviZ
@@ -708,7 +708,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T09:16:09.448927+00:00
+2026-12-25T14:23:56.591598+00:00
 
 creation_library  
 ArviZ
@@ -738,7 +738,7 @@ nuts_divergences = int(nuts_idata["sample_stats"]["diverging"].sum())
 
 pc = az.plot_trace(nuts_idata, var_names=var_names, figure_kwargs={"figsize": (10, 7)})
 pc.viz["figure"].item().suptitle(
-    f"blackro NUTS trace ({nuts_divergences} divergences)", fontweight="bold"
+    f"BlackRo NUTS trace ({nuts_divergences} divergences)", fontweight="bold"
 )
 ```
 
@@ -803,9 +803,9 @@ The next figure compares the four posteriors of $`a`$, $`b`$ and $`\sigma`$. The
 
 ``` python
 idatas = {
-    "blackro NUTS": nuts_idata,
-    "blackro MCLMC": mclmc_idata,
-    "blackro HMC": hmc_idata,
+    "BlackRo NUTS": nuts_idata,
+    "BlackRo MCLMC": mclmc_idata,
+    "BlackRo HMC": hmc_idata,
     "NumPyro NUTS": numpyro_idata,
 }
 true_values = {"a": a_true, "b": b_true, "sigma": sigma_true}
@@ -859,13 +859,13 @@ pd.concat(
 |               |           | mean  | sd    | ess_bulk | r_hat |
 |---------------|-----------|-------|-------|----------|-------|
 | sampler       | parameter |       |       |          |       |
-| blackro NUTS  | a         | 1.036 | 0.036 | 3564.0   | 1.0   |
+| BlackRo NUTS  | a         | 1.036 | 0.036 | 3564.0   | 1.0   |
 |               | b         | 2.078 | 0.037 | 3453.0   | 1.0   |
 |               | sigma     | 0.514 | 0.026 | 3601.0   | 1.0   |
-| blackro MCLMC | a         | 1.038 | 0.036 | 1797.0   | 1.0   |
+| BlackRo MCLMC | a         | 1.038 | 0.036 | 1797.0   | 1.0   |
 |               | b         | 2.078 | 0.036 | 1619.0   | 1.0   |
 |               | sigma     | 0.513 | 0.026 | 1242.0   | 1.0   |
-| blackro HMC   | a         | 1.037 | 0.037 | 3013.0   | 1.0   |
+| BlackRo HMC   | a         | 1.037 | 0.037 | 3013.0   | 1.0   |
 |               | b         | 2.078 | 0.036 | 3766.0   | 1.0   |
 |               | sigma     | 0.514 | 0.025 | 3195.0   | 1.0   |
 | NumPyro NUTS  | a         | 1.036 | 0.036 | 3787.0   | 1.0   |
@@ -876,7 +876,7 @@ The posterior means agree to within $`0.002`$: `a` is between $`1.036`$ and $`1.
 
 ## Posterior predictive check
 
-The last check uses the posterior predictive draws of the `blackro` NUTS fit. The next figure shows the observations against the posterior predictive mean and the $`94\%`$ HDI of the posterior predictive distribution, over the covariate $`x`$.
+The last check uses the posterior predictive draws of the BlackRo NUTS fit. The next figure shows the observations against the posterior predictive mean and the $`94\%`$ HDI of the posterior predictive distribution, over the covariate $`x`$.
 
 ``` python
 obs_predictive = nuts_idata["posterior_predictive"]["obs"]
@@ -932,7 +932,7 @@ assert bool(smc_result.converged)
 
 The result holds the posterior draws on the sites of the model, as `mcmc.get_samples()` does. These draws have no chains, so ArviZ takes them through [`blackro.inference_adapter`](../../reference/util.inference_adapter.md), and the tree has one [sample](../../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.sample) dimension.
 
-The next figure shows the SMC posterior of each parameter as a line, on top of the `blackro` NUTS posterior as a filled histogram. The dashed line is the true value. The title of each panel gives the two posterior means, and the title of the figure gives the log evidence and the number of tempering steps.
+The next figure shows the SMC posterior of each parameter as a line, on top of the BlackRo NUTS posterior as a filled histogram. The dashed line is the true value. The title of each panel gives the two posterior means, and the title of the figure gives the log evidence and the number of tempering steps.
 
 ``` python
 smc_idata = az.from_numpyro(
@@ -943,7 +943,7 @@ nuts_samples = nuts_mcmc.get_samples()
 fig, axes = plt.subplots(ncols=3, figsize=(12, 4), layout="constrained")
 
 for ax, name in zip(axes, var_names, strict=True):
-    ax.hist(nuts_samples[name], bins=40, density=True, color="C0", alpha=0.5, label="blackro NUTS")
+    ax.hist(nuts_samples[name], bins=40, density=True, color="C0", alpha=0.5, label="BlackRo NUTS")
     ax.hist(
         smc_idata["posterior"][name],
         bins=40,
@@ -951,7 +951,7 @@ for ax, name in zip(axes, var_names, strict=True):
         histtype="step",
         color="C1",
         linewidth=2,
-        label="blackro adaptive tempered SMC",
+        label="BlackRo adaptive tempered SMC",
     )
     ax.axvline(true_values[name], color="black", linestyle="--", label="true value")
     ax.set(

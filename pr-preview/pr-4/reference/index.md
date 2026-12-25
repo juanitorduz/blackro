@@ -269,7 +269,7 @@ NumPyro site types that the package matches in a model trace.
 BlackJAX parameter names that the MCMC entries route, set or read by name.
 
 [names.Tempering](names.Tempering.md#blackro.names.Tempering)  
-BlackJAX names and blackro defaults of the entries of `blackro.smc`.
+BlackJAX names and BlackRo defaults of the entries of `blackro.smc`.
 
 [names.DEFAULT](names.DEFAULT.md#blackro.names.DEFAULT)  
 Value of `adaptation` that selects the default tuner of an MCMC entry.
