@@ -86,7 +86,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-b8e68d4586fb39b636a9406a424cddd8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-fdadf7b48734f0b19d9821772af1bfab.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -234,8 +234,13 @@ section.level2:first-of-type > h2:first-child,
 </div></div><section id="blackro" class="level1">
 <h1>blackro</h1>
 <p><a href="https://github.com/juanitorduz/blackro/actions/workflows/ci.yml"><img src="https://github.com/juanitorduz/blackro/actions/workflows/ci.yml/badge.svg" class="img-fluid" alt="ci"></a> <a href="https://juanitorduz.github.io/blackro/"><img src="https://github.com/juanitorduz/blackro/actions/workflows/docs.yml/badge.svg" class="img-fluid" alt="docs"></a></p>
-<p>Run <a href="https://github.com/blackjax-devs/blackjax">BlackJAX</a> samplers on <a href="https://github.com/pyro-ppl/numpyro">NumPyro</a> models with NumPyro’s own <code>MCMC</code>.</p>
-<p>You write the model in NumPyro and pick the sampler from BlackJAX. <code>numpyro.infer.MCMC</code> drives the run, so chain methods, <code>Predictive</code>, <code>print_summary</code> and the ArviZ converter work as with <code>numpyro.infer.NUTS</code>. The package depends on <code>blackjax</code> and <code>numpyro</code> only.</p>
+<p>Run <a href="https://github.com/blackjax-devs/blackjax">BlackJAX</a> algorithms on <a href="https://github.com/pyro-ppl/numpyro">NumPyro</a> models: <code>blackro.&lt;name&gt;(model, ...)</code> stands for <code>blackjax.&lt;name&gt;(logdensity_fn, ...)</code>.</p>
+<p>You write the model in NumPyro and pick the algorithm from BlackJAX, with BlackJAX’s argument names. blackro builds what BlackJAX needs from the model and returns what NumPyro and ArviZ read:</p>
+<ul>
+<li><strong>MCMC and stochastic gradient samplers</strong> return a kernel for <code>numpyro.infer.MCMC</code>, so chain methods, <code>Predictive</code>, <code>print_summary</code> and the ArviZ converter work as with <code>numpyro.infer.NUTS</code>.</li>
+<li><strong>Variational inference, sequential Monte Carlo and nested sampling</strong> return an object with <code>run(rng_key, *model_args)</code>. The result holds the draws on the sites of the model, and <code>run</code> can be wrapped in <code>jax.jit</code> and <code>jax.vmap</code>.</li>
+</ul>
+<p>The package depends on <code>blackjax</code> and <code>numpyro</code> only.</p>
 <section id="installation" class="level2">
 <h2 class="anchored" data-anchor-id="installation">Installation</h2>
 <div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install blackro</span></code></pre></div>
@@ -259,30 +264,95 @@ section.level2:first-of-type > h2:first-child,
 <span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span></span>
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> x <span class="op">=</span> random.normal(random.key(<span class="dv">0</span>), (<span class="dv">100</span>,))</span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> y <span class="op">=</span> <span class="fl">1.0</span> <span class="op">+</span> <span class="fl">2.0</span> <span class="op">*</span> x <span class="op">+</span> <span class="fl">0.5</span> <span class="op">*</span> random.normal(random.key(<span class="dv">1</span>), (<span class="dv">100</span>,))</span></code></pre></div>
-<p>BlackJAX’s NUTS with window adaptation. <code>num_warmup</code> is the budget of the adaptation:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> mcmc <span class="op">=</span> MCMC(blackro.NUTS(model), num_warmup<span class="op">=</span><span class="dv">500</span>, num_samples<span class="op">=</span><span class="dv">500</span>, progress_bar<span class="op">=</span><span class="va">False</span>)</span>
+<section id="mcmc" class="level3">
+<h3 class="anchored" data-anchor-id="mcmc">MCMC</h3>
+<p>BlackJAX’s NUTS with its window adaptation. <code>num_warmup</code> is the budget of the adaptation:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> mcmc <span class="op">=</span> MCMC(blackro.nuts(model), num_warmup<span class="op">=</span><span class="dv">500</span>, num_samples<span class="op">=</span><span class="dv">500</span>, progress_bar<span class="op">=</span><span class="va">False</span>)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> mcmc.run(random.key(<span class="dv">2</span>), x, y, extra_fields<span class="op">=</span>(<span class="st">"num_steps"</span>, <span class="st">"energy"</span>))</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="bu">sorted</span>(mcmc.get_samples())</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>[<span class="st">'a'</span>, <span class="st">'b'</span>, <span class="st">'sigma'</span>]</span></code></pre></div>
-<p>Microcanonical Langevin Monte Carlo, with its own adaptation:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> mcmc <span class="op">=</span> MCMC(blackro.MCLMC(model), num_warmup<span class="op">=</span><span class="dv">500</span>, num_samples<span class="op">=</span><span class="dv">500</span>, progress_bar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> mcmc.run(random.key(<span class="dv">3</span>), x, y)</span></code></pre></div>
-<p>Any other BlackJAX sampler or adaptation, with BlackJAX’s parameter names:</p>
+<p>Options of the sampler and of its adaptation are keywords of the entry, under BlackJAX’s names. A name that BlackJAX does not have fails when the entry is built:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> kernel <span class="op">=</span> blackro.nuts(model, target_acceptance_rate<span class="op">=</span><span class="fl">0.9</span>, max_num_doublings<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> blackro.nuts(model, target_accept_prob<span class="op">=</span><span class="fl">0.9</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>Traceback (most recent call last):</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    ...</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="pp">TypeError</span>: nuts() got unexpected keyword arguments [<span class="st">'target_accept_prob'</span>]<span class="op">;</span> it takes [...]</span></code></pre></div>
+<p>A sampler without a tuner takes fixed parameters, and any BlackJAX adaptation can be passed as <code>adaptation</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="im">import</span> blackjax</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="im">from</span> functools <span class="im">import</span> partial</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> low_rank <span class="op">=</span> partial(blackjax.window_adaptation_low_rank, blackjax.nuts)</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> kernel <span class="op">=</span> blackro.BlackJAXKernel(model, blackjax.nuts, low_rank, max_num_doublings<span class="op">=</span><span class="dv">8</span>)</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> mcmc <span class="op">=</span> MCMC(kernel, num_warmup<span class="op">=</span><span class="dv">500</span>, num_samples<span class="op">=</span><span class="dv">500</span>, progress_bar<span class="op">=</span><span class="va">False</span>)</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> mcmc.run(random.key(<span class="dv">4</span>), x, y)</span></code></pre></div>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> kernel <span class="op">=</span> blackro.slice_sampling(model, width<span class="op">=</span><span class="fl">0.2</span>)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> low_rank <span class="op">=</span> partial(blackjax.window_adaptation_low_rank, blackjax.nuts)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> mcmc <span class="op">=</span> MCMC(</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>...     blackro.nuts(model, adaptation<span class="op">=</span>low_rank), num_warmup<span class="op">=</span><span class="dv">500</span>, num_samples<span class="op">=</span><span class="dv">500</span>, progress_bar<span class="op">=</span><span class="va">False</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>... )</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> mcmc.run(random.key(<span class="dv">3</span>), x, y)</span></code></pre></div>
 <p>For parallel chains on a CPU, call <code>numpyro.set_host_device_count(n)</code> before you import <code>blackjax</code> or <code>blackro</code>: BlackJAX starts the JAX backend when it is imported, and the call has no effect after that. <code>chain_method="vectorized"</code> needs no such call.</p>
-<p>A run converts to an ArviZ <code>DataTree</code> like any NumPyro run (<code>pip install arviz</code>):</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="im">import</span> arviz <span class="im">as</span> az</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> idata <span class="op">=</span> az.from_numpyro(mcmc)</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="bu">sorted</span>(idata.children)</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>[<span class="st">'observed_data'</span>, <span class="st">'posterior'</span>, <span class="st">'sample_stats'</span>]</span></code></pre></div>
-<p>The <a href="https://juanitorduz.github.io/blackro/">documentation</a> has the API reference and one example notebook. The docstrings of the reference carry examples for stochastic gradient samplers with minibatches and for the inputs of BlackJAX’s SMC and nested sampling.</p>
+</section>
+<section id="sequential-monte-carlo-nested-sampling-and-variational-inference" class="level3">
+<h3 class="anchored" data-anchor-id="sequential-monte-carlo-nested-sampling-and-variational-inference">Sequential Monte Carlo, nested sampling and variational inference</h3>
+<p>Adaptive tempered SMC returns posterior draws and the log evidence. <code>converged</code> says whether the run reached the posterior:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> smc <span class="op">=</span> blackro.adaptive_tempered_smc(model, num_particles<span class="op">=</span><span class="dv">500</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> result <span class="op">=</span> smc.run(random.key(<span class="dv">4</span>), x, y)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="bu">bool</span>(result.converged), result.samples[<span class="st">"a"</span>].shape, result.log_evidence.shape</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>(<span class="va">True</span>, (<span class="dv">500</span>,), ())</span></code></pre></div>
+<p>A variational entry also has a NumPyro guide, for <code>Predictive</code> and for <code>arviz.from_numpyro_svi</code>:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="im">import</span> optax</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="im">from</span> numpyro.infer <span class="im">import</span> Predictive</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> vi <span class="op">=</span> blackro.meanfield_vi(model, optimizer<span class="op">=</span>optax.adam(<span class="fl">1e-2</span>), num_steps<span class="op">=</span><span class="dv">2_000</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> fit <span class="op">=</span> vi.run(random.key(<span class="dv">5</span>), x, y)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> predictive <span class="op">=</span> Predictive(model, guide<span class="op">=</span>vi.guide, params<span class="op">=</span>fit.params, num_samples<span class="op">=</span><span class="dv">200</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> predictive(random.key(<span class="dv">6</span>), x)[<span class="st">"obs"</span>].shape</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>(<span class="dv">200</span>, <span class="dv">100</span>)</span></code></pre></div>
+</section>
+<section id="arviz" class="level3">
+<h3 class="anchored" data-anchor-id="arviz">ArviZ</h3>
+<p>An MCMC run converts like any NumPyro run, and the draws of every other run convert through an adapter (<code>pip install arviz</code>):</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="im">import</span> arviz <span class="im">as</span> az</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="bu">sorted</span>(az.from_numpyro(mcmc).children)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>[<span class="st">'observed_data'</span>, <span class="st">'posterior'</span>, <span class="st">'sample_stats'</span>]</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> adapter <span class="op">=</span> blackro.inference_adapter(model, result.samples, model_args<span class="op">=</span>(x, y))</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> idata <span class="op">=</span> az.from_numpyro(adapter, log_likelihood<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> idata[<span class="st">"posterior"</span>][<span class="st">"a"</span>].dims</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>(<span class="st">'sample'</span>,)</span></code></pre></div>
+</section>
+</section>
+<section id="what-is-covered" class="level2">
+<h2 class="anchored" data-anchor-id="what-is-covered">What is covered</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>BlackJAX family</th>
+<th>Entries</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>MCMC</td>
+<td><a href="./reference/mcmc.nuts.html#blackro.mcmc.nuts" class="gdls-link gdls-code">nuts</a>, <a href="./reference/mcmc.hmc.html#blackro.mcmc.hmc" class="gdls-link gdls-code">hmc</a>, <a href="./reference/mcmc.mclmc.html#blackro.mcmc.mclmc" class="gdls-link gdls-code">mclmc</a>, <a href="./reference/mcmc.adjusted_mclmc.html#blackro.mcmc.adjusted_mclmc" class="gdls-link gdls-code">adjusted_mclmc</a>, <a href="./reference/mcmc.adjusted_mclmc_dynamic.html#blackro.mcmc.adjusted_mclmc_dynamic" class="gdls-link gdls-code">adjusted_mclmc_dynamic</a> (each with a default tuner), <a href="./reference/mcmc.mhmc.html#blackro.mcmc.mhmc" class="gdls-link gdls-code">mhmc</a>, <a href="./reference/mcmc.dhmc.html#blackro.mcmc.dhmc" class="gdls-link gdls-code">dhmc</a>, <a href="./reference/mcmc.dmhmc.html#blackro.mcmc.dmhmc" class="gdls-link gdls-code">dmhmc</a>, <a href="./reference/mcmc.rmhmc.html#blackro.mcmc.rmhmc" class="gdls-link gdls-code">rmhmc</a>, <a href="./reference/mcmc.ghmc.html#blackro.mcmc.ghmc" class="gdls-link gdls-code">ghmc</a>, <a href="./reference/mcmc.mala.html#blackro.mcmc.mala" class="gdls-link gdls-code">mala</a>, <a href="./reference/mcmc.barker.html#blackro.mcmc.barker" class="gdls-link gdls-code">barker</a>, <a href="./reference/mcmc.rmh.html#blackro.mcmc.rmh" class="gdls-link gdls-code">rmh</a>, <a href="./reference/mcmc.irmh.html#blackro.mcmc.irmh" class="gdls-link gdls-code">irmh</a>, <a href="./reference/mcmc.additive_step_random_walk.html#blackro.mcmc.additive_step_random_walk" class="gdls-link gdls-code">additive_step_random_walk</a>, <a href="./reference/mcmc.slice_sampling.html#blackro.mcmc.slice_sampling" class="gdls-link gdls-code">slice_sampling</a>, <a href="./reference/mcmc.coordinate_slice.html#blackro.mcmc.coordinate_slice" class="gdls-link gdls-code">coordinate_slice</a>, <a href="./reference/mcmc.gist_step_size.html#blackro.mcmc.gist_step_size" class="gdls-link gdls-code">gist_step_size</a>, <a href="./reference/mcmc.gist_trajectory_length.html#blackro.mcmc.gist_trajectory_length" class="gdls-link gdls-code">gist_trajectory_length</a>, <a href="./reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="gdls-link gdls-code">elliptical_slice</a>, <a href="./reference/mcmc.mgrad_gaussian.html#blackro.mcmc.mgrad_gaussian" class="gdls-link gdls-code">mgrad_gaussian</a>, <a href="./reference/mcmc.laplace_hmc.html#blackro.mcmc.laplace_hmc" class="gdls-link gdls-code">laplace_hmc</a>, <a href="./reference/mcmc.laplace_mhmc.html#blackro.mcmc.laplace_mhmc" class="gdls-link gdls-code">laplace_mhmc</a>, <a href="./reference/mcmc.laplace_dhmc.html#blackro.mcmc.laplace_dhmc" class="gdls-link gdls-code">laplace_dhmc</a>, <a href="./reference/mcmc.laplace_dmhmc.html#blackro.mcmc.laplace_dmhmc" class="gdls-link gdls-code">laplace_dmhmc</a></td>
+</tr>
+<tr class="even">
+<td>Stochastic gradient MCMC</td>
+<td><a href="./reference/sgmcmc.sgld.html#blackro.sgmcmc.sgld" class="gdls-link gdls-code">sgld</a>, <a href="./reference/sgmcmc.sghmc.html#blackro.sgmcmc.sghmc" class="gdls-link gdls-code">sghmc</a>, <a href="./reference/sgmcmc.sgnht.html#blackro.sgmcmc.sgnht" class="gdls-link gdls-code">sgnht</a>, <a href="./reference/sgmcmc.csgld.html#blackro.sgmcmc.csgld" class="gdls-link gdls-code">csgld</a></td>
+</tr>
+<tr class="odd">
+<td>Variational inference</td>
+<td><a href="./reference/vi.meanfield_vi.html#blackro.vi.meanfield_vi" class="gdls-link gdls-code">meanfield_vi</a>, <a href="./reference/vi.fullrank_vi.html#blackro.vi.fullrank_vi" class="gdls-link gdls-code">fullrank_vi</a>, <a href="./reference/vi.pathfinder.html#blackro.vi.pathfinder" class="gdls-link gdls-code">pathfinder</a>, <a href="./reference/vi.multipathfinder.html#blackro.vi.multipathfinder" class="gdls-link gdls-code">multipathfinder</a>, <a href="./reference/vi.svgd.html#blackro.vi.svgd" class="gdls-link gdls-code">svgd</a></td>
+</tr>
+<tr class="even">
+<td>Sequential Monte Carlo</td>
+<td><a href="./reference/smc.tempered_smc.html#blackro.smc.tempered_smc" class="gdls-link gdls-code">tempered_smc</a>, <a href="./reference/smc.adaptive_tempered_smc.html#blackro.smc.adaptive_tempered_smc" class="gdls-link gdls-code">adaptive_tempered_smc</a>, <a href="./reference/smc.persistent_sampling_smc.html#blackro.smc.persistent_sampling_smc" class="gdls-link gdls-code">persistent_sampling_smc</a>, <a href="./reference/smc.adaptive_persistent_sampling_smc.html#blackro.smc.adaptive_persistent_sampling_smc" class="gdls-link gdls-code">adaptive_persistent_sampling_smc</a>, <a href="./reference/smc.inner_kernel_tuning.html#blackro.smc.inner_kernel_tuning" class="gdls-link gdls-code">inner_kernel_tuning</a>, <a href="./reference/smc.pretuning.html#blackro.smc.pretuning" class="gdls-link gdls-code">pretuning</a></td>
+</tr>
+<tr class="odd">
+<td>Nested sampling</td>
+<td><a href="./reference/ns.nss.html#blackro.ns.nss" class="gdls-link gdls-code">nss</a>, <a href="./reference/ns.nsswig.html#blackro.ns.nsswig" class="gdls-link gdls-code">nsswig</a></td>
+</tr>
+</tbody>
+</table>
+<p>Three BlackJAX algorithms have no entry, because BlackJAX’s own result is wrong or limited for them and blackro never replaces BlackJAX’s arithmetic: <code>orbital_hmc</code>, <code>schrodinger_follmer</code> and <code>partial_posteriors_smc</code>. An algorithm without an entry still runs through <a href="./reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel" class="gdls-link gdls-code">blackro.BlackJAXKernel</a> (MCMC), <a href="./reference/vi.VI.html#blackro.vi.VI" class="gdls-link gdls-code">blackro.VI</a> (an approximation of your own) or <a href="./reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="gdls-link gdls-code">blackro.prior_and_likelihood</a> (the inputs of a particle sampler).</p>
+<p>The <a href="https://juanitorduz.github.io/blackro/">documentation</a> has the API reference and one example notebook. The limits of each algorithm are in the <code>Notes</code> of its docstring.</p>
 </section>
 <section id="license" class="level2">
 <h2 class="anchored" data-anchor-id="license">License</h2>

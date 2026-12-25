@@ -4,7 +4,7 @@
 
 | Package    | Version Constraint | Last Published | PyPI |
 |------------|--------------------|----------------|------|
-| `blackjax` | `<2,>=1.6.1`       | 2026-10-02     |      |
+| `blackjax` | `<2,>=1.7.0`       | 2026-10-02     |      |
 | `numpyro`  | `>=0.22.0`         | 2026-12-22     |      |
 
 ## Optional Dependencies

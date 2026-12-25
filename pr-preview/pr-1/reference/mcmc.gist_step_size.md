@@ -1,0 +1,44 @@
+# mcmc.gist_step_size()
+
+Run `blackjax.gist_step_size`, GIST with a self-tuned step size, on a NumPyro model.
+
+Usage
+
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1317-L1351)
+
+``` python
+mcmc.gist_step_size(
+    model,
+    *,
+    adaptation=None,
+    init_strategy=init_to_uniform,
+    cross_chain=False,
+    validate_grad=True,
+    **parameters,
+)
+```
+
+## Parameters
+
+`model: Callable[…, Any]`  
+NumPyro model.
+
+`adaptation: Callable[…, AdaptationAlgorithm] | None = None`  
+`None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
+
+`init_strategy: Callable[…, Any] = init_to_uniform`  
+NumPyro initialization strategy.
+
+`cross_chain: bool = False`  
+Hand all chains to one adaptation. Needs `chain_method="vectorized"`.
+
+`validate_grad: bool = True`  
+Whether the starting point must have finite gradients.
+
+`**parameters: Any`  
+Parameters of `blackjax.gist_step_size` under BlackJAX's names: `inverse_mass_matrix` and `initial_step_size` (required), `num_integration_steps`, `criterion`, `max_search_steps`, `divergence_threshold` and `integrator`.
+
+## Returns
+
+`BlackJAXKernel`  
+A kernel for `numpyro.infer.MCMC`.

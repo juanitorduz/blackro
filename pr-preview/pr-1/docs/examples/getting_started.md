@@ -1,8 +1,8 @@
 # Getting started with `blackro`
 
-[`blackro`](https://github.com/juanitorduz/blackro) runs the samplers of [BlackJAX](https://blackjax-devs.github.io/blackjax/) on a [NumPyro](https://num.pyro.ai/) model. The sampler is a kernel for NumPyro's own `MCMC` class, so `Predictive`, `print_summary` and [ArviZ](https://python.arviz.org/) work as they do with `numpyro.infer.NUTS`.
+[`blackro`](https://github.com/juanitorduz/blackro) runs the algorithms of [BlackJAX](https://blackjax-devs.github.io/blackjax/) on a [NumPyro](https://num.pyro.ai/) model: `blackro.<name>(model, ...)` stands for `blackjax.<name>(logdensity_fn, ...)`. An MCMC sampler is a kernel for NumPyro's own `MCMC` class, so `Predictive`, `print_summary` and [ArviZ](https://python.arviz.org/) work as they do with `numpyro.infer.NUTS`.
 
-In this notebook we simulate a linear regression and fit it three times with `blackro`: with NUTS, with microcanonical Langevin Monte Carlo (MCLMC), and with an HMC kernel that we assemble from BlackJAX parts. We then fit the same model with NumPyro's NUTS and compare the four posteriors.
+In this notebook we simulate a linear regression and fit it three times with `blackro`: with NUTS, with microcanonical Langevin Monte Carlo (MCLMC), and with HMC. We then fit the same model with NumPyro's NUTS and compare the four posteriors. At the end we run an algorithm that is not MCMC, sequential Monte Carlo, which also estimates the log evidence.
 
 ## Prepare notebook
 
@@ -18,10 +18,7 @@ import numpyro
 
 numpyro.set_host_device_count(n=4)
 
-from functools import partial
-
 import arviz as az
-import blackjax
 import jax
 import matplotlib.pyplot as plt
 import numpyro.distributions as dist
@@ -67,7 +64,7 @@ ax.scatter(x, y, color="C0", alpha=0.6, label="observations")
 ax.axline((0.0, a_true), slope=b_true, color="black", linestyle="--", label="true mean")
 ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))
 ax.set(xlabel="x", ylabel="y")
-ax.set_title("Simulated data", fontweight="bold");
+ax.set_title("Simulated data", fontweight="bold")
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-4-output-1.png)
@@ -127,16 +124,16 @@ def model(x: jax.Array, y: jax.Array | None = None) -> None:
 
 ## NUTS
 
-We start with [`blackro.NUTS`](../../reference/mcmc.NUTS.md), which is BlackJAX's NUTS with BlackJAX's window adaptation. It goes into `MCMC` in the place of `numpyro.infer.NUTS`. Two points differ from NumPyro's kernel:
+We start with [`blackro.nuts`](../../reference/mcmc.nuts.md), which is BlackJAX's NUTS with BlackJAX's window adaptation. It goes into `MCMC` in the place of `numpyro.infer.NUTS`. Two points differ from NumPyro's kernel:
 
 - `num_warmup` is the budget of the window adaptation: the adaptation spends these steps to tune the step size and the mass matrix.
-- The parameters keep BlackJAX's names, for example `target_acceptance_rate` where NumPyro says `target_accept_prob`.
+- The parameters keep BlackJAX's names, for example `target_acceptance_rate` where NumPyro says `target_accept_prob`. They are keywords of [blackro.nuts](../../reference/mcmc.nuts.md#blackro.mcmc.nuts), and a name that BlackJAX does not have raises an error when the kernel is built.
 
 The `extra_fields` have NumPyro's names, so that ArviZ finds them.
 
 ``` python
 nuts_mcmc = MCMC(
-    blackro.NUTS(model), num_warmup=1_000, num_samples=1_000, num_chains=4, progress_bar=False
+    blackro.nuts(model), num_warmup=1_000, num_samples=1_000, num_chains=4, progress_bar=False
 )
 
 rng_key, rng_subkey = random.split(rng_key)
@@ -168,7 +165,7 @@ Group: /
 │           mu        (chain, draw, mu_dim_0) float32 3MB 2.696 3.126 ... 2.0 0.2981
 │           sigma     (chain, draw) float32 16kB 0.5234 0.4626 0.5029 ... 0.5229 0.4867
 │       Attributes:
-│           created_at:                 2026-12-24T22:09:41.042171+00:00
+│           created_at:                 2026-12-25T07:40:13.781091+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -187,7 +184,7 @@ Group: /
 │           tree_depth              (chain, draw) int64 32kB 3 2 2 3 3 2 ... 2 2 2 2 3 3
 │           reached_max_tree_depth  (chain, draw) bool 4kB False False ... False False
 │       Attributes:
-│           created_at:                 2026-12-24T22:09:41.055664+00:00
+│           created_at:                 2026-12-25T07:40:13.793688+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -203,7 +200,7 @@ Group: /
 │       Data variables:
 │           obs      (chain, draw, obs_id) float32 3MB ...
 │       Attributes:
-│           created_at:                 2026-12-24T22:09:41.088850+00:00
+│           created_at:                 2026-12-25T07:40:13.824246+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -221,7 +218,7 @@ Group: /
 │           mu        (chain, draw, mu_dim_0) float32 3MB 2.696 3.126 ... 2.0 0.2981
 │           obs       (chain, draw, obs_id) float32 3MB 1.632 2.864 ... 2.69 0.1573
 │       Attributes:
-│           created_at:                 2026-12-24T22:09:41.089875+00:00
+│           created_at:                 2026-12-25T07:40:13.825184+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -235,7 +232,7 @@ Group: /
         Data variables:
             obs      (obs_id) float32 800B ...
         Attributes:
-            created_at:                 2026-12-24T22:09:41.090490+00:00
+            created_at:                 2026-12-25T07:40:13.825772+00:00
             creation_library:           ArviZ
             creation_library_version:   1.4.0
             creation_library_language:  Python
@@ -345,7 +342,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-24T22:09:41.042171+00:00
+2026-12-25T07:40:13.781091+00:00
 
 creation_library  
 ArviZ
@@ -463,7 +460,7 @@ False False False ... False False
 Attributes: (7)
 
 created_at  
-2026-12-24T22:09:41.055664+00:00
+2026-12-25T07:40:13.793688+00:00
 
 creation_library  
 ArviZ
@@ -546,7 +543,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-24T22:09:41.088850+00:00
+2026-12-25T07:40:13.824246+00:00
 
 creation_library  
 ArviZ
@@ -654,7 +651,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-24T22:09:41.089875+00:00
+2026-12-25T07:40:13.825184+00:00
 
 creation_library  
 ArviZ
@@ -711,7 +708,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-24T22:09:41.090490+00:00
+2026-12-25T07:40:13.825772+00:00
 
 creation_library  
 ArviZ
@@ -742,7 +739,7 @@ nuts_divergences = int(nuts_idata["sample_stats"]["diverging"].sum())
 pc = az.plot_trace(nuts_idata, var_names=var_names, figure_kwargs={"figsize": (10, 7)})
 pc.viz["figure"].item().suptitle(
     f"blackro NUTS trace ({nuts_divergences} divergences)", fontweight="bold"
-);
+)
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-8-output-1.png)
@@ -751,11 +748,11 @@ The fit has $`0`$ divergences. The four chains overlap and show no trend: they a
 
 ## MCLMC
 
-[`blackro.MCLMC`](../../reference/mcmc.MCLMC.md) is BlackJAX's microcanonical Langevin Monte Carlo with its own adaptation. MCLMC has no accept/reject step, so every step is cheap, and its draws carry a small bias that the `desired_energy_var` parameter controls. The adaptation is also the burn-in, so the sampler needs standardized data, as we have here. The run and the conversion are the same as for NUTS. MCLMC has no [num_steps](../../reference/blackro.mcmc.KernelState.num_steps.md) or [energy](../../reference/blackro.mcmc.KernelState.energy.md), so we ask for no extra fields.
+[`blackro.mclmc`](../../reference/mcmc.mclmc.md) is BlackJAX's microcanonical Langevin Monte Carlo with its own adaptation. MCLMC has no accept/reject step, so every step is cheap, and its draws carry a small bias that the `desired_energy_var` parameter controls. The adaptation is also the burn-in, so the sampler needs standardized data, as we have here. The run and the conversion are the same as for NUTS. MCLMC has no [num_steps](../../reference/blackro.mcmc.KernelState.num_steps.md) or [energy](../../reference/blackro.mcmc.KernelState.energy.md), so we ask for no extra fields.
 
 ``` python
 mclmc_mcmc = MCMC(
-    blackro.MCLMC(model), num_warmup=1_000, num_samples=1_000, num_chains=4, progress_bar=False
+    blackro.mclmc(model), num_warmup=1_000, num_samples=1_000, num_chains=4, progress_bar=False
 )
 
 rng_key, rng_subkey = random.split(rng_key)
@@ -766,15 +763,16 @@ mclmc_idata = az.from_numpyro(mclmc_mcmc)
 
 ## Any other BlackJAX sampler
 
-[NUTS](../../reference/mcmc.NUTS.md#blackro.mcmc.NUTS) and [MCLMC](../../reference/mcmc.MCLMC.md#blackro.mcmc.MCLMC) are presets of one class, [`blackro.BlackJAXKernel`](../../reference/mcmc.BlackJAXKernel.md). It takes the model, a BlackJAX sampler and, optionally, a BlackJAX adaptation. Every MCMC sampler and every adaptation of BlackJAX fits this class, and parameters go in by BlackJAX's names. As an example we build HMC. Its trajectory has a fixed number of steps, which we set to `num_integration_steps=2`, and the window adaptation tunes the step size and the mass matrix.
+Every MCMC sampler of BlackJAX has an entry of the same name, and its parameters go in by BlackJAX's names. As an example we take [`blackro.hmc`](../../reference/mcmc.hmc.md). Its trajectory has a fixed number of steps, which we set to `num_integration_steps=2`, and the window adaptation tunes the step size and the mass matrix. A sampler without a tuner in BlackJAX, such as [blackro.mala](../../reference/mcmc.mala.md#blackro.mcmc.mala), takes fixed parameters instead, and any other adaptation can be passed as `adaptation`.
 
 ``` python
-hmc_kernel = blackro.BlackJAXKernel(
-    model,
-    blackjax.hmc,
-    partial(blackjax.window_adaptation, blackjax.hmc, num_integration_steps=2),
+hmc_mcmc = MCMC(
+    blackro.hmc(model, num_integration_steps=2),
+    num_warmup=1_000,
+    num_samples=1_000,
+    num_chains=4,
+    progress_bar=False,
 )
-hmc_mcmc = MCMC(hmc_kernel, num_warmup=1_000, num_samples=1_000, num_chains=4, progress_bar=False)
 
 rng_key, rng_subkey = random.split(rng_key)
 hmc_mcmc.run(rng_subkey, x, y, extra_fields=("num_steps", "energy"))
@@ -839,7 +837,7 @@ pc.viz["plot"].sel(column="labels").item().set(xlabel="", xticks=[])
 pc.add_legend("model", title="sampler", loc="outside right upper", fontsize=10)
 pc.viz["figure"].item().suptitle(
     "Posteriors of the four samplers (dashed line: true value)", fontweight="bold"
-);
+)
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-12-output-1.png)
@@ -909,15 +907,71 @@ ax.set(xlabel="x", ylabel="y")
 ax.set_title(
     rf"{100 * inside.mean():.1f}$\%$ of the observations are inside the $94\%$ HDI",
     fontweight="bold",
-);
+)
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-14-output-1.png)
 
 The posterior predictive mean is a straight line through the observations, and the band is about $`2`$ units wide everywhere. It contains $`94.5\%`$ of the observations, which matches its nominal $`94\%`$. The model reproduces the data, as it must for data that we simulated from it.
 
+## Beyond MCMC: the log evidence with sequential Monte Carlo
+
+Not every BlackJAX algorithm produces a chain. Variational inference, sequential Monte Carlo (SMC) and nested sampling have entries of the same form as the samplers above, for example [`blackro.adaptive_tempered_smc`](../../reference/smc.adaptive_tempered_smc.md). Such an entry returns an object with a `run` method, which takes a key and the arguments of the model.
+
+Adaptive tempered SMC starts with draws from the prior, the **particles**, and moves them to the posterior through a sequence of intermediate distributions. On the way it estimates the **log evidence**, the logarithm of the probability of the data under the model, which MCMC does not give. `run` is a traceable JAX function, so we compile it with `jax.jit`.
+
+``` python
+smc = blackro.adaptive_tempered_smc(model, num_particles=2_000)
+
+rng_key, rng_subkey = random.split(rng_key)
+smc_result = jax.jit(smc.run)(rng_subkey, x, y)
+
+# A run that did not reach the posterior returns marked draws, so we check before we use them
+assert bool(smc_result.converged)
+```
+
+The result holds the posterior draws on the sites of the model, as `mcmc.get_samples()` does. These draws have no chains, so ArviZ takes them through [`blackro.inference_adapter`](../../reference/util.inference_adapter.md), and the tree has one [sample](../../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.sample) dimension.
+
+The next figure shows the SMC posterior of each parameter as a line, on top of the `blackro` NUTS posterior as a filled histogram. The dashed line is the true value. The title gives the log evidence and the number of tempering steps.
+
+``` python
+smc_idata = az.from_numpyro(
+    blackro.inference_adapter(model, smc_result.samples, model_args=(x, y))
+)
+nuts_samples = nuts_mcmc.get_samples()
+
+fig, axes = plt.subplots(ncols=3, figsize=(12, 4), layout="constrained")
+
+for ax, name in zip(axes, var_names, strict=True):
+    ax.hist(nuts_samples[name], bins=40, density=True, color="C0", alpha=0.5, label="blackro NUTS")
+    ax.hist(
+        smc_idata["posterior"][name],
+        bins=40,
+        density=True,
+        histtype="step",
+        color="C1",
+        linewidth=2,
+        label="blackro adaptive tempered SMC",
+    )
+    ax.axvline(true_values[name], color="black", linestyle="--", label="true value")
+    ax.set(xlabel=name)
+
+axes[-1].legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))
+fig.suptitle(
+    f"SMC and NUTS posteriors (log evidence {float(smc_result.log_evidence):.2f}, "
+    f"{int(smc_result.num_iterations)} tempering steps)",
+    fontweight="bold",
+)
+```
+
+![](getting_started_files/figure-html/_src-getting_started-cell-16-output-1.png)
+
+The run reached the posterior in $`13`$ tempering steps, and the log evidence is $`-160.38`$. The two posteriors lie on top of each other for all three parameters. The posterior means differ by at most $`0.001`$: `a` is $`1.037`$ with SMC and $`1.036`$ with NUTS, `b` is $`2.078`$ with both, and `sigma` is $`0.515`$ and $`0.514`$. The standard deviations differ by at most $`0.002`$. So SMC gives the same posterior as NUTS here, and the log evidence in addition. One value of the log evidence says little on its own: it is the number to compare between two models of the same data.
+
 ## Next steps
 
-- [`BlackJAXKernel`](../../reference/mcmc.BlackJAXKernel.md) documents the contract of the kernel, with examples of other adaptations and of cross-chain adaptations.
-- [`keyed_minibatch`](../../reference/sgmcmc.keyed_minibatch.md) runs the stochastic gradient samplers of BlackJAX on a model with a subsampled plate.
-- [`prior_and_likelihood`](../../reference/util.prior_and_likelihood.md) splits a model into its prior and its likelihood, which the SMC and nested samplers of BlackJAX need.
+- The [API reference](../../reference/index.md) lists one entry for every BlackJAX algorithm, by family. The limits of an algorithm are in the `Notes` of its entry.
+- [`BlackJAXKernel`](../../reference/mcmc.BlackJAXKernel.md) documents the contract of the kernel behind every MCMC entry, with examples of other adaptations and of cross-chain adaptations.
+- [`sgld`](../../reference/sgmcmc.sgld.md) and the other stochastic gradient samplers run on a model with a subsampled plate.
+- [`meanfield_vi`](../../reference/vi.meanfield_vi.md) and the other variational entries also give a NumPyro guide, for `Predictive` and `az.from_numpyro_svi`.
+- [`nss`](../../reference/ns.nss.md) estimates the log evidence with nested sampling.

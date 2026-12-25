@@ -6,29 +6,98 @@
 
 ### API Reference
 
-#### Kernels
-> NumPyro MCMC kernels that run a BlackJAX sampler, and the state they carry.
+#### MCMC
+> One entry per BlackJAX sampler. Each returns a kernel for numpyro.infer.MCMC.
+
+- [mcmc.nuts](https://juanitorduz.github.io/blackro/reference/mcmc.nuts.html): Run `blackjax.nuts`, the No-U-Turn sampler, on a NumPyro model
+- [mcmc.hmc](https://juanitorduz.github.io/blackro/reference/mcmc.hmc.html): Run `blackjax.hmc`, Hamiltonian Monte Carlo with a fixed trajectory, on a NumPyro model
+- [mcmc.mclmc](https://juanitorduz.github.io/blackro/reference/mcmc.mclmc.html): Run `blackjax.mclmc`, microcanonical Langevin Monte Carlo, on a NumPyro model
+- [mcmc.adjusted_mclmc](https://juanitorduz.github.io/blackro/reference/mcmc.adjusted_mclmc.html): Run `blackjax.adjusted_mclmc`, MCLMC with a Metropolis step, on a NumPyro model
+- [mcmc.adjusted_mclmc_dynamic](https://juanitorduz.github.io/blackro/reference/mcmc.adjusted_mclmc_dynamic.html): Run `blackjax.adjusted_mclmc_dynamic` on a NumPyro model
+- [mcmc.mhmc](https://juanitorduz.github.io/blackro/reference/mcmc.mhmc.html): Run `blackjax.mhmc`, multinomial HMC, on a NumPyro model
+- [mcmc.dhmc](https://juanitorduz.github.io/blackro/reference/mcmc.dhmc.html): Run `blackjax.dhmc`, dynamic HMC, with random trajectory lengths, on a NumPyro model
+- [mcmc.dmhmc](https://juanitorduz.github.io/blackro/reference/mcmc.dmhmc.html): Run `blackjax.dmhmc`, dynamic multinomial HMC, on a NumPyro model
+- [mcmc.rmhmc](https://juanitorduz.github.io/blackro/reference/mcmc.rmhmc.html): Run `blackjax.rmhmc`, Riemannian manifold HMC, on a NumPyro model
+- [mcmc.ghmc](https://juanitorduz.github.io/blackro/reference/mcmc.ghmc.html): Run `blackjax.ghmc`, generalized HMC, with persistent momentum, on a NumPyro model
+- [mcmc.mala](https://juanitorduz.github.io/blackro/reference/mcmc.mala.html): Run `blackjax.mala`, the Metropolis-adjusted Langevin algorithm, on a NumPyro model
+- [mcmc.barker](https://juanitorduz.github.io/blackro/reference/mcmc.barker.html): Run `blackjax.barker`, the Barker proposal, on a NumPyro model
+- [mcmc.rmh](https://juanitorduz.github.io/blackro/reference/mcmc.rmh.html): Run `blackjax.rmh`, random walk Metropolis-Hastings, on a NumPyro model
+- [mcmc.irmh](https://juanitorduz.github.io/blackro/reference/mcmc.irmh.html): Run `blackjax.irmh`, independent Metropolis-Hastings, on a NumPyro model
+- [mcmc.additive_step_random_walk](https://juanitorduz.github.io/blackro/reference/mcmc.additive_step_random_walk.html): Run `blackjax.additive_step_random_walk` on a NumPyro model
+- [mcmc.slice_sampling](https://juanitorduz.github.io/blackro/reference/mcmc.slice_sampling.html): Run `blackjax.slice_sampling`, hit-and-run slice sampling, on a NumPyro model
+- [mcmc.coordinate_slice](https://juanitorduz.github.io/blackro/reference/mcmc.coordinate_slice.html): Run `blackjax.coordinate_slice` on a NumPyro model
+- [mcmc.gist_step_size](https://juanitorduz.github.io/blackro/reference/mcmc.gist_step_size.html): Run `blackjax.gist_step_size`, GIST with a self-tuned step size, on a NumPyro model
+- [mcmc.gist_trajectory_length](https://juanitorduz.github.io/blackro/reference/mcmc.gist_trajectory_length.html): Run `blackjax.gist_trajectory_length` on a NumPyro model
+- [mcmc.elliptical_slice](https://juanitorduz.github.io/blackro/reference/mcmc.elliptical_slice.html): Run `blackjax.elliptical_slice` on a NumPyro model. Needs double precision
+- [mcmc.mgrad_gaussian](https://juanitorduz.github.io/blackro/reference/mcmc.mgrad_gaussian.html): Run `blackjax.mgrad_gaussian` on a NumPyro model
+- [mcmc.laplace_hmc](https://juanitorduz.github.io/blackro/reference/mcmc.laplace_hmc.html): Run `blackjax.laplace_hmc` on a NumPyro model
+- [mcmc.laplace_mhmc](https://juanitorduz.github.io/blackro/reference/mcmc.laplace_mhmc.html): Run `blackjax.laplace_mhmc` on a NumPyro model
+- [mcmc.laplace_dhmc](https://juanitorduz.github.io/blackro/reference/mcmc.laplace_dhmc.html): Run `blackjax.laplace_dhmc` on a NumPyro model
+- [mcmc.laplace_dmhmc](https://juanitorduz.github.io/blackro/reference/mcmc.laplace_dmhmc.html): Run `blackjax.laplace_dmhmc` on a NumPyro model
+
+#### The kernel
+> The NumPyro kernel behind every MCMC entry, for a sampler or an adaptation without one.
 
 - [mcmc.BlackJAXKernel](https://juanitorduz.github.io/blackro/reference/mcmc.BlackJAXKernel.html): Run any BlackJAX MCMC sampler with `numpyro.infer.MCMC`
-- [mcmc.NUTS](https://juanitorduz.github.io/blackro/reference/mcmc.NUTS.html): BlackJAX NUTS with Stan-style window adaptation
-- [mcmc.MCLMC](https://juanitorduz.github.io/blackro/reference/mcmc.MCLMC.html): BlackJAX microcanonical Langevin Monte Carlo with its own adaptation
 - [mcmc.KernelState](https://juanitorduz.github.io/blackro/reference/mcmc.KernelState.html): What `numpyro.infer.MCMC` carries from step to step
 
 #### Adaptation
-> Warmup routines beyond the ones BlackJAX ships.
+> BlackJAX tuners whose call shape does not fit the kernel as they are.
 
 - [adaptation.mclmc_adaptation](https://juanitorduz.github.io/blackro/reference/adaptation.mclmc_adaptation.html): Tune `L`, the step size and the diagonal preconditioner of `blackjax.mclmc`
+- [adaptation.adjusted_mclmc_adaptation](https://juanitorduz.github.io/blackro/reference/adaptation.adjusted_mclmc_adaptation.html): Tune the step size, the preconditioner and the number of steps of `blackjax.adjusted_mclmc`
+- [adaptation.adjusted_mclmc_dynamic_adaptation](https://juanitorduz.github.io/blackro/reference/adaptation.adjusted_mclmc_dynamic_adaptation.html): Tune the step size, the preconditioner and the steps of `blackjax.adjusted_mclmc_dynamic`
+- [adaptation.chees_adaptation](https://juanitorduz.github.io/blackro/reference/adaptation.chees_adaptation.html): Tune the step size and the trajectory length of `blackjax.dhmc` with ChEES, on all chains
 
 #### Stochastic gradient MCMC
-> Minibatch support for BlackJAX's stochastic gradient samplers.
+> BlackJAX's stochastic gradient samplers, with the minibatch picked by the model.
 
+- [sgmcmc.sgld](https://juanitorduz.github.io/blackro/reference/sgmcmc.sgld.html): Run `blackjax.sgld`, stochastic gradient Langevin dynamics, on a NumPyro model
+- [sgmcmc.sghmc](https://juanitorduz.github.io/blackro/reference/sgmcmc.sghmc.html): Run `blackjax.sghmc`, stochastic gradient Hamiltonian Monte Carlo, on a NumPyro model
+- [sgmcmc.sgnht](https://juanitorduz.github.io/blackro/reference/sgmcmc.sgnht.html): Run `blackjax.sgnht`, the stochastic gradient Nosé-Hoover thermostat, on a NumPyro model
+- [sgmcmc.csgld](https://juanitorduz.github.io/blackro/reference/sgmcmc.csgld.html): Run `blackjax.csgld`, contour stochastic gradient Langevin dynamics, on a NumPyro model
 - [sgmcmc.keyed_minibatch](https://juanitorduz.github.io/blackro/reference/sgmcmc.keyed_minibatch.html): Turn a BlackJAX stochastic gradient sampler into a plain `SamplingAlgorithm`
-- [sgmcmc.minibatch_model](https://juanitorduz.github.io/blackro/reference/sgmcmc.minibatch_model.html): Return the model to evaluate with a fresh key, or one that raises when that is unsafe
 
-#### SMC and nested sampling
-> Inputs that BlackJAX's SMC and nested sampling algorithms take from a NumPyro model.
+#### Variational inference
+> BlackJAX's approximations behind an object with run, a NumPyro guide and a result.
 
+- [vi.meanfield_vi](https://juanitorduz.github.io/blackro/reference/vi.meanfield_vi.html): Mean-field variational inference, `blackjax.meanfield_vi` on a model
+- [vi.fullrank_vi](https://juanitorduz.github.io/blackro/reference/vi.fullrank_vi.html): Full-rank variational inference, `blackjax.fullrank_vi` on a model
+- [vi.pathfinder](https://juanitorduz.github.io/blackro/reference/vi.pathfinder.html): Pathfinder, `blackjax.pathfinder` on a model
+- [vi.multipathfinder](https://juanitorduz.github.io/blackro/reference/vi.multipathfinder.html): Multi-path Pathfinder, `blackjax.multipathfinder` on a model
+- [vi.svgd](https://juanitorduz.github.io/blackro/reference/vi.svgd.html): Stein variational gradient descent, `blackjax.svgd` on a model
+- [vi.VI](https://juanitorduz.github.io/blackro/reference/vi.VI.html): Run a variational approximation on a NumPyro model
+- [vi.VIResult](https://juanitorduz.github.io/blackro/reference/vi.VIResult.html): Result of `~~blackro.vi.VI.run`; every leaf is an array
+
+#### Sequential Monte Carlo
+> BlackJAX's tempering algorithms, with posterior draws and the log evidence.
+
+- [smc.tempered_smc](https://juanitorduz.github.io/blackro/reference/smc.tempered_smc.html): Run `blackjax.tempered_smc` on a NumPyro model: tempered SMC with a fixed schedule
+- [smc.adaptive_tempered_smc](https://juanitorduz.github.io/blackro/reference/smc.adaptive_tempered_smc.html): Run `blackjax.adaptive_tempered_smc` on a NumPyro model: the schedule follows the ESS
+- [smc.persistent_sampling_smc](https://juanitorduz.github.io/blackro/reference/smc.persistent_sampling_smc.html): Run `blackjax.persistent_sampling_smc` on a NumPyro model, with a fixed schedule
+- [smc.adaptive_persistent_sampling_smc](https://juanitorduz.github.io/blackro/reference/smc.adaptive_persistent_sampling_smc.html): Run `blackjax.adaptive_persistent_sampling_smc` on a NumPyro model
+- [smc.inner_kernel_tuning](https://juanitorduz.github.io/blackro/reference/smc.inner_kernel_tuning.html): Run `blackjax.inner_kernel_tuning` on a NumPyro model
+- [smc.pretuning](https://juanitorduz.github.io/blackro/reference/smc.pretuning.html): Run `blackjax.pretuning` on a NumPyro model
+- [smc.SMC](https://juanitorduz.github.io/blackro/reference/smc.SMC.html): A tempering algorithm of BlackJAX on a NumPyro model, ready to run
+- [smc.SMCResult](https://juanitorduz.github.io/blackro/reference/smc.SMCResult.html): Result of `~~blackro.smc.SMC.run`; every leaf is an array
+
+#### Nested sampling
+> BlackJAX's nested samplers, with posterior draws and the log evidence.
+
+- [ns.nss](https://juanitorduz.github.io/blackro/reference/ns.nss.html): Nested slice sampling, `blackjax.nss`, on a NumPyro model
+- [ns.nsswig](https://juanitorduz.github.io/blackro/reference/ns.nsswig.html): Nested slice-within-Gibbs sampling, `blackjax.nsswig`, on a NumPyro model
+- [ns.NS](https://juanitorduz.github.io/blackro/reference/ns.NS.html): A nested sampler of BlackJAX on a NumPyro model, ready to run
+- [ns.NSResult](https://juanitorduz.github.io/blackro/reference/ns.NSResult.html): Result of `~~blackro.ns.NS.run`; every leaf is an array
+
+#### Utilities
+> The way to ArviZ, the inputs of the particle samplers, and the checks the entries share.
+
+- [util.inference_adapter](https://juanitorduz.github.io/blackro/reference/util.inference_adapter.html): Wrap the draws of one run that is not MCMC for `arviz.from_numpyro`
 - [util.prior_and_likelihood](https://juanitorduz.github.io/blackro/reference/util.prior_and_likelihood.html): Split a model into what BlackJAX's SMC and nested samplers consume
+- [util.minibatch_model](https://juanitorduz.github.io/blackro/reference/util.minibatch_model.html): Return the model to evaluate with a fresh key, or one that raises when that is unsafe
+- [util.mark_unconverged](https://juanitorduz.github.io/blackro/reference/util.mark_unconverged.html): Return `value`, or a mark of the same type when a run did not converge
+- [util.keywords](https://juanitorduz.github.io/blackro/reference/util.keywords.html): Read the keywords that a BlackJAX function takes
+- [util.check_keywords](https://juanitorduz.github.io/blackro/reference/util.check_keywords.html): Fail for a keyword that an entry does not take, and for a required one that is missing
 
 #### Names
 > Names and constants shared with NumPyro and BlackJAX.
@@ -37,5 +106,17 @@
 - [names.Info](https://juanitorduz.github.io/blackro/reference/names.Info.html): BlackJAX names of the diagnostics that the package reads from a sampler's `info`
 - [names.State](https://juanitorduz.github.io/blackro/reference/names.State.html): BlackJAX names of the sampler state that the package reads by name
 - [names.SiteType](https://juanitorduz.github.io/blackro/reference/names.SiteType.html): NumPyro site types that the package matches in a model trace
-- [names.MCLMC_BUDGET_FACTOR](https://juanitorduz.github.io/blackro/reference/names.MCLMC_BUDGET_FACTOR.html): Factor between the adaptation budget and the step count that BlackJAX's MCLMC tuner takes
+- [names.Parameter](https://juanitorduz.github.io/blackro/reference/names.Parameter.html): BlackJAX parameter names that the MCMC entries route, set or read by name
+- [names.Tempering](https://juanitorduz.github.io/blackro/reference/names.Tempering.html): BlackJAX names and blackro defaults of the entries of `blackro.smc`
+- [names.DEFAULT](https://juanitorduz.github.io/blackro/reference/names.DEFAULT.html): Value of `adaptation` that selects the default tuner of an MCMC entry
+- [names.SAMPLE_DIM](https://juanitorduz.github.io/blackro/reference/names.SAMPLE_DIM.html): Name of the one sample dimension of a run that is not MCMC, as ArviZ names it for SVI
 - [names.POSTPROCESS_SEED](https://juanitorduz.github.io/blackro/reference/names.POSTPROCESS_SEED.html): Seed of the subsampled plates when a position is mapped back to the sites of the model
+- [names.SVGD_LENGTH_SCALE](https://juanitorduz.github.io/blackro/reference/names.SVGD_LENGTH_SCALE.html): BlackJAX's name of the one parameter of its default kernel of `svgd`, in `kernel_parameters`
+- [names.MULTIPATHFINDER_POOL_FACTOR](https://juanitorduz.github.io/blackro/reference/names.MULTIPATHFINDER_POOL_FACTOR.html): Size of the pool that `multipathfinder` resamples from by default, in units of `num_draws`
+- [names.MULTIPATHFINDER_MIN_SAMPLES](https://juanitorduz.github.io/blackro/reference/names.MULTIPATHFINDER_MIN_SAMPLES.html): BlackJAX's default of `num_samples` per path, the floor of the default of `multipathfinder`
+- [names.NS_LIVE_PER_DELETE](https://juanitorduz.github.io/blackro/reference/names.NS_LIVE_PER_DELETE.html): Live points per deleted point in the default `num_delete` of the nested sampling entries
+- [names.NS_MIN_INNER_STEPS](https://juanitorduz.github.io/blackro/reference/names.NS_MIN_INNER_STEPS.html): Floor of the default `num_inner_steps` of the nested sampling entries, as BlackJAX advises
+- [names.NS_INNER_STEPS_PER_DIMENSION](https://juanitorduz.github.io/blackro/reference/names.NS_INNER_STEPS_PER_DIMENSION.html): Default `num_inner_steps` of the nested sampling entries per dimension, as BlackJAX advises
+- [names.NS_VOLUME_PATHS](https://juanitorduz.github.io/blackro/reference/names.NS_VOLUME_PATHS.html): Simulated sequences of prior volumes per nested sampling run, BlackJAX's default of `shape`
+- [names.MCLMC_PRECONDITIONER_DIVISOR](https://juanitorduz.github.io/blackro/reference/names.MCLMC_PRECONDITIONER_DIVISOR.html): Divisor of the extra steps that BlackJAX's MCLMC tuner takes for the preconditioner
+- [names.ADJUSTED_MCLMC_MIN_STEPS](https://juanitorduz.github.io/blackro/reference/names.ADJUSTED_MCLMC_MIN_STEPS.html): Smallest `target_num_integration_steps` that BlackJAX's adjusted MCLMC tuner can reach

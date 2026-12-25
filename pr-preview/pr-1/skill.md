@@ -21,43 +21,119 @@ pip install blackro
 
 | Need | Use |
 |------|-----|
-| NUTS on a NumPyro model with BlackJAX | `MCMC(blackro.NUTS(model), num_warmup=..., num_samples=...)` |
-| Microcanonical Langevin Monte Carlo | `MCMC(blackro.MCLMC(model), ...) on standardized data` |
-| Any other BlackJAX MCMC sampler | `blackro.BlackJAXKernel(model, blackjax.<sampler>, **parameters)` |
-| Another BlackJAX adaptation | `blackro.BlackJAXKernel(model, blackjax.nuts, functools.partial(blackjax.window_adaptation_low_rank, blackjax.nuts))` |
-| Stochastic gradient MCMC with minibatches | `blackro.keyed_minibatch(blackjax.sgld(jax.grad(logdensity_fn)), step_size=...) inside the algorithm function of BlackJAXKernel` |
-| Inputs for BlackJAX SMC or nested sampling | `blackro.prior_and_likelihood(rng_key, model, num_particles, model_args)` |
-| ArviZ DataTree of a run | `arviz.from_numpyro(mcmc), with extra_fields=("num_steps", "energy") for the sample stats` |
+| A BlackJAX algorithm on a NumPyro model | `blackro.<name>(model, ...) for blackjax.<name>(logdensity_fn, ...), with BlackJAX's argument names as keywords` |
+| NUTS with window adaptation | `MCMC(blackro.nuts(model), num_warmup=..., num_samples=...)` |
+| An MCMC sampler with fixed parameters | `MCMC(blackro.mala(model, step_size=...), ...); for a sampler with a default tuner pass adaptation=None` |
+| Another BlackJAX adaptation | `blackro.nuts(model, adaptation=functools.partial(blackjax.window_adaptation_low_rank, blackjax.nuts))` |
+| Stochastic gradient MCMC with minibatches | `MCMC(blackro.sgld(model, step_size=...), ...) with a model that has a subsampled plate` |
+| Variational inference | `vi = blackro.meanfield_vi(model, optimizer=optax.adam(1e-2), num_steps=...); result = vi.run(rng_key, *model_args)` |
+| Posterior draws and the log evidence | `blackro.adaptive_tempered_smc(model, num_particles=...).run(rng_key, *model_args), or blackro.nss(model).run(...)` |
+| ArviZ DataTree of an MCMC run | `arviz.from_numpyro(mcmc), with extra_fields=("num_steps", "energy") for the sample stats` |
+| ArviZ DataTree of a run that is not MCMC | `arviz.from_numpyro(blackro.inference_adapter(model, result.samples, model_args=...)), then arviz.summary(idata, sample_dims=["sample"], kind="stats")` |
+| An algorithm that has no entry | `blackro.BlackJAXKernel(model, algorithm, adaptation, **parameters) for MCMC, blackro.VI(model, fit, draw) for an approximation, blackro.prior_and_likelihood(...) for the inputs of a particle sampler` |
 
 ## API overview
 
-### Kernels
+### MCMC
 
-NumPyro MCMC kernels that run a BlackJAX sampler, and the state they carry.
+One entry per BlackJAX sampler. Each returns a kernel for numpyro.infer.MCMC.
+
+- `mcmc.nuts`
+- `mcmc.hmc`
+- `mcmc.mclmc`
+- `mcmc.adjusted_mclmc`
+- `mcmc.adjusted_mclmc_dynamic`
+- `mcmc.mhmc`
+- `mcmc.dhmc`
+- `mcmc.dmhmc`
+- `mcmc.rmhmc`
+- `mcmc.ghmc`
+- `mcmc.mala`
+- `mcmc.barker`
+- `mcmc.rmh`
+- `mcmc.irmh`
+- `mcmc.additive_step_random_walk`
+- `mcmc.slice_sampling`
+- `mcmc.coordinate_slice`
+- `mcmc.gist_step_size`
+- `mcmc.gist_trajectory_length`
+- `mcmc.elliptical_slice`
+- `mcmc.mgrad_gaussian`
+- `mcmc.laplace_hmc`
+- `mcmc.laplace_mhmc`
+- `mcmc.laplace_dhmc`
+- `mcmc.laplace_dmhmc`
+
+### The kernel
+
+The NumPyro kernel behind every MCMC entry, for a sampler or an adaptation without one.
 
 - `mcmc.BlackJAXKernel`
-- `mcmc.NUTS`
-- `mcmc.MCLMC`
 - `mcmc.KernelState`
 
 ### Adaptation
 
-Warmup routines beyond the ones BlackJAX ships.
+BlackJAX tuners whose call shape does not fit the kernel as they are.
 
 - `adaptation.mclmc_adaptation`
+- `adaptation.adjusted_mclmc_adaptation`
+- `adaptation.adjusted_mclmc_dynamic_adaptation`
+- `adaptation.chees_adaptation`
 
 ### Stochastic gradient MCMC
 
-Minibatch support for BlackJAX's stochastic gradient samplers.
+BlackJAX's stochastic gradient samplers, with the minibatch picked by the model.
 
+- `sgmcmc.sgld`
+- `sgmcmc.sghmc`
+- `sgmcmc.sgnht`
+- `sgmcmc.csgld`
 - `sgmcmc.keyed_minibatch`
-- `sgmcmc.minibatch_model`
 
-### SMC and nested sampling
+### Variational inference
 
-Inputs that BlackJAX's SMC and nested sampling algorithms take from a NumPyro model.
+BlackJAX's approximations behind an object with run, a NumPyro guide and a result.
 
+- `vi.meanfield_vi`
+- `vi.fullrank_vi`
+- `vi.pathfinder`
+- `vi.multipathfinder`
+- `vi.svgd`
+- `vi.VI`
+- `vi.VIResult`
+
+### Sequential Monte Carlo
+
+BlackJAX's tempering algorithms, with posterior draws and the log evidence.
+
+- `smc.tempered_smc`
+- `smc.adaptive_tempered_smc`
+- `smc.persistent_sampling_smc`
+- `smc.adaptive_persistent_sampling_smc`
+- `smc.inner_kernel_tuning`
+- `smc.pretuning`
+- `smc.SMC`
+- `smc.SMCResult`
+
+### Nested sampling
+
+BlackJAX's nested samplers, with posterior draws and the log evidence.
+
+- `ns.nss`
+- `ns.nsswig`
+- `ns.NS`
+- `ns.NSResult`
+
+### Utilities
+
+The way to ArviZ, the inputs of the particle samplers, and the checks the entries share.
+
+- `util.inference_adapter`
 - `util.prior_and_likelihood`
+- `util.minibatch_model`
+- `util.mark_unconverged`
+- `util.keywords`
+- `util.check_keywords`
 
 ### Names
 
@@ -67,18 +143,37 @@ Names and constants shared with NumPyro and BlackJAX.
 - `names.Info`
 - `names.State`
 - `names.SiteType`
-- `names.MCLMC_BUDGET_FACTOR`
+- `names.Parameter`
+- `names.Tempering`
+- `names.DEFAULT`
+- `names.SAMPLE_DIM`
 - `names.POSTPROCESS_SEED`
+- `names.SVGD_LENGTH_SCALE`
+- `names.MULTIPATHFINDER_POOL_FACTOR`
+- `names.MULTIPATHFINDER_MIN_SAMPLES`
+- `names.NS_LIVE_PER_DELETE`
+- `names.NS_MIN_INNER_STEPS`
+- `names.NS_INNER_STEPS_PER_DIMENSION`
+- `names.NS_VOLUME_PATHS`
+- `names.MCLMC_PRECONDITIONER_DIVISOR`
+- `names.ADJUSTED_MCLMC_MIN_STEPS`
 
 ## Gotchas
 
 1. num_warmup of MCMC is the budget of the adaptation: the adaptation runs inside the kernel's init and the loop then skips num_warmup iterations. Without an adaptation it is ordinary burn-in.
-2. Parameters keep BlackJAX's names (target_acceptance_rate, max_num_doublings, is_mass_matrix_diagonal). A parameter that the user fixes and the adaptation also returns raises TypeError. A setting the adaptation does not return, such as integrator, goes to both the sampler and the adaptation.
-3. NUTS and MCLMC need num_warmup > 0. For fixed parameters use BlackJAXKernel(model, blackjax.nuts, step_size=..., inverse_mass_matrix=...) and pass init_params near the mode.
-4. MCLMC needs standardized data or a start near the mode, and zero divergences do not mean that it converged: check r_hat and the effective sample size.
-5. To continue from mcmc.last_state use the same kernel object or pickle the whole MCMC object.
-6. Stochastic gradient samplers reject discrete latent sites and latent sites inside a subsampled plate with ValueError.
-7. blackjax.csgld with zeta > 0 samples a flattened density: its draws are not posterior draws.
+2. Parameters keep BlackJAX's names (target_acceptance_rate, max_num_doublings, is_mass_matrix_diagonal). With the default tuner of an entry, a keyword goes to every place that names it: integrator reaches the tuner and the sampler, and a parameter that the tuner sets raises TypeError. With BlackJAXKernel and an adaptation of your own, give such a setting to both yourself.
+3. A wrong call fails when the entry is built: a keyword BlackJAX does not have (NumPyro's target_accept_prob), a missing required parameter, a parameter the default tuner sets (step_size), an unknown adaptation.
+4. An entry with a default tuner needs num_warmup > 0. For fixed parameters pass adaptation=None with the parameters of the sampler, and init_params near the mode.
+5. hmc needs num_integration_steps, and adjusted_mclmc needs target (the acceptance rate to tune for; BlackJAX's own callers use 0.9).
+6. hmc with the default tuner can stand still at an acceptance rate near 1 when num_integration_steps times the tuned step size is near a full period. Check the effective sample size.
+7. mclmc needs standardized data or a start near the mode, and zero divergences do not mean that it converged: check r_hat and the effective sample size.
+8. elliptical_slice raises in single precision: call jax.config.update("jax_enable_x64", True) first.
+9. The result of an SMC or nested sampling run has converged. When it is False, the draws are marked (NaN for floating-point sites) and are not a posterior.
+10. The guide of a variational entry (vi.guide) exists after the first run and takes result.params of one run. svgd has no guide.
+11. blackjax.orbital_hmc, blackjax.schrodinger_follmer and blackjax.partial_posteriors_smc have no entry, because BlackJAX's own result is wrong or limited for them.
+12. To continue from mcmc.last_state use the same kernel object or pickle the whole MCMC object.
+13. Stochastic gradient samplers reject discrete latent sites and latent sites inside a subsampled plate with ValueError.
+14. blackjax.csgld with zeta > 0 samples a flattened density: its draws are not posterior draws.
 
 ## Best practices
 

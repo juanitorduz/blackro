@@ -4,7 +4,7 @@ Turn a BlackJAX stochastic gradient sampler into a plain `SamplingAlgorithm`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L23-L94)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L42-L108)
 
 ``` python
 sgmcmc.keyed_minibatch(
@@ -44,12 +44,7 @@ def model(x, y):
         numpyro.sample("obs", dist.Normal(mean, 1.0), obs=numpyro.subsample(y, event_dim=0))
 
 
-def sgld(logdensity_fn, step_size):
-    return keyed_minibatch(blackjax.sgld(jax.grad(logdensity_fn)), step_size=step_size)
-
-
-kernel = BlackJAXKernel(model, sgld, step_size=1e-5)
-mcmc = MCMC(kernel, num_warmup=2_000, num_samples=20_000)
+mcmc = MCMC(blackro.sgld(model, step_size=1e-5), num_warmup=2_000, num_samples=20_000)
 mcmc.run(random.key(0), x, y, init_params=near_the_mode)
 ```
 

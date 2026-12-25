@@ -86,7 +86,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-b8e68d4586fb39b636a9406a424cddd8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-fdadf7b48734f0b19d9821772af1bfab.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -214,6 +214,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
   <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
+  <li><a href="#raises" id="toc-raises" class="nav-link" data-scroll-target="#raises">Raises</a></li>
   <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">Notes</a></li>
   </ul>
 </nav>
@@ -248,15 +249,26 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L23-L73" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L33-L134" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">adaptation</span><span class="op">.</span><span class="fu">mclmc_adaptation</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">logdensity_fn</span>,</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">desired_energy_var</span><span class="op">=</span><span class="fl">0.0005</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">integrator</span><span class="op">=</span><span class="va">isokinetic_mclachlan</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">frac_tune1</span><span class="op">=</span><span class="fl">0.1</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">frac_tune2</span><span class="op">=</span><span class="fl">0.1</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">frac_tune3</span><span class="op">=</span><span class="fl">0.1</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">desired_energy_var</span><span class="op">=</span><span class="fl">0.0005</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">trust_in_estimate</span><span class="op">=</span><span class="fl">1.5</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">num_effective_samples</span><span class="op">=</span><span class="dv">150</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">diagonal_preconditioning</span><span class="op">=</span><span class="bn">True</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="va">params</span><span class="op">=</span><span class="cn">None</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">l_factor</span><span class="op">=</span><span class="fl">0.4</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="va">integrator</span><span class="op">=</span><span class="va">isokinetic_mclachlan</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div class="doc-text">
+<p>The options are those of <code>blackjax.mclmc_find_L_and_step_size</code>, which tunes in three stages: the step size, then the preconditioner, then <code>L</code>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -266,9 +278,41 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Log density over the unconstrained position.</p>
 </dd>
+<dt><code><span class="doc-parameter-name">frac_tune1</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="fl">0.1</span></span></code></dt>
+<dd>
+<p>Share of the first stage, which tunes the step size.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">frac_tune2</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="fl">0.1</span></span></code></dt>
+<dd>
+<p>Share of the second stage, which estimates the variances for <code>L</code> and for the preconditioner.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">frac_tune3</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="fl">0.1</span></span></code></dt>
+<dd>
+<p>Share of the third stage, which sets <code>L</code> from the autocorrelation of the chain.</p>
+</dd>
 <dt><code><span class="doc-parameter-name">desired_energy_var</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="fl">0.0005</span></span></code></dt>
 <dd>
 <p>Energy variance per dimension that the tuner aims for. Lower means less bias and smaller steps.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">trust_in_estimate</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="fl">1.5</span></span></code></dt>
+<dd>
+<p>How much the step size update trusts one estimate of the energy error.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">num_effective_samples</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">150</span></span></code></dt>
+<dd>
+<p>Number of recent steps that the running averages of the first two stages remember.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">diagonal_preconditioning</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
+<dd>
+<p>Tune a diagonal preconditioner. With <code>False</code> the tuner returns ones.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">params</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">MCLMCAdaptationState | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dd>
+<p><code>L</code>, step size and preconditioner that the tuner starts from. <code>None</code> is BlackJAX’s default start.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">l_factor</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">float</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="fl">0.4</span></span></code></dt>
+<dd>
+<p>Factor between the autocorrelation length of the third stage and <code>L</code>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">integrator</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">isokinetic_mclachlan</span></code></dt>
 <dd>
@@ -283,14 +327,28 @@ Integrator used while tuning. Give the same one to <code>blackjax.mclmc</code>.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">AdaptationAlgorithm</span></code></dt>
 <dd>
-Its <code>run(rng_key, position, num_steps)</code> spends <a href="../reference/blackro.mcmc.KernelState.num_steps.html" class="gdls-link gdls-code">num_steps</a> sampler steps, to within two steps.
+Its <code>run(rng_key, position, num_steps)</code> spends <a href="../reference/blackro.mcmc.KernelState.num_steps.html" class="gdls-link gdls-code">num_steps</a> sampler steps, to within two steps, and returns <code>L</code>, <code>step_size</code> and <code>inverse_mass_matrix</code>.
+</dd>
+</dl>
+</div>
+</section>
+<section id="raises" class="level2 doc-raises">
+<h2 class="doc-raises anchored" data-anchor-id="raises">Raises</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If the three fractions are all zero.
 </dd>
 </dl>
 </div>
 </section>
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
-<p>BlackJAX’s tuner can collapse to a step size of zero, for example from a start far in the tails in single precision, and it leaves that check to the caller. A collapsed step size is returned as NaN here, so that every later step reports a failure instead of a chain that silently never moves.</p>
+<ul>
+<li><strong>The fractions are shares of the budget.</strong> BlackJAX reads its step count as the length of the later sampling run and spends the three fractions of it, and a third of the second one again for the preconditioner. The wrapper passes the fractions on unchanged and chooses the step count so that the stages together spend the budget. Only the ratios between the fractions matter.</li>
+<li><strong>A collapsed step size is NaN.</strong> BlackJAX’s tuner can collapse to a step size of zero, for example from a start far in the tails in single precision, and it leaves that check to the caller. A collapsed step size is returned as NaN here, so that every later step reports a failure instead of a chain that silently never moves.</li>
+</ul>
 
 
 </section>

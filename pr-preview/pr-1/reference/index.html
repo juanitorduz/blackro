@@ -51,7 +51,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-b8e68d4586fb39b636a9406a424cddd8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-fdadf7b48734f0b19d9821772af1bfab.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -177,10 +177,14 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#kernels" id="toc-kernels" class="nav-link active" data-scroll-target="#kernels">Kernels</a></li>
+  <li><a href="#mcmc" id="toc-mcmc" class="nav-link active" data-scroll-target="#mcmc">MCMC</a></li>
+  <li><a href="#the-kernel" id="toc-the-kernel" class="nav-link" data-scroll-target="#the-kernel">The kernel</a></li>
   <li><a href="#adaptation" id="toc-adaptation" class="nav-link" data-scroll-target="#adaptation">Adaptation</a></li>
   <li><a href="#stochastic-gradient-mcmc" id="toc-stochastic-gradient-mcmc" class="nav-link" data-scroll-target="#stochastic-gradient-mcmc">Stochastic gradient MCMC</a></li>
-  <li><a href="#smc-and-nested-sampling" id="toc-smc-and-nested-sampling" class="nav-link" data-scroll-target="#smc-and-nested-sampling">SMC and nested sampling</a></li>
+  <li><a href="#variational-inference" id="toc-variational-inference" class="nav-link" data-scroll-target="#variational-inference">Variational inference</a></li>
+  <li><a href="#sequential-monte-carlo" id="toc-sequential-monte-carlo" class="nav-link" data-scroll-target="#sequential-monte-carlo">Sequential Monte Carlo</a></li>
+  <li><a href="#nested-sampling" id="toc-nested-sampling" class="nav-link" data-scroll-target="#nested-sampling">Nested sampling</a></li>
+  <li><a href="#utilities" id="toc-utilities" class="nav-link" data-scroll-target="#utilities">Utilities</a></li>
   <li><a href="#names" id="toc-names" class="nav-link" data-scroll-target="#names">Names</a></li>
   </ul>
 </nav>
@@ -207,23 +211,123 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<section id="kernels" class="level2 doc-group">
-<h2 class="doc-group anchored" data-anchor-id="kernels">Kernels</h2>
+<section id="mcmc" class="level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="mcmc">MCMC</h2>
 <div class="doc-description">
-<p>NumPyro MCMC kernels that run a BlackJAX sampler, and the state they carry.</p>
+<p>One entry per BlackJAX sampler. Each returns a kernel for numpyro.infer.MCMC.</p>
+</div>
+<dl>
+<dt><a href="../reference/mcmc.nuts.html#blackro.mcmc.nuts" class="doc-function doc-label doc-label-function">mcmc.nuts()</a></dt>
+<dd>
+<p>Run <code>blackjax.nuts</code>, the No-U-Turn sampler, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.hmc.html#blackro.mcmc.hmc" class="doc-function doc-label doc-label-function">mcmc.hmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.hmc</code>, Hamiltonian Monte Carlo with a fixed trajectory, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.mclmc.html#blackro.mcmc.mclmc" class="doc-function doc-label doc-label-function">mcmc.mclmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.mclmc</code>, microcanonical Langevin Monte Carlo, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.adjusted_mclmc.html#blackro.mcmc.adjusted_mclmc" class="doc-function doc-label doc-label-function">mcmc.adjusted_mclmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.adjusted_mclmc</code>, MCLMC with a Metropolis step, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.adjusted_mclmc_dynamic.html#blackro.mcmc.adjusted_mclmc_dynamic" class="doc-function doc-label doc-label-function">mcmc.adjusted_mclmc_dynamic()</a></dt>
+<dd>
+<p>Run <code>blackjax.adjusted_mclmc_dynamic</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.mhmc.html#blackro.mcmc.mhmc" class="doc-function doc-label doc-label-function">mcmc.mhmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.mhmc</code>, multinomial HMC, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.dhmc.html#blackro.mcmc.dhmc" class="doc-function doc-label doc-label-function">mcmc.dhmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.dhmc</code>, dynamic HMC, with random trajectory lengths, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.dmhmc.html#blackro.mcmc.dmhmc" class="doc-function doc-label doc-label-function">mcmc.dmhmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.dmhmc</code>, dynamic multinomial HMC, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.rmhmc.html#blackro.mcmc.rmhmc" class="doc-function doc-label doc-label-function">mcmc.rmhmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.rmhmc</code>, Riemannian manifold HMC, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.ghmc.html#blackro.mcmc.ghmc" class="doc-function doc-label doc-label-function">mcmc.ghmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.ghmc</code>, generalized HMC, with persistent momentum, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.mala.html#blackro.mcmc.mala" class="doc-function doc-label doc-label-function">mcmc.mala()</a></dt>
+<dd>
+<p>Run <code>blackjax.mala</code>, the Metropolis-adjusted Langevin algorithm, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.barker.html#blackro.mcmc.barker" class="doc-function doc-label doc-label-function">mcmc.barker()</a></dt>
+<dd>
+<p>Run <code>blackjax.barker</code>, the Barker proposal, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.rmh.html#blackro.mcmc.rmh" class="doc-function doc-label doc-label-function">mcmc.rmh()</a></dt>
+<dd>
+<p>Run <code>blackjax.rmh</code>, random walk Metropolis-Hastings, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.irmh.html#blackro.mcmc.irmh" class="doc-function doc-label doc-label-function">mcmc.irmh()</a></dt>
+<dd>
+<p>Run <code>blackjax.irmh</code>, independent Metropolis-Hastings, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.additive_step_random_walk.html#blackro.mcmc.additive_step_random_walk" class="doc-function doc-label doc-label-function">mcmc.additive_step_random_walk()</a></dt>
+<dd>
+<p>Run <code>blackjax.additive_step_random_walk</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.slice_sampling.html#blackro.mcmc.slice_sampling" class="doc-function doc-label doc-label-function">mcmc.slice_sampling()</a></dt>
+<dd>
+<p>Run <code>blackjax.slice_sampling</code>, hit-and-run slice sampling, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.coordinate_slice.html#blackro.mcmc.coordinate_slice" class="doc-function doc-label doc-label-function">mcmc.coordinate_slice()</a></dt>
+<dd>
+<p>Run <code>blackjax.coordinate_slice</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.gist_step_size.html#blackro.mcmc.gist_step_size" class="doc-function doc-label doc-label-function">mcmc.gist_step_size()</a></dt>
+<dd>
+<p>Run <code>blackjax.gist_step_size</code>, GIST with a self-tuned step size, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.gist_trajectory_length.html#blackro.mcmc.gist_trajectory_length" class="doc-function doc-label doc-label-function">mcmc.gist_trajectory_length()</a></dt>
+<dd>
+<p>Run <code>blackjax.gist_trajectory_length</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="doc-function doc-label doc-label-function">mcmc.elliptical_slice()</a></dt>
+<dd>
+<p>Run <code>blackjax.elliptical_slice</code> on a NumPyro model. Needs double precision.</p>
+</dd>
+<dt><a href="../reference/mcmc.mgrad_gaussian.html#blackro.mcmc.mgrad_gaussian" class="doc-function doc-label doc-label-function">mcmc.mgrad_gaussian()</a></dt>
+<dd>
+<p>Run <code>blackjax.mgrad_gaussian</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.laplace_hmc.html#blackro.mcmc.laplace_hmc" class="doc-function doc-label doc-label-function">mcmc.laplace_hmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.laplace_hmc</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.laplace_mhmc.html#blackro.mcmc.laplace_mhmc" class="doc-function doc-label doc-label-function">mcmc.laplace_mhmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.laplace_mhmc</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.laplace_dhmc.html#blackro.mcmc.laplace_dhmc" class="doc-function doc-label doc-label-function">mcmc.laplace_dhmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.laplace_dhmc</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/mcmc.laplace_dmhmc.html#blackro.mcmc.laplace_dmhmc" class="doc-function doc-label doc-label-function">mcmc.laplace_dmhmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.laplace_dmhmc</code> on a NumPyro model.</p>
+</dd>
+</dl>
+</section>
+<section id="the-kernel" class="level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="the-kernel">The kernel</h2>
+<div class="doc-description">
+<p>The NumPyro kernel behind every MCMC entry, for a sampler or an adaptation without one.</p>
 </div>
 <dl>
 <dt><a href="../reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel" class="doc-class doc-label doc-label-class">mcmc.BlackJAXKernel</a></dt>
 <dd>
 <p>Run any BlackJAX MCMC sampler with <code>numpyro.infer.MCMC</code>.</p>
-</dd>
-<dt><a href="../reference/mcmc.NUTS.html#blackro.mcmc.NUTS" class="doc-class doc-label doc-label-class">mcmc.NUTS</a></dt>
-<dd>
-<p>BlackJAX NUTS with Stan-style window adaptation.</p>
-</dd>
-<dt><a href="../reference/mcmc.MCLMC.html#blackro.mcmc.MCLMC" class="doc-class doc-label doc-label-class">mcmc.MCLMC</a></dt>
-<dd>
-<p>BlackJAX microcanonical Langevin Monte Carlo with its own adaptation.</p>
 </dd>
 <dt><a href="../reference/mcmc.KernelState.html#blackro.mcmc.KernelState" class="doc-class doc-label doc-label-namedtuple">mcmc.KernelState</a></dt>
 <dd>
@@ -234,40 +338,184 @@ ul.task-list li input[type="checkbox"] {
 <section id="adaptation" class="level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="adaptation">Adaptation</h2>
 <div class="doc-description">
-<p>Warmup routines beyond the ones BlackJAX ships.</p>
+<p>BlackJAX tuners whose call shape does not fit the kernel as they are.</p>
 </div>
 <dl>
 <dt><a href="../reference/adaptation.mclmc_adaptation.html#blackro.adaptation.mclmc_adaptation" class="doc-function doc-label doc-label-function">adaptation.mclmc_adaptation()</a></dt>
 <dd>
 <p>Tune <code>L</code>, the step size and the diagonal preconditioner of <code>blackjax.mclmc</code>.</p>
 </dd>
+<dt><a href="../reference/adaptation.adjusted_mclmc_adaptation.html#blackro.adaptation.adjusted_mclmc_adaptation" class="doc-function doc-label doc-label-function">adaptation.adjusted_mclmc_adaptation()</a></dt>
+<dd>
+<p>Tune the step size, the preconditioner and the number of steps of <code>blackjax.adjusted_mclmc</code>.</p>
+</dd>
+<dt><a href="../reference/adaptation.adjusted_mclmc_dynamic_adaptation.html#blackro.adaptation.adjusted_mclmc_dynamic_adaptation" class="doc-function doc-label doc-label-function">adaptation.adjusted_mclmc_dynamic_adaptation()</a></dt>
+<dd>
+<p>Tune the step size, the preconditioner and the steps of <code>blackjax.adjusted_mclmc_dynamic</code>.</p>
+</dd>
+<dt><a href="../reference/adaptation.chees_adaptation.html#blackro.adaptation.chees_adaptation" class="doc-function doc-label doc-label-function">adaptation.chees_adaptation()</a></dt>
+<dd>
+<p>Tune the step size and the trajectory length of <code>blackjax.dhmc</code> with ChEES, on all chains.</p>
+</dd>
 </dl>
 </section>
 <section id="stochastic-gradient-mcmc" class="level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="stochastic-gradient-mcmc">Stochastic gradient MCMC</h2>
 <div class="doc-description">
-<p>Minibatch support for BlackJAX’s stochastic gradient samplers.</p>
+<p>BlackJAX’s stochastic gradient samplers, with the minibatch picked by the model.</p>
 </div>
 <dl>
+<dt><a href="../reference/sgmcmc.sgld.html#blackro.sgmcmc.sgld" class="doc-function doc-label doc-label-function">sgmcmc.sgld()</a></dt>
+<dd>
+<p>Run <code>blackjax.sgld</code>, stochastic gradient Langevin dynamics, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/sgmcmc.sghmc.html#blackro.sgmcmc.sghmc" class="doc-function doc-label doc-label-function">sgmcmc.sghmc()</a></dt>
+<dd>
+<p>Run <code>blackjax.sghmc</code>, stochastic gradient Hamiltonian Monte Carlo, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/sgmcmc.sgnht.html#blackro.sgmcmc.sgnht" class="doc-function doc-label doc-label-function">sgmcmc.sgnht()</a></dt>
+<dd>
+<p>Run <code>blackjax.sgnht</code>, the stochastic gradient Nosé-Hoover thermostat, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/sgmcmc.csgld.html#blackro.sgmcmc.csgld" class="doc-function doc-label doc-label-function">sgmcmc.csgld()</a></dt>
+<dd>
+<p>Run <code>blackjax.csgld</code>, contour stochastic gradient Langevin dynamics, on a NumPyro model.</p>
+</dd>
 <dt><a href="../reference/sgmcmc.keyed_minibatch.html#blackro.sgmcmc.keyed_minibatch" class="doc-function doc-label doc-label-function">sgmcmc.keyed_minibatch()</a></dt>
 <dd>
 <p>Turn a BlackJAX stochastic gradient sampler into a plain <code>SamplingAlgorithm</code>.</p>
 </dd>
-<dt><a href="../reference/sgmcmc.minibatch_model.html#blackro.sgmcmc.minibatch_model" class="doc-function doc-label doc-label-function">sgmcmc.minibatch_model()</a></dt>
+</dl>
+</section>
+<section id="variational-inference" class="level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="variational-inference">Variational inference</h2>
+<div class="doc-description">
+<p>BlackJAX’s approximations behind an object with run, a NumPyro guide and a result.</p>
+</div>
+<dl>
+<dt><a href="../reference/vi.meanfield_vi.html#blackro.vi.meanfield_vi" class="doc-function doc-label doc-label-function">vi.meanfield_vi()</a></dt>
 <dd>
-<p>Return the model to evaluate with a fresh key, or one that raises when that is unsafe.</p>
+<p>Mean-field variational inference, <code>blackjax.meanfield_vi</code> on a model.</p>
+</dd>
+<dt><a href="../reference/vi.fullrank_vi.html#blackro.vi.fullrank_vi" class="doc-function doc-label doc-label-function">vi.fullrank_vi()</a></dt>
+<dd>
+<p>Full-rank variational inference, <code>blackjax.fullrank_vi</code> on a model.</p>
+</dd>
+<dt><a href="../reference/vi.pathfinder.html#blackro.vi.pathfinder" class="doc-function doc-label doc-label-function">vi.pathfinder()</a></dt>
+<dd>
+<p>Pathfinder, <code>blackjax.pathfinder</code> on a model.</p>
+</dd>
+<dt><a href="../reference/vi.multipathfinder.html#blackro.vi.multipathfinder" class="doc-function doc-label doc-label-function">vi.multipathfinder()</a></dt>
+<dd>
+<p>Multi-path Pathfinder, <code>blackjax.multipathfinder</code> on a model.</p>
+</dd>
+<dt><a href="../reference/vi.svgd.html#blackro.vi.svgd" class="doc-function doc-label doc-label-function">vi.svgd()</a></dt>
+<dd>
+<p>Stein variational gradient descent, <code>blackjax.svgd</code> on a model.</p>
+</dd>
+<dt><a href="../reference/vi.VI.html#blackro.vi.VI" class="doc-class doc-label doc-label-class">vi.VI</a></dt>
+<dd>
+<p>Run a variational approximation on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/vi.VIResult.html#blackro.vi.VIResult" class="doc-class doc-label doc-label-namedtuple">vi.VIResult</a></dt>
+<dd>
+<p>Result of <a href="../reference/vi.VI.html#blackro.vi.VI.run" class="gdls-link gdls-code">run</a>; every leaf is an array.</p>
 </dd>
 </dl>
 </section>
-<section id="smc-and-nested-sampling" class="level2 doc-group">
-<h2 class="doc-group anchored" data-anchor-id="smc-and-nested-sampling">SMC and nested sampling</h2>
+<section id="sequential-monte-carlo" class="level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="sequential-monte-carlo">Sequential Monte Carlo</h2>
 <div class="doc-description">
-<p>Inputs that BlackJAX’s SMC and nested sampling algorithms take from a NumPyro model.</p>
+<p>BlackJAX’s tempering algorithms, with posterior draws and the log evidence.</p>
 </div>
 <dl>
+<dt><a href="../reference/smc.tempered_smc.html#blackro.smc.tempered_smc" class="doc-function doc-label doc-label-function">smc.tempered_smc()</a></dt>
+<dd>
+<p>Run <code>blackjax.tempered_smc</code> on a NumPyro model: tempered SMC with a fixed schedule.</p>
+</dd>
+<dt><a href="../reference/smc.adaptive_tempered_smc.html#blackro.smc.adaptive_tempered_smc" class="doc-function doc-label doc-label-function">smc.adaptive_tempered_smc()</a></dt>
+<dd>
+<p>Run <code>blackjax.adaptive_tempered_smc</code> on a NumPyro model: the schedule follows the ESS.</p>
+</dd>
+<dt><a href="../reference/smc.persistent_sampling_smc.html#blackro.smc.persistent_sampling_smc" class="doc-function doc-label doc-label-function">smc.persistent_sampling_smc()</a></dt>
+<dd>
+<p>Run <code>blackjax.persistent_sampling_smc</code> on a NumPyro model, with a fixed schedule.</p>
+</dd>
+<dt><a href="../reference/smc.adaptive_persistent_sampling_smc.html#blackro.smc.adaptive_persistent_sampling_smc" class="doc-function doc-label doc-label-function">smc.adaptive_persistent_sampling_smc()</a></dt>
+<dd>
+<p>Run <code>blackjax.adaptive_persistent_sampling_smc</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/smc.inner_kernel_tuning.html#blackro.smc.inner_kernel_tuning" class="doc-function doc-label doc-label-function">smc.inner_kernel_tuning()</a></dt>
+<dd>
+<p>Run <code>blackjax.inner_kernel_tuning</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/smc.pretuning.html#blackro.smc.pretuning" class="doc-function doc-label doc-label-function">smc.pretuning()</a></dt>
+<dd>
+<p>Run <code>blackjax.pretuning</code> on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/smc.SMC.html#blackro.smc.SMC" class="doc-class doc-label doc-label-class">smc.SMC</a></dt>
+<dd>
+<p>A tempering algorithm of BlackJAX on a NumPyro model, ready to run.</p>
+</dd>
+<dt><a href="../reference/smc.SMCResult.html#blackro.smc.SMCResult" class="doc-class doc-label doc-label-namedtuple">smc.SMCResult</a></dt>
+<dd>
+<p>Result of <a href="../reference/smc.SMC.html#blackro.smc.SMC.run" class="gdls-link gdls-code">run</a>; every leaf is an array.</p>
+</dd>
+</dl>
+</section>
+<section id="nested-sampling" class="level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="nested-sampling">Nested sampling</h2>
+<div class="doc-description">
+<p>BlackJAX’s nested samplers, with posterior draws and the log evidence.</p>
+</div>
+<dl>
+<dt><a href="../reference/ns.nss.html#blackro.ns.nss" class="doc-function doc-label doc-label-function">ns.nss()</a></dt>
+<dd>
+<p>Nested slice sampling, <code>blackjax.nss</code>, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/ns.nsswig.html#blackro.ns.nsswig" class="doc-function doc-label doc-label-function">ns.nsswig()</a></dt>
+<dd>
+<p>Nested slice-within-Gibbs sampling, <code>blackjax.nsswig</code>, on a NumPyro model.</p>
+</dd>
+<dt><a href="../reference/ns.NS.html#blackro.ns.NS" class="doc-class doc-label doc-label-class">ns.NS</a></dt>
+<dd>
+<p>A nested sampler of BlackJAX on a NumPyro model, ready to run.</p>
+</dd>
+<dt><a href="../reference/ns.NSResult.html#blackro.ns.NSResult" class="doc-class doc-label doc-label-namedtuple">ns.NSResult</a></dt>
+<dd>
+<p>Result of <a href="../reference/ns.NS.html#blackro.ns.NS.run" class="gdls-link gdls-code">run</a>; every leaf is an array.</p>
+</dd>
+</dl>
+</section>
+<section id="utilities" class="level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="utilities">Utilities</h2>
+<div class="doc-description">
+<p>The way to ArviZ, the inputs of the particle samplers, and the checks the entries share.</p>
+</div>
+<dl>
+<dt><a href="../reference/util.inference_adapter.html#blackro.util.inference_adapter" class="doc-function doc-label doc-label-function">util.inference_adapter()</a></dt>
+<dd>
+<p>Wrap the draws of one run that is not MCMC for <code>arviz.from_numpyro</code>.</p>
+</dd>
 <dt><a href="../reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="doc-function doc-label doc-label-function">util.prior_and_likelihood()</a></dt>
 <dd>
 <p>Split a model into what BlackJAX’s SMC and nested samplers consume.</p>
+</dd>
+<dt><a href="../reference/util.minibatch_model.html#blackro.util.minibatch_model" class="doc-function doc-label doc-label-function">util.minibatch_model()</a></dt>
+<dd>
+<p>Return the model to evaluate with a fresh key, or one that raises when that is unsafe.</p>
+</dd>
+<dt><a href="../reference/util.mark_unconverged.html#blackro.util.mark_unconverged" class="doc-function doc-label doc-label-function">util.mark_unconverged()</a></dt>
+<dd>
+<p>Return <code>value</code>, or a mark of the same type when a run did not converge.</p>
+</dd>
+<dt><a href="../reference/util.keywords.html#blackro.util.keywords" class="doc-function doc-label doc-label-function">util.keywords()</a></dt>
+<dd>
+<p>Read the keywords that a BlackJAX function takes.</p>
+</dd>
+<dt><a href="../reference/util.check_keywords.html#blackro.util.check_keywords" class="doc-function doc-label doc-label-function">util.check_keywords()</a></dt>
+<dd>
+<p>Fail for a keyword that an entry does not take, and for a required one that is missing.</p>
 </dd>
 </dl>
 </section>
@@ -293,13 +541,61 @@ ul.task-list li input[type="checkbox"] {
 <dd>
 <p>NumPyro site types that the package matches in a model trace.</p>
 </dd>
-<dt><a href="../reference/names.MCLMC_BUDGET_FACTOR.html#blackro.names.MCLMC_BUDGET_FACTOR" class="doc-attribute doc-label doc-label-constant">names.MCLMC_BUDGET_FACTOR</a></dt>
+<dt><a href="../reference/names.Parameter.html#blackro.names.Parameter" class="doc-class doc-label doc-label-class">names.Parameter</a></dt>
 <dd>
-<p>Factor between the adaptation budget and the step count that BlackJAX’s MCLMC tuner takes.</p>
+<p>BlackJAX parameter names that the MCMC entries route, set or read by name.</p>
+</dd>
+<dt><a href="../reference/names.Tempering.html#blackro.names.Tempering" class="doc-class doc-label doc-label-class">names.Tempering</a></dt>
+<dd>
+<p>BlackJAX names and blackro defaults of the entries of <code>blackro.smc</code>.</p>
+</dd>
+<dt><a href="../reference/names.DEFAULT.html#blackro.names.DEFAULT" class="doc-attribute doc-label doc-label-constant">names.DEFAULT</a></dt>
+<dd>
+<p>Value of <code>adaptation</code> that selects the default tuner of an MCMC entry.</p>
+</dd>
+<dt><a href="../reference/names.SAMPLE_DIM.html#blackro.names.SAMPLE_DIM" class="doc-attribute doc-label doc-label-constant">names.SAMPLE_DIM</a></dt>
+<dd>
+<p>Name of the one sample dimension of a run that is not MCMC, as ArviZ names it for SVI.</p>
 </dd>
 <dt><a href="../reference/names.POSTPROCESS_SEED.html#blackro.names.POSTPROCESS_SEED" class="doc-attribute doc-label doc-label-constant">names.POSTPROCESS_SEED</a></dt>
 <dd>
 <p>Seed of the subsampled plates when a position is mapped back to the sites of the model.</p>
+</dd>
+<dt><a href="../reference/names.SVGD_LENGTH_SCALE.html#blackro.names.SVGD_LENGTH_SCALE" class="doc-attribute doc-label doc-label-constant">names.SVGD_LENGTH_SCALE</a></dt>
+<dd>
+<p>BlackJAX’s name of the one parameter of its default kernel of <a href="../reference/vi.svgd.html#blackro.vi.svgd" class="gdls-link gdls-code">svgd</a>, in <code>kernel_parameters</code>.</p>
+</dd>
+<dt><a href="../reference/names.MULTIPATHFINDER_POOL_FACTOR.html#blackro.names.MULTIPATHFINDER_POOL_FACTOR" class="doc-attribute doc-label doc-label-constant">names.MULTIPATHFINDER_POOL_FACTOR</a></dt>
+<dd>
+<p>Size of the pool that <a href="../reference/vi.multipathfinder.html#blackro.vi.multipathfinder" class="gdls-link gdls-code">multipathfinder</a> resamples from by default, in units of <code>num_draws</code>.</p>
+</dd>
+<dt><a href="../reference/names.MULTIPATHFINDER_MIN_SAMPLES.html#blackro.names.MULTIPATHFINDER_MIN_SAMPLES" class="doc-attribute doc-label doc-label-constant">names.MULTIPATHFINDER_MIN_SAMPLES</a></dt>
+<dd>
+<p>BlackJAX’s default of <code>num_samples</code> per path, the floor of the default of <a href="../reference/vi.multipathfinder.html#blackro.vi.multipathfinder" class="gdls-link gdls-code">multipathfinder</a>.</p>
+</dd>
+<dt><a href="../reference/names.NS_LIVE_PER_DELETE.html#blackro.names.NS_LIVE_PER_DELETE" class="doc-attribute doc-label doc-label-constant">names.NS_LIVE_PER_DELETE</a></dt>
+<dd>
+<p>Live points per deleted point in the default <code>num_delete</code> of the nested sampling entries.</p>
+</dd>
+<dt><a href="../reference/names.NS_MIN_INNER_STEPS.html#blackro.names.NS_MIN_INNER_STEPS" class="doc-attribute doc-label doc-label-constant">names.NS_MIN_INNER_STEPS</a></dt>
+<dd>
+<p>Floor of the default <code>num_inner_steps</code> of the nested sampling entries, as BlackJAX advises.</p>
+</dd>
+<dt><a href="../reference/names.NS_INNER_STEPS_PER_DIMENSION.html#blackro.names.NS_INNER_STEPS_PER_DIMENSION" class="doc-attribute doc-label doc-label-constant">names.NS_INNER_STEPS_PER_DIMENSION</a></dt>
+<dd>
+<p>Default <code>num_inner_steps</code> of the nested sampling entries per dimension, as BlackJAX advises.</p>
+</dd>
+<dt><a href="../reference/names.NS_VOLUME_PATHS.html#blackro.names.NS_VOLUME_PATHS" class="doc-attribute doc-label doc-label-constant">names.NS_VOLUME_PATHS</a></dt>
+<dd>
+<p>Simulated sequences of prior volumes per nested sampling run, BlackJAX’s default of <code>shape</code>.</p>
+</dd>
+<dt><a href="../reference/names.MCLMC_PRECONDITIONER_DIVISOR.html#blackro.names.MCLMC_PRECONDITIONER_DIVISOR" class="doc-attribute doc-label doc-label-constant">names.MCLMC_PRECONDITIONER_DIVISOR</a></dt>
+<dd>
+<p>Divisor of the extra steps that BlackJAX’s MCLMC tuner takes for the preconditioner.</p>
+</dd>
+<dt><a href="../reference/names.ADJUSTED_MCLMC_MIN_STEPS.html#blackro.names.ADJUSTED_MCLMC_MIN_STEPS" class="doc-attribute doc-label doc-label-constant">names.ADJUSTED_MCLMC_MIN_STEPS</a></dt>
+<dd>
+<p>Smallest <code>target_num_integration_steps</code> that BlackJAX’s adjusted MCLMC tuner can reach.</p>
 </dd>
 </dl>
 

@@ -4,7 +4,7 @@ Split a model into what BlackJAX's SMC and nested samplers consume.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L26-L133)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L32-L139)
 
 ``` python
 util.prior_and_likelihood(
