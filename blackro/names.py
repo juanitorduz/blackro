@@ -1,4 +1,4 @@
-"""Names that blackro shares with NumPyro and BlackJAX, and the fixed numbers it uses.
+"""Names that BlackRo shares with NumPyro and BlackJAX, and the fixed numbers it uses.
 
 Users type some of these names, for example in `extra_fields`, so the values do not change.
 """
@@ -194,7 +194,7 @@ class Parameter:
 
 
 class Tempering:
-    """BlackJAX names and blackro defaults of the entries of `blackro.smc`.
+    """BlackJAX names and BlackRo defaults of the entries of `blackro.smc`.
 
     Attributes
     ----------

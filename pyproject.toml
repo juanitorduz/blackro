@@ -125,7 +125,7 @@ addopts = [
     "--doctest-glob=README.md",
 ]
 doctest_optionflags = ["ELLIPSIS", "NORMALIZE_WHITESPACE"]
-# BlackJAX and NumPyro change often: a deprecation that reaches blackro fails the suite.
+# BlackJAX and NumPyro change often: a deprecation that reaches BlackRo fails the suite.
 filterwarnings = [
     "error::DeprecationWarning",
     "error::FutureWarning",
