@@ -130,7 +130,6 @@ For an algorithm of your own, use `blackro.BlackJAXKernel` (an MCMC sampler), `b
 
 Apache-2.0
 
-[^1] The name and motivation for this package comes from the pull request [feat: Add Microcanonical Langevin Monte Carlo (MCLMC) kernel- #2124
-](https://github.com/pyro-ppl/numpyro/pull/2124). From @fehiepsi
+[^1]: The name and motivation for this package comes from the pull request [feat: Add Microcanonical Langevin Monte Carlo (MCLMC) kernel #2124](https://github.com/pyro-ppl/numpyro/pull/2124). From @fehiepsi:
 
-> It's great to have the flexibility to use any package while building a propbabilistic program. But it is unclear why NumPyro needs to depend on BlackJAX though. If the end goal is to have a familiar api for new algorithms, we can build a package like **BlackRo** or something.
+    > It's great to have the flexibility to use any package while building a propbabilistic program. But it is unclear why NumPyro needs to depend on BlackJAX though. If the end goal is to have a familiar api for new algorithms, we can build a package like **BlackRo** or something.
