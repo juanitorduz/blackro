@@ -4,7 +4,7 @@ Tune the step size and the trajectory length of `blackjax.dhmc` with ChEES, on a
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L371-L472)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/adaptation.py#L371-L472)
 
 ``` python
 adaptation.chees_adaptation(

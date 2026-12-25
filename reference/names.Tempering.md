@@ -4,7 +4,7 @@ BlackJAX names and BlackRo defaults of the entries of `blackro.smc`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L196-L225)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/names.py#L196-L225)
 
 ``` python
 names.Tempering()

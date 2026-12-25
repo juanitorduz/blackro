@@ -1752,6 +1752,27 @@
     ]
   },
   {
+    "objectID": "changelog.html",
+    "href": "changelog.html",
+    "title": "Changelog",
+    "section": "",
+    "text": "This changelog is generated automatically from GitHub Releases."
+  },
+  {
+    "objectID": "changelog.html#whats-changed",
+    "href": "changelog.html#whats-changed",
+    "title": "Changelog",
+    "section": "What’s Changed",
+    "text": "What’s Changed\n\nAdd blackro: BlackJAX algorithms on NumPyro models by @juanitorduz in https://github.com/juanitorduz/blackro/pull/1\nBump actions/checkout from 6 to 7 by @dependabot[bot] in https://github.com/juanitorduz/blackro/pull/3\nBump j178/prek-action from 3.1.2 to 3.1.3 by @dependabot[bot] in https://github.com/juanitorduz/blackro/pull/2\nClarify the README and write the package name as BlackRo by @juanitorduz in https://github.com/juanitorduz/blackro/pull/4\nUse ArviZ plots in the examples and add a spline comparison by @juanitorduz in https://github.com/juanitorduz/blackro/pull/5"
+  },
+  {
+    "objectID": "changelog.html#new-contributors",
+    "href": "changelog.html#new-contributors",
+    "title": "Changelog",
+    "section": "New Contributors",
+    "text": "New Contributors\n\n@juanitorduz made their first contribution in https://github.com/juanitorduz/blackro/pull/1\n@dependabot[bot] made their first contribution in https://github.com/juanitorduz/blackro/pull/3\n\nFull Changelog: https://github.com/juanitorduz/blackro/commits/0.1.0"
+  },
+  {
     "objectID": "docs/examples/index.html",
     "href": "docs/examples/index.html",
     "title": "Examples",

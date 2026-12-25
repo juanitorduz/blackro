@@ -4,7 +4,7 @@ Full-rank variational inference, `blackjax.fullrank_vi` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L376-L435)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/vi.py#L376-L435)
 
 ``` python
 vi.fullrank_vi(

@@ -4,7 +4,7 @@ Nested slice sampling, `blackjax.nss`, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L238-L333)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/ns.py#L238-L333)
 
 ``` python
 ns.nss(

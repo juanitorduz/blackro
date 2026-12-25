@@ -4,7 +4,7 @@ Run `blackjax.sgld`, stochastic gradient Langevin dynamics, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L111-L162)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/sgmcmc.py#L111-L162)
 
 ``` python
 sgmcmc.sgld(

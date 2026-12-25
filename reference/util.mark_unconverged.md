@@ -4,7 +4,7 @@ Return `value`, or a mark of the same type when a run did not converge.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L211-L236)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/util.py#L211-L236)
 
 ``` python
 util.mark_unconverged(

@@ -4,7 +4,7 @@ Run `blackjax.laplace_mhmc` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1652-L1713)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/mcmc.py#L1652-L1713)
 
 ``` python
 mcmc.laplace_mhmc(

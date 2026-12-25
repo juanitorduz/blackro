@@ -4,7 +4,7 @@ Run `blackjax.irmh`, independent Metropolis-Hastings, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1286-L1326)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/mcmc.py#L1286-L1326)
 
 ``` python
 mcmc.irmh(

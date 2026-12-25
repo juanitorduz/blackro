@@ -4,7 +4,7 @@ Run `blackjax.coordinate_slice` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1426-L1472)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/mcmc.py#L1426-L1472)
 
 ``` python
 mcmc.coordinate_slice(

@@ -4,7 +4,7 @@ Tune the step size, the preconditioner and the number of steps of `blackjax.adju
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L132-L255)
+[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/adaptation.py#L132-L255)
 
 ``` python
 adaptation.adjusted_mclmc_adaptation(
