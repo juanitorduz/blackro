@@ -4,20 +4,32 @@ Guidance for coding agents working in this repository.
 
 ## What this is
 
-`blackro` runs BlackJAX samplers on NumPyro models with NumPyro's own `numpyro.infer.MCMC`. NumPyro's maintainers do not want to carry a BlackJAX integration (pyro-ppl/numpyro#2124), so this package is the connecting layer. It is small on purpose: one kernel class with two presets, three pure helper functions, and a module of names.
+`blackro` runs BlackJAX algorithms on NumPyro models: `blackro.<name>(model, ...)` stands for `blackjax.<name>(logdensity_fn, ...)`. NumPyro's maintainers do not want to carry a BlackJAX integration (pyro-ppl/numpyro#2124), so this package is the connecting layer. The modules have the names of BlackJAX's subpackages, and one module holds a whole family: `mcmc.py`, `sgmcmc.py`, `adaptation.py`, `vi.py`, `smc.py`, `ns.py`, with the shared helpers in `util.py` and the names in `names.py`.
 
-The design context lives in the module docstrings and in the example notebooks under `docs/examples/`; read the relevant ones before a non-trivial change. `blackro/mcmc.py` states the contract of the kernel. The decisions behind it:
+The design context lives in the module docstrings and in the example notebooks under `docs/examples/`; read the relevant ones before a non-trivial change. Two rules hold for every entry:
 
-- **One kernel class.** Every BlackJAX MCMC sampler is called as `algorithm(logdensity_fn, **parameters)` and returns an `init`/`step` pair. `BlackJAXKernel` relies only on that shape, so a new BlackJAX sampler needs no change here. `NUTS` and `MCLMC` are presets of it.
-- **NumPyro's `MCMC` runs the loop.** blackro has no driver of its own. Chain methods, thinning, `extra_fields`, `Predictive`, pickling and the ArviZ converter come from NumPyro.
+- **Rule A: the model takes the place of the log density.** Every argument of BlackJAX keeps BlackJAX's name and goes to the place where BlackJAX takes it (constructor, `init`, `step`, the tuner). Everything after the model is keyword-only. Arguments that blackro adds (`num_draws`, `num_particles`, `max_iterations`, `latent`) are listed in the docstring of the entry.
+- **Rule B: an entry adapts inputs and outputs and never replaces BlackJAX's arithmetic.** blackro never writes a number of its own into a BlackJAX state and never puts one in the place of a number that BlackJAX computed, except to mark a failure (a `NaN` step size or log density after a collapsed tuner, marked draws of a run that did not converge). An algorithm that would need a repair to be correct gets no entry: `orbital_hmc`, `schrodinger_follmer` and `partial_posteriors_smc` have none, and `tests/test_package.py` lists the reason for each.
+
+There are two kinds of entry:
+
+- **MCMC and stochastic gradient samplers return a `BlackJAXKernel`** for `numpyro.infer.MCMC`. `adaptation` is `"default"`, `None` or a function `logdensity_fn -> AdaptationAlgorithm`. With the default tuner a keyword goes to every place that names it; the two exceptions per tuner (what it passes on, what it sets) are declared in the `_Tuner` table of `blackro/mcmc.py`, and `tests/test_mcmc.py` pins the table against BlackJAX's signatures.
+- **Variational, SMC and nested sampling entries return an object with `run(rng_key, *model_args, **model_kwargs)`,** which returns a `NamedTuple` of arrays. `run` compiles nothing itself and works under `jax.jit` and `jax.vmap`.
+
+The decisions behind the kernel, which `blackro/mcmc.py` states as its contract:
+
+- **One kernel class.** Every BlackJAX MCMC sampler is called as `algorithm(logdensity_fn, **parameters)` and returns an `init`/`step` pair. `BlackJAXKernel` relies only on that shape, so a sampler that is not in `blackjax` runs through it unchanged.
+- **NumPyro's `MCMC` runs the loop of an MCMC entry.** Chain methods, thinning, `extra_fields`, `Predictive`, pickling and the ArviZ converter come from NumPyro.
 - **The adaptation runs inside `init`,** and the loop then skips `num_warmup` iterations (the `skip` counter of `KernelState`). BlackJAX's adaptations expose only a `run` function, so they cannot be stepped inside NumPyro's loop. The cost is that a run compiles two programs.
 - **Tuned arrays live in the state, static settings on the kernel.** `MCMC` compiles the sampling loop once for all chains, so a value that differs per chain must travel in the state. `init` is compiled, which makes "is it an array" a fact: a value that depends on the data cannot leave a compiled function as a Python number.
 - **One density per kernel.** The first `init` builds the log density, and every chain and later run uses it. A second density would not match the compiled loop, and the chain would freeze.
 - **The minibatch is a PRNG key.** BlackJAX passes an opaque minibatch to the gradient estimator. The kernel seeds the model with it, and the model's own subsampled plate or `numpyro.prng_key()` picks the rows.
-- **SMC, nested sampling and variational inference are recipes.** Those samplers do not produce chains, and BlackJAX leaves their loops to the caller. blackro builds their inputs (`prior_and_likelihood`) and has no drivers for them.
-- **What could go wrong without an error raises instead.** This is the main thing the package adds over hand-written glue. A change that makes a wrong result possible without an error needs a guard and a test.
+- **SMC and nested sampling run in one compiled loop with fixed-size buffers.** A compiled function cannot raise, so a run that did not reach the posterior returns `converged=False` and marked draws (`util.mark_unconverged`), never draws that look like a result.
+- **The guide of a variational entry is recorded by `run`:** the names of the leaves and the tree definition of BlackJAX's state, no shapes and no log density. So the guide belongs to the last trace of `run`.
+- **A wrong call fails when the entry is built,** with the name of the entry in the message: `util.keywords` reads BlackJAX's signature and `util.check_keywords` raises for a keyword that BlackJAX does not have or a required one that is missing.
+- **What could go wrong without an error raises instead.** This is the main thing the package adds over hand-written glue. A change that makes a wrong result possible without an error needs a guard and a test. `elliptical_slice` raises in single precision for this reason: BlackJAX's slice loop can run without end there.
 
-Dependencies: the package depends on `blackjax` and `numpyro` only (`jax` comes with both). `arviz` is a dev dependency: the ArviZ conversion is part of the contract and is tested, but the package never imports it. The extras are `dev`, `docs` and the umbrella `all`; there are no dependency groups, so `uv sync --extra all` builds the environment.
+Dependencies: the package depends on `blackjax` and `numpyro` only (`jax` comes with both). `arviz` is a dev dependency: the ArviZ conversion is part of the contract and is tested, and the package imports ArviZ in one place only, inside `util.inference_adapter` when that function is called, so `import blackro` never needs it. The extras are `dev`, `docs` and the umbrella `all`; there are no dependency groups, so `uv sync --extra all` builds the environment.
 
 **BlackJAX and NumPyro change often, and this package follows them.** When an old release of one of them does not work with the code, raise the lower bound in `pyproject.toml`; write no compatibility branch for it. The `minimum-versions` job of CI reads the lower bounds from `pyproject.toml`, and the weekly `upstream` workflow runs the suite against the `main` branches of both libraries. The kernel depends on things that can change without notice: NumPyro marks `initialize_model`, `potential_energy`, `constrain_fn` and `compute_log_probs` as experimental, `MCMC` reads the private attribute `_sample_fn` of a kernel, ArviZ reads `_max_tree_depth`, and the BlackJAX attribute names that the kernel reads are listed in `blackro/names.py`.
 
@@ -38,7 +50,8 @@ Dependencies: the package depends on `blackjax` and `numpyro` only (`jax` comes 
   | NumPyro name of a `KernelState` field | `names.Field` | `Field.DIVERGING` |
   | BlackJAX attribute that the package reads by name | `names.Info`, `names.State` | `Info.NONANS`, `State.POSITION` |
   | NumPyro site type that the package matches | `names.SiteType` | `SiteType.SAMPLE` |
-  | Number or seed that the code depends on | a module-level `Final` in `names.py` | `MCLMC_BUDGET_FACTOR` |
+  | BlackJAX parameter that an entry routes, sets or reads by name | `names.Parameter`, `names.Tempering` | `Parameter.STEP_SIZE` |
+  | Number or seed that the code depends on | a module-level `Final` in `names.py` | `POSTPROCESS_SEED` |
   | Key of NumPyro's message protocol | a literal | `site["type"]` |
   | Default of a public parameter | a literal in the signature | `target_acceptance_rate=0.8` |
   | Parameter name or value inside an error message | a literal | `'cross_chain=True needs ...'` |
@@ -59,7 +72,7 @@ Dependencies: the package depends on `blackjax` and `numpyro` only (`jax` comes 
 For the tests, we use `pytest`. `make tests` runs the suite in parallel with pytest-xdist (`-n auto`); a plain `uv run pytest tests/test_foo.py` stays sequential for debugging.
 
 - **Both precisions.** CI runs the suite in single and in double precision (`JAX_ENABLE_X64=1 uv run pytest -n auto`). The fixtures in `tests/conftest.py` draw their data as `float32`, so the data and the reference numbers are the same in both modes; keep the dtype argument when you add a fixture.
-- **Statistical tests compare with a reference.** `REFERENCE` in `tests/conftest.py` holds the posterior means and standard deviations of the regression model from a long NumPyro NUTS run. `assert_matches_reference` checks a sampler against it. A new sampler or adaptation gets a row in `SAMPLERS` or `ADAPTATIONS` of `tests/test_mcmc.py`.
+- **Statistical tests compare with a reference.** `REFERENCE` in `tests/conftest.py` holds the posterior means and standard deviations of the regression model from a long NumPyro NUTS run. `assert_matches_reference` checks a sampler against it. A new MCMC entry gets a row in `SAMPLERS` of `tests/test_mcmc.py`, and an entry with a default tuner a row in `ROUTES`. `tests/test_package.py` lists every public name of `blackjax` as an entry, a name without an entry and its reason, or a name that is no algorithm, so a new BlackJAX algorithm fails the suite until it is placed.
 - **Every fixed bug gets the test that would have caught it,** named after the behavior, not the bug.
 - **The ArviZ contract** is `tests/test_arviz.py`. It follows the ArviZ guide "Converting NumPyro objects to DataTree"; when the guide changes, change the test with it.
 - Do not add tests for notebook-specific claims: a test that compares the prose of one example notebook with its stored outputs breaks on every re-execution and checks no package behavior. `make notebooks` runs every notebook from top to bottom.
@@ -89,7 +102,7 @@ great-docs also generates the agent-facing files at build time (`skill.md`, `llm
 
 The site is not versioned yet. `scripts/build_docs.py` is the notebook part of the script of `numpyro_forecast`; port its release-snapshot part from there when a second release makes a stable and a development site worth having.
 
-The limits of the package are documented where a user meets them: in the `Notes` section of the docstring of `BlackJAXKernel`, `MCLMC`, `keyed_minibatch` and `prior_and_likelihood`. A new limit goes there, not in the README.
+The limits of the package are documented where a user meets them: in the `Notes` section of the docstring of the entry, and in those of `BlackJAXKernel`, `VI`, `keyed_minibatch` and `prior_and_likelihood` for what a family shares. A new limit goes there, not in the README.
 
 ### Developing example notebooks
 
@@ -212,4 +225,4 @@ make docs
 make docs-preview
 ```
 
-A release is a GitHub Release whose tag is the bare version in `pyproject.toml` (`0.1.0`, no `v`): the `release` workflow builds the distributions, checks that `blackro.__version__` equals the tag, and publishes to TestPyPI and then to PyPI with trusted publishing.
+A release is a GitHub Release whose tag is the bare version in `pyproject.toml` (`0.1.0`, no `v`): the `release` workflow builds the distributions, checks that `blackro.__version__` equals the tag, and publishes to TestPyPI and then to PyPI with trusted publishing. The trusted publisher on TestPyPI is registered without an environment, and the one on PyPI with the environment `release`.

@@ -11,45 +11,92 @@ from conftest import METHODS, mixture, normal_with_batch, run
 from jax import random
 from numpyro.handlers import seed, trace
 
-from blackro import BlackJAXKernel, keyed_minibatch, minibatch_model
+import blackro
+from blackro import BlackJAXKernel, keyed_minibatch, sgld
+from blackro.util import keywords, minibatch_model
 
 NEAR = {"mu": jnp.array(1.45), "tau": jnp.array(-0.33)}
 MINIBATCH = partial(normal_with_batch, batch=100)
-
-
-def sgld(logdensity_fn, step_size):
-    return keyed_minibatch(blackjax.sgld(jax.grad(logdensity_fn)), step_size=step_size)
-
-
-def sghmc(logdensity_fn, step_size):
-    return keyed_minibatch(blackjax.sghmc(jax.grad(logdensity_fn), alpha=0.1), step_size=step_size)
-
-
-def sgnht(logdensity_fn, step_size):
-    return keyed_minibatch(blackjax.sgnht(jax.grad(logdensity_fn)), step_size=step_size)
-
-
-def csgld(logdensity_fn, step_size):
-    partitions = dict(zeta=0.0, num_partitions=8, energy_gap=100, min_energy=5_000)
-    algorithm = blackjax.csgld(logdensity_fn, jax.grad(logdensity_fn), **partitions)
-    return keyed_minibatch(algorithm, step_size_diff=step_size, step_size_stoch=step_size)
+PARTITIONS = dict(zeta=0.0, num_partitions=8, energy_gap=100, min_energy=5_000)
+OTHERS = {
+    "sghmc": dict(step_size=1e-5, alpha=0.1),
+    "sgnht": dict(step_size=1e-5),
+    "csgld": dict(step_size_diff=1e-5, step_size_stoch=1e-5, **PARTITIONS),
+}
 
 
 @pytest.mark.parametrize("method", METHODS)
 def test_subsampled_plate_picks_the_minibatch(method, many_rows):
     start = jax.tree.map(lambda v: jnp.stack([v, v]), NEAR)
-    kernel = BlackJAXKernel(MINIBATCH, sgld, step_size=1e-5)
+    kernel = sgld(MINIBATCH, step_size=1e-5)
     options = dict(warmup=2_000, samples=20_000, chains=2, method=method, init_params=start)
     samples = run(kernel, many_rows, **options).get_samples()
     assert abs(float(samples["mu"].mean()) - 1.488) < 0.004
     assert abs(float(samples["tau"].mean()) - 0.708) < 0.004
 
 
-@pytest.mark.parametrize("algorithm", [sghmc, sgnht, csgld])
-def test_other_stochastic_gradient_samplers(algorithm, many_rows):
-    kernel = BlackJAXKernel(MINIBATCH, algorithm, step_size=1e-5)
+@pytest.mark.parametrize("name", OTHERS)
+def test_other_stochastic_gradient_samplers(name, many_rows):
+    kernel = getattr(blackro, name)(MINIBATCH, **OTHERS[name])
     samples = run(kernel, many_rows, warmup=5_000, samples=20_000, init_params=NEAR).get_samples()
     assert abs(float(samples["mu"].mean()) - 1.488) < 0.03
+
+
+STEP = {
+    "sgld": {"step_size", "temperature"},
+    "sghmc": {"step_size", "temperature"},
+    "sgnht": {"step_size", "temperature"},
+    "csgld": {"step_size_diff", "step_size_stoch", "temperature"},
+}
+
+
+@pytest.mark.parametrize("name", STEP)
+def test_the_step_keywords_are_those_of_blackjax(name):
+    estimators = (lambda z, key: z,) * (2 if name == "csgld" else 1)
+    step = set(keywords(getattr(blackjax, name)(*estimators).step, skip=3))
+    assert step == STEP[name]
+    entry = getattr(blackro, name)
+    required = {k: 1e-5 for k in STEP[name] - {"temperature"}}
+    assert set(entry(MINIBATCH, temperature=0.5, **required)._parameters) == STEP[name]
+
+
+def test_a_keyword_of_step_and_one_of_init_reach_blackjax(many_rows):
+    hot = run(sgld(MINIBATCH, step_size=1e-5, temperature=100.0), many_rows, init_params=NEAR)
+    cold = run(sgld(MINIBATCH, step_size=1e-5), many_rows, init_params=NEAR)
+    spread = [float(mcmc.get_samples()["mu"].std()) for mcmc in (hot, cold)]
+    assert spread[0] > 2 * spread[1]
+    kernel = blackro.sgnht(MINIBATCH, step_size=1e-5, init_xi=0.5)
+    assert float(kernel.init(random.key(0), 0, NEAR, (many_rows,), {}).state.xi) == 0.5
+
+
+@pytest.mark.parametrize(
+    ("error", "message", "call"),
+    [
+        (TypeError, "sgld.*stepsize", lambda: sgld(MINIBATCH, stepsize=1e-5)),
+        (
+            TypeError,
+            "csgld.*step_size_stoch",
+            lambda: blackro.csgld(MINIBATCH, step_size_diff=1e-5),
+        ),
+        (
+            TypeError,
+            "sghmc.*target_accept_prob",
+            lambda: blackro.sghmc(MINIBATCH, target_accept_prob=0.8),
+        ),
+        (
+            ValueError,
+            "sgld.*no default",
+            lambda: sgld(MINIBATCH, step_size=1e-5, adaptation="default"),
+        ),
+    ],
+)
+def test_a_wrong_call_fails_when_the_entry_is_built(error, message, call):
+    with pytest.raises(error, match=message):
+        call()
+
+
+def by_hand(logdensity_fn, step_size):
+    return keyed_minibatch(blackjax.sgld(jax.grad(logdensity_fn)), step_size=step_size)
 
 
 def test_randomized_likelihood_is_fresh_at_every_step(many_rows):
@@ -58,14 +105,14 @@ def test_randomized_likelihood_is_fresh_at_every_step(many_rows):
         rows = obs[random.randint(numpyro.prng_key(), (100,), 0, len(obs))]
         numpyro.factor("likelihood", len(obs) * dist.Normal(mu, 0.7).log_prob(rows).mean())
 
-    kernel = BlackJAXKernel(model, sgld, step_size=1e-5)
+    kernel = BlackJAXKernel(model, by_hand, step_size=1e-5)
     start = {"mu": jnp.array(1.45)}
     samples = run(kernel, many_rows, warmup=2_000, samples=20_000, init_params=start).get_samples()
     assert abs(float(samples["mu"].mean()) - 1.488) < 0.004
 
 
 def test_minibatch_gradient_is_unbiased(many_rows):
-    kernel = BlackJAXKernel(MINIBATCH, sgld, step_size=1e-5)
+    kernel = sgld(MINIBATCH, step_size=1e-5)
     run(kernel, many_rows, warmup=0, samples=1, init_params=NEAR)
     estimate = kernel._logdensity_fn((many_rows,), {})
     exact = BlackJAXKernel(normal_with_batch, blackjax.mala, step_size=1e-6)
@@ -85,7 +132,7 @@ def test_param_sites_keep_their_initial_value(data):
         mu = numpyro.sample("mu", dist.Normal(w, 1.0))
         numpyro.sample("obs", dist.Normal(mu, 1.0).expand([len(obs)]), obs=obs)
 
-    kernel = BlackJAXKernel(model, sgld, step_size=1e-3)
+    kernel = sgld(model, step_size=1e-3)
     run(kernel, data[1], warmup=0, samples=1)
     logdensity_fn, z = kernel._logdensity_fn((data[1],), {}), {"mu": jnp.array(0.3)}
     values = [float(logdensity_fn(z, random.key(i))) for i in range(4)]
@@ -93,7 +140,7 @@ def test_param_sites_keep_their_initial_value(data):
 
 
 def test_discrete_latents_are_rejected(mixture_rows):
-    kernel = BlackJAXKernel(mixture, sgld, step_size=1e-5)
+    kernel = sgld(mixture, step_size=1e-5)
     with pytest.raises(ValueError, match="'c'"):
         run(kernel, mixture_rows, warmup=0, samples=5)
 
@@ -106,7 +153,7 @@ def test_latents_inside_a_subsampled_plate_are_rejected(data):
             numpyro.sample("obs", dist.Normal(t, 0.5), obs=numpyro.subsample(obs, 0))
 
     with pytest.raises(ValueError, match="'t'"):
-        run(BlackJAXKernel(model, sgld, step_size=1e-5), data[1], warmup=0, samples=5)
+        run(sgld(model, step_size=1e-5), data[1], warmup=0, samples=5)
 
 
 def test_the_minibatch_check_follows_the_arguments_of_each_run(data):
@@ -116,7 +163,7 @@ def test_the_minibatch_check_follows_the_arguments_of_each_run(data):
             t = numpyro.sample("t", dist.Normal(mu, 1.0))
             numpyro.sample("obs", dist.Normal(t, 0.5), obs=numpyro.subsample(obs, 0))
 
-    mcmc = run(BlackJAXKernel(model, sgld, step_size=1e-5), data[1], warmup=0, samples=5)
+    mcmc = run(sgld(model, step_size=1e-5), data[1], warmup=0, samples=5)
     with pytest.raises(ValueError, match="'t'"):
         mcmc.run(random.key(1), data[1], batch=20)
 

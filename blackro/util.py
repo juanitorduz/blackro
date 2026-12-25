@@ -1,11 +1,17 @@
-"""NumPyro model to the inputs of BlackJAX's particle samplers.
+"""What the families share: model checks, the inputs of the particle samplers, the way to ArviZ.
 
-SMC and nested sampling do not produce chains, so `numpyro.infer.MCMC` cannot drive them, and
-BlackJAX leaves their loops to the caller. What goes wrong in hand-written glue is not the loop
-but its inputs, which this module builds.
+- `prior_and_likelihood` builds the inputs of SMC and nested sampling from a model, for the
+  entries of `blackro.smc` and `blackro.ns` and for an algorithm that has no entry.
+- `inference_adapter` hands the draws of a run that is not MCMC to `arviz.from_numpyro`.
+- `minibatch_model` is the check that `~~blackro.mcmc.BlackJAXKernel` runs before a model is
+  evaluated on a minibatch.
+- `keywords` and `check_keywords` make a wrong call of an entry fail when the entry is built.
+- `mark_unconverged` marks the draws of an SMC or nested sampling run that did not converge.
 """
 
-from collections.abc import Callable
+import inspect
+from collections.abc import Callable, Iterable
+from functools import partial
 from typing import Any
 
 import jax.numpy as jnp
@@ -20,7 +26,7 @@ from numpyro.infer.util import (
     potential_energy,
 )
 
-from blackro.names import SiteType
+from blackro.names import POSTPROCESS_SEED, SAMPLE_DIM, SiteType
 
 
 def prior_and_likelihood(
@@ -131,6 +137,208 @@ def prior_and_likelihood(
         return sum((log_probs[name] for name in observed), start=jnp.zeros(()))
 
     return particles, logprior_fn, loglikelihood_fn
+
+
+def inference_adapter(
+    model: Callable[..., Any],
+    samples: dict[str, Array],
+    *,
+    model_args: tuple[Any, ...] = (),
+    model_kwargs: dict[str, Any] | None = None,
+) -> Any:
+    """Wrap the draws of one run that is not MCMC for `arviz.from_numpyro`.
+
+    This is the route of the ArviZ guide "Extending NumPyro Conversion to other Inference
+    Objects". ArviZ is imported when the function is called, so it must be installed then, and
+    `import blackro` does not need it.
+
+    Parameters
+    ----------
+    model
+        NumPyro model that the draws belong to.
+    samples
+        The sites of the model with one leading axis, the draws: `result.samples` of a
+        variational, SMC or nested sampling run.
+    model_args
+        Positional arguments of the model.
+    model_kwargs
+        Keyword arguments of the model.
+
+    Returns
+    -------
+    arviz_base.NumPyroInferenceAdapter
+        An adapter with the one sample dimension `"sample"`.
+
+    Raises
+    ------
+    ValueError
+        If a site does not have the shape that the model gives it after one leading axis, as
+        the draws of a `jax.vmap` over keys do. Convert each run on its own.
+
+    Notes
+    -----
+    The tree has one `sample` dimension and no chains, so `arviz.summary` needs
+    `sample_dims=["sample"]` and `kind="stats"`: the default diagnostics compare chains.
+
+    Examples
+    --------
+    ```python
+    result = blackro.adaptive_tempered_smc(model).run(random.key(0), x, y)
+    adapter = blackro.inference_adapter(model, result.samples, model_args=(x, y))
+    idata = arviz.from_numpyro(adapter, log_likelihood=True)
+    arviz.summary(idata, sample_dims=["sample"], kind="stats")
+    ```
+    """
+    from arviz_base import NumPyroInferenceAdapter
+
+    seeded = substitute(seed(model, POSTPROCESS_SEED), substitute_fn=init_to_sample)
+    model_trace = trace(seeded).get_trace(*model_args, **(model_kwargs or {}))
+    shapes = {name: jnp.shape(value) for name, value in samples.items()}
+    sample_shape = next(iter(shapes.values()), ())[:1]
+    wrong = {
+        name: shape
+        for name, shape in shapes.items()
+        if name in model_trace and shape != sample_shape + jnp.shape(model_trace[name]["value"])
+    }
+    if wrong or not sample_shape:
+        msg = f"inference_adapter takes the draws of one run, with one leading axis, got {shapes}"
+        raise ValueError(msg)
+
+    class Adapter(NumPyroInferenceAdapter):
+        sample_dims = [SAMPLE_DIM]
+
+        def get_samples(self, seed: int | None = None, **kwargs: Any) -> Any:
+            return samples
+
+    return Adapter(samples, model, model_args, model_kwargs or {}, (sample_shape[0],))
+
+
+def mark_unconverged(converged: Array, value: Array) -> Array:
+    """Return `value`, or a mark of the same type when a run did not converge.
+
+    A compiled run cannot raise, so the draws of a run that did not converge are replaced by
+    values that cannot pass for draws. A site keeps the type that the model gives it:
+    `jnp.where(converged, value, nan)` would turn an integer site into floating point.
+
+    Parameters
+    ----------
+    converged
+        Whether the run reached its end, a scalar.
+    value
+        Draws of one site.
+
+    Returns
+    -------
+    Array
+        `value` when `converged`. Otherwise `NaN` for a floating-point site, the smallest
+        value of the type for an integer site, and `False` for a boolean site.
+    """
+    if jnp.issubdtype(value.dtype, jnp.inexact):
+        missing = jnp.nan
+    elif jnp.issubdtype(value.dtype, jnp.integer):
+        missing = jnp.iinfo(value.dtype).min
+    else:
+        missing = False
+    return jnp.where(converged, value, jnp.asarray(missing, value.dtype))
+
+
+def minibatch_model(model: Callable[..., Any], model_trace: dict[str, Any]) -> Callable[..., Any]:
+    """Return the model to evaluate with a fresh key, or one that raises when that is unsafe.
+
+    Two shapes of model give a wrong posterior with minibatches and no error. A discrete latent
+    site would be drawn from its prior instead of summed out. A latent site inside a subsampled
+    plate would meet other rows of the data at every step. For both, the returned model raises
+    `ValueError` when it is called. It does not raise here, because exact samplers handle the
+    same models correctly. `param` and `mutable` sites keep the value they have in the trace.
+
+    Parameters
+    ----------
+    model
+        NumPyro model.
+    model_trace
+        A trace of `model`, for example `numpyro.infer.util.initialize_model(...).model_trace`.
+
+    Returns
+    -------
+    Callable
+        The model with its `param` sites fixed, or a function that raises `ValueError`.
+    """
+    subsampled = {
+        name
+        for name, site in model_trace.items()
+        if site["type"] == SiteType.PLATE and site["args"][1] not in (None, site["args"][0])
+    }
+    for name, site in model_trace.items():
+        if site["type"] == SiteType.SAMPLE and not site["is_observed"]:
+            plates = {frame.name for frame in site["cond_indep_stack"]}
+            if site["fn"].support.is_discrete or plates & subsampled:
+                return partial(_reject, name)
+    fixed = (SiteType.PARAM, SiteType.MUTABLE)
+    params = {name: site["value"] for name, site in model_trace.items() if site["type"] in fixed}
+    return substitute(model, data=params)
+
+
+def keywords(function: Callable[..., Any], skip: int = 1) -> dict[str, bool]:
+    """Read the keywords that a BlackJAX function takes.
+
+    Parameters
+    ----------
+    function
+        For example `blackjax.nuts.differentiable`, the constructor behind `blackjax.nuts`.
+    skip
+        Number of leading parameters to leave out. The first one is the log density.
+
+    Returns
+    -------
+    dict
+        Maps the name of every named parameter to whether it has no default. `*args` and
+        `**kwargs` are left out.
+    """
+    parameters = list(inspect.signature(function).parameters.values())[skip:]
+    named = (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+    return {p.name: p.default is p.empty for p in parameters if p.kind in named}
+
+
+def check_keywords(
+    entry: str, given: Iterable[str], allowed: Iterable[str], required: Iterable[str] = ()
+) -> None:
+    """Fail for a keyword that an entry does not take, and for a required one that is missing.
+
+    BlackJAX reports such a call when the sampler is built, which is inside the compiled run
+    and names a function the caller never called. The entries call this when they are built.
+
+    Parameters
+    ----------
+    entry
+        Name of the entry, for the message.
+    given
+        Keywords of the call.
+    allowed
+        Keywords that the entry passes on.
+    required
+        Keywords that the call must have.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not in `allowed`, or one of `required` is not in `given`.
+    """
+    unknown = sorted(set(given) - set(allowed))
+    if unknown:
+        msg = f"{entry}() got unexpected keyword arguments {unknown}; it takes {sorted(allowed)}"
+        raise TypeError(msg)
+    missing = sorted(set(required) - set(given))
+    if missing:
+        msg = f"{entry}() needs the keyword arguments {missing}"
+        raise TypeError(msg)
+
+
+def _reject(name: str, *args: Any, **kwargs: Any) -> None:
+    msg = (
+        "stochastic gradient samplers need continuous latent sites outside subsampled plates, "
+        f"got {name!r}"
+    )
+    raise ValueError(msg)
 
 
 def _is_masked(fn: Any) -> bool:

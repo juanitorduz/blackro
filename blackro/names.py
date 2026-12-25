@@ -124,12 +124,142 @@ class SiteType:
     MUTABLE: Final = "mutable"
 
 
-MCLMC_BUDGET_FACTOR: Final = 3
-"""Factor between the adaptation budget and the step count that BlackJAX's MCLMC tuner takes.
+SVGD_LENGTH_SCALE: Final = "length_scale"
+"""BlackJAX's name of the one parameter of its default kernel of `svgd`, in `kernel_parameters`."""
 
-BlackJAX reads that count as the length of the later sampling run and spends about a third of
-it on tuning.
+MULTIPATHFINDER_POOL_FACTOR: Final = 10
+"""Size of the pool that `multipathfinder` resamples from by default, in units of `num_draws`."""
+
+MULTIPATHFINDER_MIN_SAMPLES: Final = 200
+"""BlackJAX's default of `num_samples` per path, the floor of the default of `multipathfinder`."""
+
+NS_LIVE_PER_DELETE: Final = 20
+"""Live points per deleted point in the default `num_delete` of the nested sampling entries."""
+
+NS_MIN_INNER_STEPS: Final = 5
+"""Floor of the default `num_inner_steps` of the nested sampling entries, as BlackJAX advises."""
+
+NS_INNER_STEPS_PER_DIMENSION: Final = 2
+"""Default `num_inner_steps` of the nested sampling entries per dimension, as BlackJAX advises."""
+
+NS_VOLUME_PATHS: Final = 100
+"""Simulated sequences of prior volumes per nested sampling run, BlackJAX's default of `shape`."""
+
+MCLMC_PRECONDITIONER_DIVISOR: Final = 3
+"""Divisor of the extra steps that BlackJAX's MCLMC tuner takes for the preconditioner.
+
+With `diagonal_preconditioning` the tuner adds one step for every three of its second stage.
+`~~blackro.adaptation.mclmc_adaptation()` counts them in its budget.
 """
+
+ADJUSTED_MCLMC_MIN_STEPS: Final = 1.1
+"""Smallest `target_num_integration_steps` that BlackJAX's adjusted MCLMC tuner can reach.
+
+It is BlackJAX's `_AVG_FLOOR`: the tuner keeps the step size below the trajectory length
+divided by it, so below it the step size goes to zero.
+"""
+
+
+class Parameter:
+    """BlackJAX parameter names that the MCMC entries route, set or read by name.
+
+    An entry passes most keywords on without naming them. These are the ones with a place of
+    their own: a tuner returns them, BlackJAX takes them outside the constructor, or the entry
+    needs their value.
+
+    Attributes
+    ----------
+    STEP_SIZE
+        `"step_size"`, tuned by the default adaptations; an argument of `step` for the
+        stochastic gradient samplers.
+    INVERSE_MASS_MATRIX
+        `"inverse_mass_matrix"`, tuned by the default adaptations.
+    L
+        `"L"`, the momentum decoherence length of MCLMC, tuned by its adaptation.
+    MAX_NUM_DOUBLINGS
+        `"max_num_doublings"` of NUTS. The window adaptation hands it to its kernel and
+        returns it, and ArviZ needs it to flag saturated trees.
+    NUM_INTEGRATION_STEPS
+        `"num_integration_steps"` of HMC, which the window adaptation hands on the same way.
+    INTEGRATION_STEPS_PARAMS
+        `"integration_steps_params"`, the number of integration steps of the adjusted MCLMC
+        samplers, set by their adaptations.
+    INTEGRATION_STEPS_FN
+        `"integration_steps_fn"`, the draw of that number in `adjusted_mclmc_dynamic`, set by
+        its adaptation.
+    TEMPERATURE
+        `"temperature"`, an argument of `step` for the stochastic gradient samplers.
+    STEP_SIZE_DIFF
+        `"step_size_diff"`, an argument of `step` for `csgld`.
+    STEP_SIZE_STOCH
+        `"step_size_stoch"`, an argument of `step` for `csgld`.
+    INIT_XI
+        `"init_xi"`, an argument of `init` for `sgnht`.
+    MEAN
+        `"mean"`, the mean of the reference Gaussian of `elliptical_slice` and
+        `mgrad_gaussian`.
+    COV
+        `"cov"`, its covariance for `elliptical_slice`.
+    COVARIANCE
+        `"covariance"`, its covariance for `mgrad_gaussian`.
+    COV_SVD
+        `"cov_svd"`, the decomposed covariance that `mgrad_gaussian` also takes.
+    """
+
+    STEP_SIZE: Final = "step_size"
+    INVERSE_MASS_MATRIX: Final = "inverse_mass_matrix"
+    L: Final = "L"
+    MAX_NUM_DOUBLINGS: Final = "max_num_doublings"
+    NUM_INTEGRATION_STEPS: Final = "num_integration_steps"
+    INTEGRATION_STEPS_PARAMS: Final = "integration_steps_params"
+    INTEGRATION_STEPS_FN: Final = "integration_steps_fn"
+    TEMPERATURE: Final = "temperature"
+    STEP_SIZE_DIFF: Final = "step_size_diff"
+    STEP_SIZE_STOCH: Final = "step_size_stoch"
+    INIT_XI: Final = "init_xi"
+    MEAN: Final = "mean"
+    COV: Final = "cov"
+    COVARIANCE: Final = "covariance"
+    COV_SVD: Final = "cov_svd"
+
+
+class Tempering:
+    """BlackJAX names and blackro defaults of the entries of `blackro.smc`.
+
+    Attributes
+    ----------
+    TEMPERING_PARAM
+        `"tempering_param"`, the tempering parameter; a key of `info` in
+        `~~blackro.smc.SMCResult`, next to `Info.ACCEPTANCE_RATE`.
+    MCMC_PARAMETERS
+        `"mcmc_parameters"`, the argument that `blackjax.inner_kernel_tuning` and
+        `blackjax.pretuning` set themselves for the algorithm they wrap.
+    UPDATE_PARTICLES_FN
+        `"update_particles_fn"`, the argument that `blackjax.pretuning` sets itself for the
+        algorithm it wraps.
+    NESTED
+        `"smc_returns_state_with_parameter_override"`, the argument of
+        `blackjax.inner_kernel_tuning` for a wrapped algorithm that is itself a wrapper.
+    STEP_SIZE
+        `0.25`, the step size of the default inner kernel, in units of the standard deviation
+        of the particles.
+    NUM_INTEGRATION_STEPS
+        `4`, the integration steps of the default inner kernel.
+    """
+
+    TEMPERING_PARAM: Final = "tempering_param"
+    MCMC_PARAMETERS: Final = "mcmc_parameters"
+    UPDATE_PARTICLES_FN: Final = "update_particles_fn"
+    NESTED: Final = "smc_returns_state_with_parameter_override"
+    STEP_SIZE: Final = 0.25
+    NUM_INTEGRATION_STEPS: Final = 4
+
+
+SAMPLE_DIM: Final = "sample"
+"""Name of the one sample dimension of a run that is not MCMC, as ArviZ names it for SVI."""
+
+DEFAULT: Final = "default"
+"""Value of `adaptation` that selects the default tuner of an MCMC entry."""
 
 POSTPROCESS_SEED: Final = 0
 """Seed of the subsampled plates when a position is mapped back to the sites of the model."""

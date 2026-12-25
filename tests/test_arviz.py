@@ -9,6 +9,7 @@ import sys
 
 import blackjax
 import jax
+import jax.numpy as jnp
 import numpy as np
 import numpyro
 import numpyro.distributions as dist
@@ -18,7 +19,7 @@ from jax import random
 from numpyro.infer import MCMC, Predictive
 from numpyro.infer.util import initialize_model
 
-from blackro import MCLMC, NUTS, BlackJAXKernel
+from blackro import BlackJAXKernel, inference_adapter, mclmc, nuts
 
 az = pytest.importorskip("arviz")
 
@@ -49,7 +50,7 @@ def eight_schools_model_zsn(J, sigma, y=None):
 
 def fit(model, **options):
     mcmc = MCMC(
-        NUTS(model, max_num_doublings=6),
+        nuts(model, max_num_doublings=6),
         num_warmup=500,
         num_samples=200,
         num_chains=2,
@@ -90,7 +91,7 @@ def test_conversion_guide_event_dims():
 
 
 def test_dims_and_coords_name_a_deterministic_site(data):
-    mcmc = run(NUTS(regression), *data, samples=50, chains=2)
+    mcmc = run(nuts(regression), *data, samples=50, chains=2)
     rows = np.arange(len(data[0])) + 1_000
     idata = az.from_numpyro(mcmc, dims={"mu": ["row"]}, coords={"row": rows})
     assert idata["posterior"]["mu"].dims == ("chain", "draw", "row")
@@ -100,7 +101,7 @@ def test_dims_and_coords_name_a_deterministic_site(data):
 def test_numpyro_stat_names_become_arviz_names(data):
     fields = ("potential_energy", "energy", "accept_prob", "adapt_state.step_size")
     fields = (*fields, "state.logdensity")
-    mcmc = run(NUTS(regression), *data, samples=100, chains=2, extra_fields=fields)
+    mcmc = run(nuts(regression), *data, samples=100, chains=2, extra_fields=fields)
     stats = az.from_numpyro(mcmc)["sample_stats"]
     assert {"lp", "acceptance_rate", "step_size", "diverging"} <= set(stats.data_vars)
     np.testing.assert_array_equal(stats["lp"], stats["state.logdensity"])
@@ -112,7 +113,7 @@ def test_numpyro_stat_names_become_arviz_names(data):
 
 def test_log_density_matches_numpyro(data):
     fields = ("potential_energy", "state.position")
-    mcmc = run(NUTS(regression), *data, samples=50, extra_fields=fields)
+    mcmc = run(nuts(regression), *data, samples=50, extra_fields=fields)
     extra = mcmc.get_extra_fields()
     info = initialize_model(random.key(0), regression, model_args=data)
     expected = jax.vmap(info.potential_fn)(extra["state.position"])
@@ -122,7 +123,7 @@ def test_log_density_matches_numpyro(data):
 @pytest.mark.parametrize(
     ("kernel", "options"),
     [
-        (lambda: MCLMC(regression), dict(extra_fields=("potential_energy",))),
+        (lambda: mclmc(regression), dict(extra_fields=("potential_energy",))),
         (
             lambda: BlackJAXKernel(regression, blackjax.slice_sampling, width=0.2),
             dict(init_params=NEAR_MODE),
@@ -139,19 +140,25 @@ def test_other_samplers_convert(kernel, options, data):
 
 def test_a_stat_the_sampler_does_not_have_is_an_error(data):
     with pytest.raises(ValueError, match="'energy' is not available: MCLMCInfo"):
-        run(MCLMC(regression), *data, warmup=50, samples=5, extra_fields=("energy",))
+        run(mclmc(regression), *data, warmup=50, samples=5, extra_fields=("energy",))
 
 
-def test_draws_of_other_blackjax_families_convert_with_from_dict(data):
-    info = initialize_model(random.key(0), regression, model_args=data)
-    state, _ = blackjax.pathfinder.approximate(
-        random.key(1), lambda z: -info.potential_fn(z), info.param_info.z
-    )
-    draws, _ = blackjax.pathfinder.sample(random.key(2), state, 500)
-    samples = jax.vmap(info.postprocess_fn)(draws)
-    idata = az.from_dict({"posterior": {name: value[None] for name, value in samples.items()}})
-    assert dict(idata["posterior"].sizes)["draw"] == 500
-    assert set(idata["posterior"].data_vars) == {"a", "b", "sigma", "mu"}
+def test_the_adapter_converts_the_draws_of_one_run(data):
+    samples = run(nuts(regression), *data, samples=40).get_samples()
+    adapter = inference_adapter(regression, samples, model_args=data)
+    idata = az.from_numpyro(adapter, log_likelihood=True)
+    assert idata["posterior"]["mu"].dims == ("sample", "mu_dim_0")
+    assert idata["log_likelihood"]["obs"].dims == ("sample", "data")
+    np.testing.assert_allclose(idata["posterior"]["a"], samples["a"])
+    stats = az.summary(idata, var_names=["a"], sample_dims=["sample"], kind="stats")
+    assert abs(float(stats["mean"]["a"]) - float(samples["a"].mean())) < 0.01
+
+
+@pytest.mark.parametrize("change", [lambda v: jnp.stack([v, v]), lambda v: v[0]])
+def test_the_adapter_rejects_draws_that_are_not_those_of_one_run(change, data):
+    samples = run(nuts(regression), *data, samples=40).get_samples()
+    with pytest.raises(ValueError, match="draws of one run"):
+        inference_adapter(regression, jax.tree.map(change, samples), model_args=data)
 
 
 def test_importing_blackro_does_not_import_arviz():

@@ -9,14 +9,19 @@ from blackjax.mcmc.mclmc import MCLMCInfo
 from blackjax.mcmc.nuts import NUTSInfo
 
 from blackro import KernelState, names
-from blackro.names import Field, Info, SiteType, State
+from blackro.names import Field, Info, Parameter, SiteType, State
 
 ROOT = Path(__file__).resolve().parent.parent
-ALLOWED_LITERALS: dict[str, frozenset[str]] = {}
+ALLOWED_LITERALS: dict[str, frozenset[str]] = {
+    "blackro/mcmc.py": frozenset({"default"}),
+}
 """Literals that equal a `names` value but are not that name, per file relative to the root.
 
 An entry exempts every occurrence of the value in that file. Prefer a rewrite that leaves no
 bare constant, and give the reason for every entry here.
+
+- `blackro/mcmc.py`, `"default"`: the default of the public parameter `adaptation` and its
+  `Literal` type, which a reader of the signature must see. The comparison uses `names.DEFAULT`.
 """
 
 
@@ -28,8 +33,9 @@ def test_values_are_plain_strings_that_never_change() -> None:
     assert (SiteType.SAMPLE, SiteType.PLATE) == ("sample", "plate")
     assert (SiteType.PARAM, SiteType.MUTABLE) == ("param", "mutable")
     assert type(Field.Z) is str
-    assert names.MCLMC_BUDGET_FACTOR == 3
     assert names.POSTPROCESS_SEED == 0
+    assert (names.DEFAULT, names.SAMPLE_DIM) == ("default", "sample")
+    assert (Parameter.STEP_SIZE, Parameter.L) == ("step_size", "L")
 
 
 def test_every_field_is_an_attribute_of_the_kernel_state() -> None:

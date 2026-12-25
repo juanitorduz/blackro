@@ -1,63 +1,51 @@
 import blackjax
-import blackjax.smc.resampling as resampling
 import jax
 import jax.numpy as jnp
 import numpyro
 import numpyro.distributions as dist
 import pytest
-from blackjax.ns import utils
-from conftest import mixture, normal_with_batch, regression
+from conftest import mixture, normal_with_batch
 from jax import random
-from jax.scipy.special import logsumexp
-from numpyro.infer.util import constrain_fn, initialize_model
 
-from blackro import prior_and_likelihood
-
-EXACT = -29.542  # quadrature on a 2,401 x 4,000 grid
+from blackro import adaptive_tempered_smc, prior_and_likelihood
+from blackro.util import check_keywords, keywords, mark_unconverged
 
 
-def smc(particles, logprior_fn, loglikelihood_fn, seed):
-    parameters = dict(
-        step_size=jnp.array([0.1]),
-        inverse_mass_matrix=jnp.ones((1, len(particles))) * 0.1,
-        num_integration_steps=jnp.array([10]),
-    )
-    algorithm = blackjax.adaptive_tempered_smc(
-        logprior_fn,
-        loglikelihood_fn,
-        blackjax.hmc.build_kernel(),
-        blackjax.hmc.init,
-        parameters,
-        resampling.systematic,
-        0.5,
-        num_mcmc_steps=5,
-    )
-    state, step, log_evidence, i = algorithm.init(particles), jax.jit(algorithm.step), 0.0, 0
-    while state.tempering_param < 1:
-        state, info = step(random.fold_in(random.key(seed), i), state)
-        log_evidence, i = log_evidence + float(info.log_likelihood_increment), i + 1
-    return log_evidence, state.particles
+def test_keywords_reads_the_named_parameters_of_a_blackjax_function():
+    assert keywords(blackjax.hmc.differentiable) == {
+        "step_size": True,
+        "inverse_mass_matrix": True,
+        "num_integration_steps": True,
+        "divergence_threshold": False,
+        "integrator": False,
+        "build_proposal": False,
+    }
+    laplace = keywords(blackjax.laplace_hmc.differentiable, skip=2)
+    assert "theta_init" not in laplace
+    assert "optimizer_kwargs" not in laplace
 
 
-def test_smc_evidence_and_posterior(few_rows):
-    parts = prior_and_likelihood(random.key(102), normal_with_batch, 2_000, (few_rows,))
-    log_evidence, particles = smc(*parts, seed=2)
-    options = dict(return_deterministic=True, batch_ndims=1)
-    samples = constrain_fn(normal_with_batch, (few_rows,), {}, particles, **options)
-    assert abs(log_evidence - EXACT) < 0.15
-    assert abs(float(samples["mu"].mean()) - 1.247) < 0.03
-    assert set(samples) == {"mu", "tau", "tau_squared"}
+def test_check_keywords_names_the_entry_and_the_keyword():
+    check_keywords("entry", ["a"], ["a", "b"], ["a"])
+    with pytest.raises(TypeError, match=r"entry\(\) got unexpected keyword arguments \['c'\]"):
+        check_keywords("entry", ["a", "c"], ["a", "b"])
+    with pytest.raises(TypeError, match=r"entry\(\) needs the keyword arguments \['b'\]"):
+        check_keywords("entry", ["a"], ["a", "b"], ["a", "b"])
 
 
-def test_nested_sampling_evidence(few_rows):
-    parts = prior_and_likelihood(random.key(1), normal_with_batch, 1_000, (few_rows,))
-    algorithm = blackjax.nss(*parts[1:], num_inner_steps=10, num_delete=50)
-    live, step, dead, i = algorithm.init(parts[0]), jax.jit(algorithm.step), [], 0
-    while live.integrator.logZ_live - live.integrator.logZ > -3:
-        live, info = step(random.fold_in(random.key(3), i), live)
-        dead, i = [*dead, info], i + 1
-    weights = utils.log_weights(random.key(4), utils.finalise(live, dead))
-    assert abs(float(logsumexp(weights, axis=0).mean()) - EXACT) < 0.25
+@pytest.mark.parametrize(
+    ("value", "mark"),
+    [
+        (jnp.ones(2), jnp.nan),
+        (jnp.ones(2, "int32"), jnp.iinfo("int32").min),
+        (jnp.ones(2, bool), False),
+    ],
+)
+def test_a_mark_keeps_the_type_of_the_site(value, mark):
+    marked = mark_unconverged(jnp.array(False), value)
+    assert marked.dtype == value.dtype
+    assert jnp.array_equal(marked, jnp.full(2, mark, value.dtype), equal_nan=True)
+    assert jnp.array_equal(mark_unconverged(jnp.array(True), value), value)
 
 
 def test_likelihood_with_hard_limits():
@@ -65,11 +53,15 @@ def test_likelihood_with_hard_limits():
         theta = numpyro.sample("theta", dist.HalfNormal(2.0))
         numpyro.sample("obs", dist.Uniform(0, theta).expand([len(obs)]), obs=obs)
 
-    parts = prior_and_likelihood(random.key(102), model, 2_000, (jnp.array([0.2, 0.9, 0.5]),))
-    particles, logprior_fn, loglikelihood_fn = parts
+    obs = jnp.array([0.2, 0.9, 0.5])
+    particles, logprior_fn, loglikelihood_fn = prior_and_likelihood(
+        random.key(102), model, 2_000, (obs,)
+    )
     assert jnp.isfinite(jax.vmap(logprior_fn)(particles)).all()
     assert jnp.isinf(jax.vmap(loglikelihood_fn)(particles)).any()
-    assert abs(smc(*parts, seed=2)[0] + 1.73) < 0.12
+    result = adaptive_tempered_smc(model, num_particles=2_000).run(random.key(2), obs)
+    assert bool(result.converged)
+    assert abs(float(result.log_evidence) + 1.73) < 0.12
 
 
 def test_prior_is_exact_with_many_observations():
@@ -144,43 +136,3 @@ def test_improper_priors_are_rejected():
 
     with pytest.raises(ValueError, match="proper priors"):
         prior_and_likelihood(random.key(0), model, 10, (jnp.zeros(3),))
-
-
-def test_pathfinder_recipe_needs_no_blackro_code(data):
-    info = initialize_model(random.key(0), regression, model_args=data)
-    logdensity_fn = lambda z: -info.potential_fn(z)  # noqa: E731
-    state, _ = blackjax.pathfinder.approximate(random.key(1), logdensity_fn, info.param_info.z)
-    draws, _ = blackjax.pathfinder.sample(random.key(2), state, 4_000)
-    samples = jax.vmap(info.postprocess_fn)(draws)
-    assert abs(float(samples["b"].mean()) - 2.0323) < 0.03
-
-
-def test_laplace_recipe():
-    groups = 1.0 + 0.8 * random.normal(random.key(0), (30,), "float32")
-    counts = random.poisson(random.key(1), jnp.exp(groups)).astype(float)
-
-    def model(counts):
-        mu = numpyro.sample("mu", dist.Normal(0, 2.0))
-        tau = numpyro.sample("tau", dist.HalfNormal(1.0))
-        with numpyro.plate("n", 30):
-            t = numpyro.sample("t", dist.Normal(mu, tau))
-            numpyro.sample("obs", dist.Poisson(jnp.exp(t)), obs=counts)
-
-    info = initialize_model(random.key(0), model, model_args=(counts,))
-    algorithm = blackjax.laplace_hmc(
-        lambda t, z: -info.potential_fn({"t": t, **z}),
-        theta_init=jnp.zeros(30),
-        step_size=0.25,
-        inverse_mass_matrix=jnp.ones(2) * 0.05,
-        num_integration_steps=8,
-        maxiter=100,
-    )
-
-    def step(state, key):
-        state, _ = algorithm.step(key, state)
-        return state, state.position
-
-    state = algorithm.init({"mu": jnp.array(1.0), "tau": jnp.array(-0.3)})
-    _, z = jax.lax.scan(step, state, random.split(random.key(2), 4_000))
-    assert abs(float(z["mu"].mean()) - 1.265) < 0.04
-    assert abs(float(jnp.exp(z["tau"]).mean()) - 0.748) < 0.04

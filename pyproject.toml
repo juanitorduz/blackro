@@ -33,7 +33,7 @@ classifiers = [
 # The two libraries the package connects, and nothing else: jax comes with both. The lower
 # bounds are the oldest releases on which the test suite passes without changes to the code.
 dependencies = [
-    "blackjax>=1.6.1,<2",
+    "blackjax>=1.7.0,<2",
     "numpyro>=0.22.0",
 ]
 
@@ -103,6 +103,7 @@ convention = "numpy"
     "E402",
     "E702",
     "E703",
+    "S101",
 ]
 
 [tool.ruff.lint.pycodestyle]

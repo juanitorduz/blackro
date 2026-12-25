@@ -2,10 +2,13 @@
 
 import ast
 import importlib
+import inspect
 import pkgutil
 import re
 from importlib.metadata import requires
 from pathlib import Path
+
+import blackjax
 
 import blackro
 
@@ -51,18 +54,127 @@ def test_version() -> None:
     assert re.fullmatch(r"\d+\.\d+\.\d+", blackro.__version__)
 
 
-def test_all_matches_the_public_names() -> None:
-    assert set(blackro.__all__) == {
-        "MCLMC",
-        "NUTS",
-        "BlackJAXKernel",
-        "KernelState",
-        "__version__",
-        "keyed_minibatch",
-        "mclmc_adaptation",
-        "minibatch_model",
-        "prior_and_likelihood",
+ENTRIES = {
+    "nuts",
+    "hmc",
+    "mclmc",
+    "adjusted_mclmc",
+    "adjusted_mclmc_dynamic",
+    "mhmc",
+    "dhmc",
+    "dmhmc",
+    "rmhmc",
+    "ghmc",
+    "mala",
+    "barker",
+    "rmh",
+    "irmh",
+    "additive_step_random_walk",
+    "slice_sampling",
+    "coordinate_slice",
+    "gist_step_size",
+    "gist_trajectory_length",
+    "elliptical_slice",
+    "mgrad_gaussian",
+    "laplace_hmc",
+    "laplace_mhmc",
+    "laplace_dhmc",
+    "laplace_dmhmc",
+    "sgld",
+    "sghmc",
+    "sgnht",
+    "csgld",
+    "meanfield_vi",
+    "fullrank_vi",
+    "pathfinder",
+    "multipathfinder",
+    "svgd",
+    "tempered_smc",
+    "adaptive_tempered_smc",
+    "persistent_sampling_smc",
+    "adaptive_persistent_sampling_smc",
+    "inner_kernel_tuning",
+    "pretuning",
+    "nss",
+    "nsswig",
+}
+WITHOUT_AN_ENTRY = {
+    "orbital_hmc": "its orbit weights are NaN where exp of the log density underflows",
+    "schrodinger_follmer": "its draws are too wide on a posterior that is not of unit scale",
+    "partial_posteriors_smc": "its evidence and weights are wrong in blackjax 1.7",
+}
+WRAPPED_IN_ADAPTATION = {
+    "mclmc_find_L_and_step_size": "mclmc_adaptation",
+    "adjusted_mclmc_find_L_and_step_size": "adjusted_mclmc_adaptation",
+    "chees_adaptation": "chees_adaptation",
+}
+NOT_ALGORITHMS = {
+    "window_adaptation",
+    "window_adaptation_low_rank",
+    "staged_adaptation",
+    "pathfinder_adaptation",
+    "meads_adaptation",
+    "mclmc_lrd_warmup",
+    "multinomial_hmc",
+    "dynamic_hmc",
+    "barker_proposal",
+    "normal_random_walk",
+    "rmh_as_top_level_api",
+    "irmh_as_top_level_api",
+    "ess",
+    "rhat",
+    "ess_bulk",
+    "ess_tail",
+    "pareto_khat",
+    "dual_averaging",
+    "lbfgs",
+    "progress_bar",
+    "SamplingAlgorithm",
+    "VIAlgorithm",
+    "__version__",
+    "GenerateSamplingAPI",
+    "GenerateVariationalAPI",
+    "GeneratePathfinderAPI",
+    "generate_top_level_api_from",
+    "hmc_family",
+    "smc_family",
+    "ns_family",
+    "Callable",
+}
+TYPES_AND_TOOLS = {
+    "BlackJAXKernel",
+    "KernelState",
+    "VI",
+    "VIResult",
+    "SMC",
+    "SMCResult",
+    "NS",
+    "NSResult",
+    "keyed_minibatch",
+    "prior_and_likelihood",
+    "inference_adapter",
+    "__version__",
+}
+
+
+def test_every_blackjax_name_has_an_entry_or_a_reason() -> None:
+    public = {
+        name
+        for name in dir(blackjax)
+        if not name.startswith("_") and not inspect.ismodule(getattr(blackjax, name))
     }
+    names = set(blackjax.__all__) | public
+    groups = [ENTRIES, set(WITHOUT_AN_ENTRY), set(WRAPPED_IN_ADAPTATION), NOT_ALGORITHMS]
+    assert sorted(name for group in groups for name in group) == sorted(names)
+    for name in ENTRIES:
+        assert inspect.isfunction(getattr(blackro, name)), name
+    assert not set(WITHOUT_AN_ENTRY) & set(dir(blackro))
+    assert all(hasattr(blackro, wrapper) for wrapper in WRAPPED_IN_ADAPTATION.values())
+
+
+def test_all_matches_the_public_names() -> None:
+    wrappers = set(WRAPPED_IN_ADAPTATION.values()) | {"adjusted_mclmc_dynamic_adaptation"}
+    assert set(blackro.__all__) == ENTRIES | wrappers | TYPES_AND_TOOLS
     assert all(hasattr(blackro, name) for name in blackro.__all__)
 
 
