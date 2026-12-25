@@ -4,7 +4,7 @@ Run `blackjax.mgrad_gaussian` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1722-L1793)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1772-L1861)
 
 ``` python
 mcmc.mgrad_gaussian(
@@ -50,9 +50,13 @@ A kernel for `numpyro.infer.MCMC`.
 `TypeError`  
 If a keyword is not one of BlackJAX's, or `mean` comes without `covariance`.
 
+`ValueError`  
+If `covariance` and `cov_svd` are both given and their difference is more than a thousandth of the norm of `covariance`.
+
 ## Notes
 
-- **The step size is found by hand.** BlackJAX's default of 1 fits a density on the scale of its Gaussian. On the regression model of the tests the sampler matched at 0.003 to 0.005 and accepted nothing a decade away. Aim for an acceptance rate near one half.
+- **`covariance` and `cov_svd` must be the same matrix.** BlackJAX samples with `cov_svd` and the entry subtracts the Gaussian of `covariance`, so two matrices give a wrong posterior. The check when the entry is built compares norms: it does not see a difference in a direction of small variance, and it does not see what an adaptation returns.
+- **The step size is found by hand.** BlackJAX's default of 1 fits a density on the scale of its Gaussian. On the regression model of the tests the sampler matched at 0.003 to 0.005 and accepted less than 1% of the proposals a decade above. Aim for an acceptance rate near one half.
 - **The chain needs a start near the mode.** Pass `init_params`.
 - **The covariance is dense:** BlackJAX decomposes it, at a cost cubic in the dimension.
 - **Reading the prior needs fixed normal priors,** as for [elliptical_slice()](../reference/mcmc.elliptical_slice.md#blackro.mcmc.elliptical_slice).

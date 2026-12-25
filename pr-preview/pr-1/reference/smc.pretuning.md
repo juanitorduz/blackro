@@ -4,7 +4,7 @@ Run `blackjax.pretuning` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L741-L860)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L743-L862)
 
 ``` python
 smc.pretuning(

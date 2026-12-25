@@ -11,7 +11,7 @@
 <meta name="description" content="Run blackjax.coordinate_slice on a NumPyro model.">
 
 <title>mcmc.coordinate_slice() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "mcmc.coordinate_slice - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/mcmc.coordinate_slice.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "mcmc.coordinate_slice - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/mcmc.coordinate_slice.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -214,6 +214,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
   <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
+  <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">Notes</a></li>
   </ul>
 </nav>
     </div>
@@ -247,7 +248,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1279-L1314" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1318-L1358" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">coordinate_slice</span>(</span>
@@ -304,6 +305,10 @@ A kernel for <code>numpyro.infer.MCMC</code>.
 </dd>
 </dl>
 </div>
+</section>
+<section id="notes" class="level2 doc-notes">
+<h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
+<p>A chain can be lost in single precision, as for <a href="../reference/mcmc.slice_sampling.html#blackro.mcmc.slice_sampling" class="gdls-link gdls-code">slice_sampling()</a>. A draw whose state has no finite log density is reported as <a href="../reference/blackro.mcmc.KernelState.diverging.html" class="gdls-link gdls-code">diverging</a>.</p>
 
 
 </section>

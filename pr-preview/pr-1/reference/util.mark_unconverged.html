@@ -11,7 +11,7 @@
 <meta name="description" content="Return value, or a mark of the same type when a run did not converge.">
 
 <title>util.mark_unconverged() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "util.mark_unconverged - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/util.mark_unconverged.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "util.mark_unconverged - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/util.mark_unconverged.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -247,7 +247,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L216-L242" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L220-L247" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">util</span><span class="op">.</span><span class="fu">mark_unconverged</span>(</span>
@@ -256,7 +256,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>A compiled run cannot raise, so the draws of a run that did not converge are replaced by values that cannot pass for draws. A site keeps the type that the model gives it: <code>jnp.where(converged, value, nan)</code> would turn an integer site into floating point.</p>
+<p>A compiled run cannot raise, so the draws of a run that did not converge are replaced by a mark. A site keeps the type that the model gives it: <code>jnp.where(converged, value, nan)</code> would turn an integer site into floating point. The mark of a boolean or an unsigned site is an ordinary value of the site, so <code>converged</code> is the test, not the draws.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

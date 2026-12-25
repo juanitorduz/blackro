@@ -11,7 +11,7 @@
 <meta name="description" content="Run blackjax.tempered_smc on a NumPyro model: tempered SMC with a fixed schedule.">
 
 <title>smc.tempered_smc() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "smc.tempered_smc - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/smc.tempered_smc.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "smc.tempered_smc - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/smc.tempered_smc.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L279-L362" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L277-L364" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">smc</span><span class="op">.</span><span class="fu">tempered_smc</span>(</span>
@@ -325,7 +325,7 @@ An object whose <code>run(rng_key, *model_args, **model_kwargs)</code> returns a
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If the schedule does not end at exactly 1.
+If the schedule decreases, has a negative or <code>NaN</code> value, or does not end at exactly 1, and for fewer than 2 particles.
 </dd>
 </dl>
 </div>
@@ -333,7 +333,8 @@ If the schedule does not end at exactly 1.
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>There is no safe default schedule.</strong> A poor schedule shows in the log evidence before it shows in the posterior moments. On a regression with wide priors and 1,000 particles, the standard deviation of the log evidence over 16 keys was 0.6 to 0.9 for 10 linear steps, and below 0.1 for 50 linear steps and for 12 geometric steps from 0.001. The posterior moments were right in all of these runs. <a href="../reference/smc.adaptive_tempered_smc.html#blackro.smc.adaptive_tempered_smc" class="gdls-link gdls-code">adaptive_tempered_smc()</a> finds the schedule itself: 0.05 to 0.06 in 10 or 11 iterations.</li>
+<li><strong>There is no safe default schedule.</strong> A poor schedule shows in the log evidence before it shows in the posterior moments. On a regression with wide priors and 1,000 particles, the standard deviation of the log evidence over 16 keys was 0.6 to 0.9 for 10 linear steps, and below 0.1 for 50 linear steps and for 12 geometric steps from 0.001. The posterior moments were right in all of these runs. <a href="../reference/smc.adaptive_tempered_smc.html#blackro.smc.adaptive_tempered_smc" class="gdls-link gdls-code">adaptive_tempered_smc()</a> finds the schedule itself: below 0.1 in 10 or 11 iterations.</li>
+<li><strong>A large last step leaves few distinct draws,</strong> because the draws are the particles resampled by their last weights: a schedule that jumped from 0.1 to 1 left an effective sample size of 4 of 1,000. <code>result.state.weights</code> shows it.</li>
 <li><strong>The last value is compared with 1 as it is given.</strong> <code>jnp.linspace(0, 1, n + 1)[1:]</code> and <code>jnp.geomspace(1e-3, 1, n)</code> end at 1; a cumulative sum of equal steps often does not.</li>
 </ul>
 </section>

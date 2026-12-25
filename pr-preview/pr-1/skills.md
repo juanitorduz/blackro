@@ -34,15 +34,15 @@ Or browse the [`SKILL.md`](skill.md) file.
 ---
 name: blackro
 description: >-
-  Run BlackJAX samplers on NumPyro models with NumPyro's MCMC. Use when writing
-  Python code that uses the blackro package.
+  Run BlackJAX algorithms on NumPyro models. Use when writing Python code that
+  uses the blackro package.
 license: Apache-2.0
 compatibility: Requires Python >=3.12.
 ---
 
 # blackro
 
-Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.
+Run BlackJAX algorithms on NumPyro models.
 
 ## Installation
 
@@ -63,7 +63,7 @@ pip install blackro
 | Posterior draws and the log evidence | `blackro.adaptive_tempered_smc(model, num_particles=...).run(rng_key, *model_args), or blackro.nss(model).run(...)` |
 | ArviZ DataTree of an MCMC run | `arviz.from_numpyro(mcmc), with extra_fields=("num_steps", "energy") for the sample stats` |
 | ArviZ DataTree of a run that is not MCMC | `arviz.from_numpyro(blackro.inference_adapter(model, result.samples, model_args=...)), then arviz.summary(idata, sample_dims=["sample"], kind="stats")` |
-| An algorithm that has no entry | `blackro.BlackJAXKernel(model, algorithm, adaptation, **parameters) for MCMC, blackro.VI(model, fit, draw) for an approximation, blackro.prior_and_likelihood(...) for the inputs of a particle sampler` |
+| A sampler or an approximation of your own | `blackro.BlackJAXKernel(model, algorithm, adaptation, **parameters) for MCMC, blackro.VI(model, fit, draw) for an approximation, blackro.prior_and_likelihood(...) for the inputs of a particle sampler` |
 
 ## API overview
 
@@ -181,9 +181,7 @@ Names and constants shared with NumPyro and BlackJAX.
 - `names.DEFAULT`
 - `names.SAMPLE_DIM`
 - `names.POSTPROCESS_SEED`
-- `names.SVGD_LENGTH_SCALE`
-- `names.MULTIPATHFINDER_POOL_FACTOR`
-- `names.MULTIPATHFINDER_MIN_SAMPLES`
+- `names.SAME_MATRIX_TOLERANCE`
 - `names.NS_LIVE_PER_DELETE`
 - `names.NS_MIN_INNER_STEPS`
 - `names.NS_INNER_STEPS_PER_DIMENSION`
@@ -199,14 +197,15 @@ Names and constants shared with NumPyro and BlackJAX.
 4. An entry with a default tuner needs num_warmup > 0. For fixed parameters pass adaptation=None with the parameters of the sampler, and init_params near the mode.
 5. hmc needs num_integration_steps, and adjusted_mclmc needs target (the acceptance rate to tune for; BlackJAX's own callers use 0.9).
 6. hmc with the default tuner can stand still at an acceptance rate near 1 when num_integration_steps times the tuned step size is near a full period. Check the effective sample size.
-7. mclmc needs standardized data or a start near the mode, and zero divergences do not mean that it converged: check r_hat and the effective sample size.
-8. elliptical_slice raises in single precision: call jax.config.update("jax_enable_x64", True) first.
-9. The result of an SMC or nested sampling run has converged. When it is False, the draws are marked (NaN for floating-point sites) and are not a posterior.
-10. The guide of a variational entry (vi.guide) exists after the first run and takes result.params of one run. svgd has no guide.
-11. blackjax.orbital_hmc, blackjax.schrodinger_follmer and blackjax.partial_posteriors_smc have no entry, because BlackJAX's own result is wrong or limited for them.
-12. To continue from mcmc.last_state use the same kernel object or pickle the whole MCMC object.
-13. Stochastic gradient samplers reject discrete latent sites and latent sites inside a subsampled plate with ValueError.
-14. blackjax.csgld with zeta > 0 samples a flattened density: its draws are not posterior draws.
+7. mclmc, adjusted_mclmc and adjusted_mclmc_dynamic need standardized data or a start near the mode, and zero divergences do not mean that the chain moved or converged: check r_hat and the effective sample size.
+8. mgrad_gaussian with covariance and cov_svd needs both of the same matrix. A schedule of tempered_smc must not decrease and must end at exactly 1.
+9. elliptical_slice raises in single precision: call jax.config.update("jax_enable_x64", True) first.
+10. The result of an SMC or nested sampling run has converged. When it is False, the draws are marked (NaN for floating-point sites) and are not a posterior.
+11. The guide of a variational entry (vi.guide) exists after the first run and takes result.params of one run. svgd has no guide. A compiled run on a model without a valid start returns NaN draws and NaN params.
+12. blackjax.orbital_hmc, blackjax.schrodinger_follmer and blackjax.partial_posteriors_smc have no entry, because BlackJAX's own result is wrong or limited for them.
+13. To continue from mcmc.last_state use the same kernel object or pickle the whole MCMC object.
+14. Stochastic gradient samplers reject discrete latent sites and latent sites inside a subsampled plate with ValueError.
+15. blackjax.csgld with zeta > 0 samples a flattened density: its draws are not posterior draws.
 
 ## Best practices
 

@@ -11,7 +11,7 @@
 <meta name="description" content="Run blackjax.adjusted_mclmc, MCLMC with a Metropolis step, on a NumPyro model.">
 
 <title>mcmc.adjusted_mclmc() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "mcmc.adjusted_mclmc - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/mcmc.adjusted_mclmc.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "mcmc.adjusted_mclmc - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/mcmc.adjusted_mclmc.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L740-L804" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L763-L835" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">adjusted_mclmc</span>(</span>
@@ -311,7 +311,9 @@ A kernel for <code>numpyro.infer.MCMC</code>.
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
 <li><strong><code>MCMC</code> must run with <code>num_warmup &gt; 0</code></strong> when an adaptation sets the parameters.</li>
-<li><strong>Where a keyword goes with the default adaptation.</strong> <code>integrator</code>, <code>divergence_threshold</code> and <code>L_proposal_factor</code> go to the adaptation and to the sampler, so both run the same kernel. The adaptation sets the number of integration steps, so <code>integration_steps_params</code> and <code>num_integration_steps</code> cannot be given.</li>
+<li><strong>Standardize the data.</strong> On a regression whose covariate had mean 50, the adaptation spent 45,323 integration steps per transition where the target was 2, and a compiled loop cannot be interrupted.</li>
+<li><strong>Zero divergences do not mean that the chain moved.</strong> A failed adaptation is reported as a divergence at every draw only when its step size is zero or NaN. With 10 warmup steps some chains kept one value for the whole run with no divergence. Check <code>r_hat</code> and the effective sample size over several chains.</li>
+<li><strong>Where a keyword goes with the default adaptation.</strong> <code>integrator</code> and <code>L_proposal_factor</code> go to the adaptation and to the sampler, so both run the same kernel. <code>divergence_threshold</code> reaches the sampler only: BlackJAX’s tuner does not read the flag. The adaptation sets the number of integration steps, so <code>integration_steps_params</code> and <code>num_integration_steps</code> cannot be given.</li>
 <li><strong><code>target_num_integration_steps</code> must be a whole number</strong> for this sampler. For another value use <a href="../reference/mcmc.adjusted_mclmc_dynamic.html#blackro.mcmc.adjusted_mclmc_dynamic" class="gdls-link gdls-code">adjusted_mclmc_dynamic()</a>.</li>
 </ul>
 </section>

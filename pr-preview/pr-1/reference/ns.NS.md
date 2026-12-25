@@ -4,7 +4,7 @@ A nested sampler of BlackJAX on a NumPyro model, ready to run.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L109-L238)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L109-L236)
 
 ``` python
 ns.NS(
@@ -21,7 +21,7 @@ ns.NS(
 )
 ```
 
-The entries of this module return it: [nss()](../reference/ns.nss.md#blackro.ns.nss) and [nsswig()](../reference/ns.nsswig.md#blackro.ns.nsswig). It has no public constructor: a nested sampler without an entry runs on the inputs that [prior_and_likelihood()](../reference/util.prior_and_likelihood.md#blackro.util.prior_and_likelihood) builds.
+The entries of this module return it: [nss()](../reference/ns.nss.md#blackro.ns.nss) and [nsswig()](../reference/ns.nsswig.md#blackro.ns.nsswig). Its constructor is not public and can change: a nested sampler without an entry runs on the inputs that [prior_and_likelihood()](../reference/util.prior_and_likelihood.md#blackro.util.prior_and_likelihood) builds.
 
 ## Attributes
 
@@ -48,7 +48,7 @@ Draw the live points from the prior and compress them to the posterior.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L154-L238)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L154-L236)
 
 ``` python
 run(

@@ -4,7 +4,7 @@ Return `value`, or a mark of the same type when a run did not converge.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L216-L242)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L220-L247)
 
 ``` python
 util.mark_unconverged(
@@ -13,7 +13,7 @@ util.mark_unconverged(
 )
 ```
 
-A compiled run cannot raise, so the draws of a run that did not converge are replaced by values that cannot pass for draws. A site keeps the type that the model gives it: `jnp.where(converged, value, nan)` would turn an integer site into floating point.
+A compiled run cannot raise, so the draws of a run that did not converge are replaced by a mark. A site keeps the type that the model gives it: `jnp.where(converged, value, nan)` would turn an integer site into floating point. The mark of a boolean or an unsigned site is an ordinary value of the site, so `converged` is the test, not the draws.
 
 ## Parameters
 

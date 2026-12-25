@@ -4,7 +4,7 @@ Full-rank variational inference, `blackjax.fullrank_vi` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L345-L405)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L393-L454)
 
 ``` python
 vi.fullrank_vi(
@@ -19,7 +19,7 @@ vi.fullrank_vi(
 )
 ```
 
-The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX starts it with a unit covariance, so it needs more steps than the mean-field form when the posterior is narrow: on a regression with three sites and 100 rows, `optax.adam(1e-2)` needed 20,000 steps where the mean-field form needed 2,000.
+The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX starts it with a unit covariance, so it needs more steps than the mean-field form when the posterior is narrow: on a regression with three sites and 100 rows, with `optax.adam(1e-2)`, it matched the posterior at 10,000 steps and not at 5,000, where the mean-field form matched at 500.
 
 ## Parameters
 

@@ -271,18 +271,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://juanitorduz.github.io/blackro/reference/names.MULTIPATHFINDER_MIN_SAMPLES.html</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://juanitorduz.github.io/blackro/reference/names.MULTIPATHFINDER_POOL_FACTOR.html</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://juanitorduz.github.io/blackro/reference/names.NS_INNER_STEPS_PER_DIMENSION.html</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
@@ -319,13 +307,13 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://juanitorduz.github.io/blackro/reference/names.SAMPLE_DIM.html</loc>
+    <loc>https://juanitorduz.github.io/blackro/reference/names.SAME_MATRIX_TOLERANCE.html</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://juanitorduz.github.io/blackro/reference/names.SVGD_LENGTH_SCALE.html</loc>
+    <loc>https://juanitorduz.github.io/blackro/reference/names.SAMPLE_DIM.html</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

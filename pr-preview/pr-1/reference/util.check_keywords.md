@@ -4,7 +4,7 @@ Fail for a keyword that an entry does not take, and for a required one that is m
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L302-L333)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L307-L338)
 
 ``` python
 util.check_keywords(

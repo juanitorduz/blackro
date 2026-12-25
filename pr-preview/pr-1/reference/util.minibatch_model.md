@@ -4,7 +4,7 @@ Return the model to evaluate with a fresh key, or one that raises when that is u
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L245-L278)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L250-L283)
 
 ``` python
 util.minibatch_model(

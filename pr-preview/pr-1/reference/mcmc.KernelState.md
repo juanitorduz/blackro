@@ -4,7 +4,7 @@ What `numpyro.infer.MCMC` carries from step to step.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L80-L154)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L81-L163)
 
 ``` python
 mcmc.KernelState()
@@ -35,7 +35,7 @@ Key of the next step.
 |----|----|
 | [accept_prob](blackro.mcmc.KernelState.accept_prob.md) | Acceptance rate of the last transition. |
 | [adapt_state](blackro.mcmc.KernelState.adapt_state.md) | The tuned parameters, so that `extra_fields=("adapt_state.step_size",)` works. |
-| [diverging](blackro.mcmc.KernelState.diverging.md) | Whether the last step diverged (`False` for samplers without the concept). |
+| [diverging](blackro.mcmc.KernelState.diverging.md) | Whether the last step diverged. |
 | [energy](blackro.mcmc.KernelState.energy.md) | Hamiltonian energy that BlackJAX reports for the last transition (HMC family). |
 | [num_steps](blackro.mcmc.KernelState.num_steps.md) | Integration steps of the last transition; ArviZ derives `tree_depth` from it. |
 | [potential_energy](blackro.mcmc.KernelState.potential_energy.md) | Minus the log density in the sampler state; ArviZ stores its negative as `lp`. |

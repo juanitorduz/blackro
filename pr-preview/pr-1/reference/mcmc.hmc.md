@@ -4,7 +4,7 @@ Run `blackjax.hmc`, Hamiltonian Monte Carlo with a fixed trajectory, on a NumPyr
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L629-L681)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L646-L698)
 
 ``` python
 mcmc.hmc(
@@ -45,6 +45,6 @@ A kernel for `numpyro.infer.MCMC`.
 
 ## Notes
 
-- **With the default adaptation the chain can stand still, with no divergence and an acceptance rate near 1.** The adaptation sets the step size and the caller the number of steps. Where their product is near a full period of the posterior (2 pi in the tuned metric), the trajectory returns to its start. On the regression model of the tests, 8 steps gave an effective sample size as low as 6, and 2, 3 and 6 steps none below 400. Check the effective sample size, change `num_integration_steps`, or use [nuts()](../reference/mcmc.nuts.md#blackro.mcmc.nuts).
+- **With the default adaptation the chain can stand still, with no divergence and an acceptance rate near 1.** The adaptation sets the step size and the caller the number of steps. Where their product is near a full period of the posterior (2 pi in the tuned metric), the trajectory returns to its start. On the regression model of the tests, 8 steps gave an effective sample size as low as 6, and 2, 3 and 6 steps none below 300. Check the effective sample size, change `num_integration_steps`, or use [nuts()](../reference/mcmc.nuts.md#blackro.mcmc.nuts).
 - **Where a keyword goes with the default adaptation.** `integrator` goes to the adaptation and to the sampler. `num_integration_steps` goes to the adaptation, which returns it. `divergence_threshold` and `build_proposal` reach the sampler only.
 - [energy](../reference/blackro.mcmc.KernelState.energy.md) is the energy of the proposal, also when the step is rejected.

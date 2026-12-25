@@ -246,14 +246,8 @@ Name of the one sample dimension of a run that is not MCMC, as ArviZ names it fo
 [names.POSTPROCESS_SEED](names.POSTPROCESS_SEED.md#blackro.names.POSTPROCESS_SEED)  
 Seed of the subsampled plates when a position is mapped back to the sites of the model.
 
-[names.SVGD_LENGTH_SCALE](names.SVGD_LENGTH_SCALE.md#blackro.names.SVGD_LENGTH_SCALE)  
-BlackJAX's name of the one parameter of its default kernel of [svgd](../reference/vi.svgd.md#blackro.vi.svgd), in `kernel_parameters`.
-
-[names.MULTIPATHFINDER_POOL_FACTOR](names.MULTIPATHFINDER_POOL_FACTOR.md#blackro.names.MULTIPATHFINDER_POOL_FACTOR)  
-Size of the pool that [multipathfinder](../reference/vi.multipathfinder.md#blackro.vi.multipathfinder) resamples from by default, in units of `num_draws`.
-
-[names.MULTIPATHFINDER_MIN_SAMPLES](names.MULTIPATHFINDER_MIN_SAMPLES.md#blackro.names.MULTIPATHFINDER_MIN_SAMPLES)  
-BlackJAX's default of `num_samples` per path, the floor of the default of [multipathfinder](../reference/vi.multipathfinder.md#blackro.vi.multipathfinder).
+[names.SAME_MATRIX_TOLERANCE](names.SAME_MATRIX_TOLERANCE.md#blackro.names.SAME_MATRIX_TOLERANCE)  
+Largest relative difference at which `covariance` and `cov_svd` of [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md#blackro.mcmc.mgrad_gaussian) agree.
 
 [names.NS_LIVE_PER_DELETE](names.NS_LIVE_PER_DELETE.md#blackro.names.NS_LIVE_PER_DELETE)  
 Live points per deleted point in the default `num_delete` of the nested sampling entries.

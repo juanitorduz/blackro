@@ -4,7 +4,7 @@ Run `blackjax.sgnht`, the stochastic gradient Nosé-Hoover thermostat, on a NumP
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L210-L251)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L210-L252)
 
 ``` python
 sgmcmc.sgnht(
@@ -36,7 +36,7 @@ Hand all chains to one adaptation.
 Whether the starting point must have finite gradients.
 
 `**parameters: Any`  
-`step_size` (required) and `temperature`, which BlackJAX takes in `step`; `init_xi`, which it takes in [init](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.init); and `alpha` and `beta` of the constructor.
+`step_size` (required) and `temperature`, which BlackJAX takes in `step`; `init_xi`, which it takes when it builds its first state; and `alpha` and `beta` of the constructor.
 
 ## Returns
 

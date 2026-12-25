@@ -11,7 +11,7 @@
 <meta name="description" content="Stein variational gradient descent, blackjax.svgd on a model.">
 
 <title>vi.svgd() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "vi.svgd - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/vi.svgd.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "vi.svgd - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/vi.svgd.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -293,7 +293,7 @@ window.Quarto = {
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L567-L658" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L614-L702" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vi</span><span class="op">.</span><span class="fu">svgd</span>(</span>
@@ -332,7 +332,7 @@ window.Quarto = {
 </dd>
 <dt><code><span class="doc-parameter-name">kernel_parameters</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>Starting parameters of the kernel, which BlackJAX takes in <a href="../reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel.init" class="gdls-link gdls-code">init</a>. <code>None</code> is BlackJAX’s default, <code>{"length_scale": 1.0}</code>. The entry passes a copy, because BlackJAX writes the tuned value into the dictionary that it gets.</p>
+<p>Starting parameters of the kernel, which BlackJAX takes when it builds its first state. <code>None</code> is BlackJAX’s default.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>

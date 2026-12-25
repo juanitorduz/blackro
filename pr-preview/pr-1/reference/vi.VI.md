@@ -4,7 +4,7 @@ Run a variational approximation on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L74-L276)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L72-L324)
 
 ``` python
 vi.VI(
@@ -51,8 +51,11 @@ The model, under the name that `numpyro.infer.SVI` gives it.
 
 ## Notes
 
-- **`run` writes one static record to the object:** the names of the leaves of the state and its tree definition, as NumPyro's automatic guides record their prototype at the first call. It holds no shapes, no arrays and no log density.
+- **A model without a valid start gives `NaN` draws under `jax.jit` and `jax.vmap`.** NumPyro raises `RuntimeError` when no start has a finite log density and gradient, for example for an observation outside the support of its likelihood. A compiled function cannot raise, so there the draws and `params` are marked as [mark_unconverged](../reference/util.mark_unconverged.md#blackro.util.mark_unconverged) does.
+- **`run` writes one static record to the object:** the names of the leaves of the state, its tree definition and the names of the `param` sites of the model, as NumPyro's automatic guides record their prototype at the first call. It holds no shapes, no arrays and no log density.
 - **The guide belongs to the last trace of `run`,** and raises before the first one.
+- **A latent site that the fit did not have is drawn from the model,** as with NumPyro's guides: for example a site that the model samples only for predictions.
+- **A `param` site of the model keeps the value that it had in the fit,** in the draws and in the guide.
 - **The guide takes the `params` of one run.** With the batched `params` of a `jax.vmap` over keys it raises: `ValueError` when the draws do not have the shapes of the sites, and before that a shape error of JAX when BlackJAX cannot draw from the batched state. Select one fit first: `jax.tree.map(lambda leaf: leaf[0], result.params)`.
 - **`result.params` is the whole state of BlackJAX in flat form,** with the state of the optimizer or the history of L-BFGS in it.
 - **`Predictive(vi.guide, ...)` also returns the deterministic sites,** which NumPyro's `AutoNormal` does not.
@@ -61,14 +64,28 @@ The model, under the name that `numpyro.infer.SVI` gives it.
 
 ## Examples
 
-A Gaussian at a point estimate, as an approximation of your own:
+A Gaussian at the mode with the inverse Hessian as its covariance, as an approximation of your own. Adam walks to the mode from the start, and Newton steps finish:
 
 ``` python
 def fit(rng_key, logdensity_fn, position):
     flat, unravel = ravel_pytree(position)
-    mode = minimize(lambda z: -logdensity_fn(unravel(z)), flat)
-    covariance = jnp.linalg.inv(-jax.hessian(lambda z: logdensity_fn(unravel(z)))(mode))
-    return (unravel(mode), covariance), None
+    optimizer = optax.adam(0.05)
+
+    def negative(z):
+        return -logdensity_fn(unravel(z))
+
+    def descend(carry, _):
+        z, opt_state = carry
+        updates, opt_state = optimizer.update(jax.grad(negative)(z), opt_state)
+        return (z + updates, opt_state), None
+
+    def newton(z, _):
+        return z - jnp.linalg.solve(jax.hessian(negative)(z), jax.grad(negative)(z)), None
+
+    (near, _), _ = jax.lax.scan(descend, (flat, optimizer.init(flat)), None, 3_000)
+    mode, _ = jax.lax.scan(newton, near, None, 5)
+    covariance = jnp.linalg.inv(jax.hessian(negative)(mode))
+    return (unravel(mode), covariance), jnp.linalg.norm(jax.grad(negative)(mode))
 
 
 def draw(rng_key, state, num_draws):
@@ -115,7 +132,7 @@ Fit the approximation and draw from it.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L175-L217)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L198-L257)
 
 ``` python
 run(

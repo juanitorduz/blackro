@@ -4,7 +4,7 @@ Run `blackjax.gist_trajectory_length` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1354-L1390)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1398-L1434)
 
 ``` python
 mcmc.gist_trajectory_length(

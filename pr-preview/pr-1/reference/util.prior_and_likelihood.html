@@ -11,7 +11,7 @@
 <meta name="description" content="Split a model into what BlackJAX’s SMC and nested samplers consume.">
 
 <title>util.prior_and_likelihood() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "util.prior_and_likelihood - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/util.prior_and_likelihood.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "util.prior_and_likelihood - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/util.prior_and_likelihood.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L32-L139" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L32-L143" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">util</span><span class="op">.</span><span class="fu">prior_and_likelihood</span>(</span>
@@ -297,7 +297,7 @@ Keyword arguments of the model.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">tuple</span></code></dt>
 <dd>
-<code>(particles, logprior_fn, loglikelihood_fn)</code>. <code>particles</code> are prior draws with a leading axis; the two functions take a single position.
+<code>(particles, logprior_fn, loglikelihood_fn, postprocess_fn)</code>. <code>particles</code> are prior draws with a leading axis. The three functions take a single position: <a href="../reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel.postprocess_fn" class="gdls-link gdls-code">postprocess_fn</a> maps it to the constrained latent sites and the deterministic sites.
 </dd>
 </dl>
 </div>
@@ -322,8 +322,8 @@ If the model has discrete latent sites, a prior that cannot be sampled, or a mas
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<p>Nested sampling. blackro supplies the three inputs, BlackJAX the loop, and NumPyro the map back to the constrained sites:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>particles, logprior_fn, loglikelihood_fn <span class="op">=</span> prior_and_likelihood(</span>
+<p>Nested sampling. blackro supplies the three inputs and the map back to the sites of the model, and BlackJAX the loop:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>particles, logprior_fn, loglikelihood_fn, postprocess_fn <span class="op">=</span> prior_and_likelihood(</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    random.key(<span class="dv">0</span>), model, <span class="dv">1_000</span>, model_args<span class="op">=</span>(x, y)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>nested <span class="op">=</span> blackjax.nss(logprior_fn, loglikelihood_fn, num_inner_steps<span class="op">=</span><span class="dv">10</span>, num_delete<span class="op">=</span><span class="dv">50</span>)</span>
@@ -334,7 +334,7 @@ If the model has discrete latent sites, a prior that cannot be sampled, or a mas
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    dead.append(info)</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>run <span class="op">=</span> blackjax.ns.utils.finalise(live, dead)</span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>draws <span class="op">=</span> blackjax.ns.utils.sample(random.key(<span class="dv">2</span>), run, <span class="dv">4_000</span>).position</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>samples <span class="op">=</span> constrain_fn(model, (x, y), {}, draws, return_deterministic<span class="op">=</span><span class="va">True</span>, batch_ndims<span class="op">=</span><span class="dv">1</span>)</span></code></pre></div>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>samples <span class="op">=</span> jax.vmap(postprocess_fn)(draws)</span></code></pre></div>
 
 
 </section>

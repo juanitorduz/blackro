@@ -11,7 +11,7 @@
 <meta name="description" content="Run blackjax.mgrad_gaussian on a NumPyro model.">
 
 <title>mcmc.mgrad_gaussian() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "mcmc.mgrad_gaussian - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/mcmc.mgrad_gaussian.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "mcmc.mgrad_gaussian - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/mcmc.mgrad_gaussian.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -249,7 +249,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1722-L1793" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1772-L1861" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">mgrad_gaussian</span>(</span>
@@ -313,7 +313,11 @@ A kernel for <code>numpyro.infer.MCMC</code>.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-If a keyword is not one of BlackJAX’s, or <code>mean</code> comes without <code>covariance</code>.
+<p>If a keyword is not one of BlackJAX’s, or <code>mean</code> comes without <code>covariance</code>.</p>
+</dd>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If <code>covariance</code> and <code>cov_svd</code> are both given and their difference is more than a thousandth of the norm of <code>covariance</code>.
 </dd>
 </dl>
 </div>
@@ -321,7 +325,8 @@ If a keyword is not one of BlackJAX’s, or <code>mean</code> comes without <cod
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>The step size is found by hand.</strong> BlackJAX’s default of 1 fits a density on the scale of its Gaussian. On the regression model of the tests the sampler matched at 0.003 to 0.005 and accepted nothing a decade away. Aim for an acceptance rate near one half.</li>
+<li><strong><code>covariance</code> and <code>cov_svd</code> must be the same matrix.</strong> BlackJAX samples with <code>cov_svd</code> and the entry subtracts the Gaussian of <code>covariance</code>, so two matrices give a wrong posterior. The check when the entry is built compares norms: it does not see a difference in a direction of small variance, and it does not see what an adaptation returns.</li>
+<li><strong>The step size is found by hand.</strong> BlackJAX’s default of 1 fits a density on the scale of its Gaussian. On the regression model of the tests the sampler matched at 0.003 to 0.005 and accepted less than 1% of the proposals a decade above. Aim for an acceptance rate near one half.</li>
 <li><strong>The chain needs a start near the mode.</strong> Pass <code>init_params</code>.</li>
 <li><strong>The covariance is dense:</strong> BlackJAX decomposes it, at a cost cubic in the dimension.</li>
 <li><strong>Reading the prior needs fixed normal priors,</strong> as for <a href="../reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="gdls-link gdls-code">elliptical_slice()</a>.</li>

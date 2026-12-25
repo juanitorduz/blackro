@@ -4,7 +4,7 @@ Split a model into what BlackJAX's SMC and nested samplers consume.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L32-L139)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L32-L143)
 
 ``` python
 util.prior_and_likelihood(
@@ -38,7 +38,7 @@ Keyword arguments of the model.
 ## Returns
 
 `tuple`  
-`(particles, logprior_fn, loglikelihood_fn)`. `particles` are prior draws with a leading axis; the two functions take a single position.
+`(particles, logprior_fn, loglikelihood_fn, postprocess_fn)`. `particles` are prior draws with a leading axis. The three functions take a single position: [postprocess_fn](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.postprocess_fn) maps it to the constrained latent sites and the deterministic sites.
 
 ## Raises
 
@@ -52,10 +52,10 @@ If the model has discrete latent sites, a prior that cannot be sampled, or a mas
 
 ## Examples
 
-Nested sampling. blackro supplies the three inputs, BlackJAX the loop, and NumPyro the map back to the constrained sites:
+Nested sampling. blackro supplies the three inputs and the map back to the sites of the model, and BlackJAX the loop:
 
 ``` python
-particles, logprior_fn, loglikelihood_fn = prior_and_likelihood(
+particles, logprior_fn, loglikelihood_fn, postprocess_fn = prior_and_likelihood(
     random.key(0), model, 1_000, model_args=(x, y)
 )
 nested = blackjax.nss(logprior_fn, loglikelihood_fn, num_inner_steps=10, num_delete=50)
@@ -66,5 +66,5 @@ while live.integrator.logZ_live - live.integrator.logZ > -3:
     dead.append(info)
 run = blackjax.ns.utils.finalise(live, dead)
 draws = blackjax.ns.utils.sample(random.key(2), run, 4_000).position
-samples = constrain_fn(model, (x, y), {}, draws, return_deterministic=True, batch_ndims=1)
+samples = jax.vmap(postprocess_fn)(draws)
 ```

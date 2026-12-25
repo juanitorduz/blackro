@@ -4,7 +4,7 @@ Run `blackjax.barker`, the Barker proposal, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1092-L1125)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1125-L1158)
 
 ``` python
 mcmc.barker(

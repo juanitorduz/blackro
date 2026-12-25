@@ -151,7 +151,7 @@ Run `blackjax.hmc`, Hamiltonian Monte Carlo with a fixed trajectory, on a NumPyr
   acceptance rate near 1.** The adaptation sets the step size and the caller the number of
   steps. Where their product is near a full period of the posterior (2 pi in the tuned
   metric), the trajectory returns to its start. On the regression model of the tests,
-  8 steps gave an effective sample size as low as 6, and 2, 3 and 6 steps none below 400.
+  8 steps gave an effective sample size as low as 6, and 2, 3 and 6 steps none below 300.
   Check the effective sample size, change `num_integration_steps`, or use
   `~~blackro.mcmc.nuts()`.
 - **Where a keyword goes with the default adaptation.** `integrator` goes to the
@@ -215,13 +215,19 @@ controls. It needs at least two latent dimensions.
 
 - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
 - **The adaptation is also the burn-in.** Standardize the data or start near the mode
-  (`init_strategy=init_to_value(...)`). On unstandardized data the adaptation can collapse:
-  every draw is then reported as divergent.
-- **Zero divergences do not mean that the chain converged.** With a short `num_warmup`, or
-  with posterior scales that differ by orders of magnitude, the draws can be wrong while no
-  step fails. Check `r_hat` and the effective sample size over several chains.
+  (`init_strategy=init_to_value(...)`). On unstandardized data the adaptation can collapse.
+  A step size of exactly zero or NaN is reported as a divergence at every draw. A tiny
+  positive step size is not: in double precision a chain stood still at a step size of
+  1e-15 with no divergence.
+- **Zero divergences do not mean that the chain moved or converged.** With a short
+  `num_warmup`, or with posterior scales that differ by orders of magnitude, the draws can
+  be wrong while no step fails. Check `r_hat` and the effective sample size over several
+  chains.
 - **Where a keyword goes with the default adaptation.** `integrator` goes to the
-  adaptation and to the sampler. `desired_energy_var_max_ratio` reaches the sampler only.
+  adaptation and to the sampler. `desired_energy_var_max_ratio` reaches the sampler only,
+  and BlackJAX measures it against its own energy variance of 5e-4, not against the
+  `desired_energy_var` of the same call: with a ratio of 4 the sampler rejected 4% of the
+  steps at a `desired_energy_var` of 5e-4 and 48% at 5e-2, and reported no divergence.
 
 adjusted_mclmc(model: Callable[..., Any], *, adaptation: Literal['default'] | Callable[..., AdaptationAlgorithm] | None = 'default', init_strategy: Callable[..., Any] = init_to_uniform, cross_chain: bool = False, validate_grad: bool = True, **parameters: Any) -> BlackJAXKernel
 
@@ -279,9 +285,17 @@ step removes the bias of `~~blackro.mcmc.mclmc()`.
 ## Notes {.doc-notes}
 
 - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-- **Where a keyword goes with the default adaptation.** `integrator`,
-  `divergence_threshold` and `L_proposal_factor` go to the adaptation and to the sampler,
-  so both run the same kernel. The adaptation sets the number of integration steps, so
+- **Standardize the data.** On a regression whose covariate had mean 50, the adaptation
+  spent 45,323 integration steps per transition where the target was 2, and a compiled
+  loop cannot be interrupted.
+- **Zero divergences do not mean that the chain moved.** A failed adaptation is reported
+  as a divergence at every draw only when its step size is zero or NaN. With 10 warmup
+  steps some chains kept one value for the whole run with no divergence. Check `r_hat`
+  and the effective sample size over several chains.
+- **Where a keyword goes with the default adaptation.** `integrator` and
+  `L_proposal_factor` go to the adaptation and to the sampler, so both run the same
+  kernel. `divergence_threshold` reaches the sampler only: BlackJAX's tuner does not read
+  the flag. The adaptation sets the number of integration steps, so
   `integration_steps_params` and `num_integration_steps` cannot be given.
 - **`target_num_integration_steps` must be a whole number** for this sampler. For another
   value use `~~blackro.mcmc.adjusted_mclmc_dynamic()`.
@@ -351,11 +365,13 @@ at every transition.
 ## Notes {.doc-notes}
 
 - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-- **Where a keyword goes with the default adaptation.** `integrator`,
-  `divergence_threshold` and `L_proposal_factor` go to the adaptation and to the sampler.
-  The adaptation sets how the number of integration steps is drawn, so
-  `integration_steps_fn` and `integration_steps_params` cannot be given.
-  `next_random_arg_fn` reaches the sampler only.
+- **Standardize the data, and check that the chain moved,** as for
+  `~~blackro.mcmc.adjusted_mclmc()`.
+- **Where a keyword goes with the default adaptation.** `integrator` and
+  `L_proposal_factor` go to the adaptation and to the sampler. The adaptation sets how the
+  number of integration steps is drawn, so `integration_steps_fn` and
+  `integration_steps_params` cannot be given. `divergence_threshold` and
+  `next_random_arg_fn` reach the sampler only.
 
 mhmc(model: Callable[..., Any], *, adaptation: Callable[..., AdaptationAlgorithm] | None = None, init_strategy: Callable[..., Any] = init_to_uniform, cross_chain: bool = False, validate_grad: bool = True, **parameters: Any) -> BlackJAXKernel
 
@@ -829,8 +845,14 @@ Run `blackjax.slice_sampling`, hit-and-run slice sampling, on a NumPyro model.
 
 ## Notes {.doc-notes}
 
-The sampler needs no gradient. On a model that JAX cannot differentiate in reverse mode,
-pass `validate_grad=False`.
+- The sampler needs no gradient. On a model that JAX cannot differentiate in reverse mode,
+  pass `validate_grad=False`.
+- **A chain can be lost in single precision.** In one run of 20,000 draws the log density
+  of the state became minus infinity at draw 18,862 and the chain never came back; the
+  same key in double precision was fine. A draw whose state has no finite log density is
+  reported as `diverging`: 15 of the 1,138 draws after the loss were.
+- **A negative `width` did not return in 90 seconds:** BlackJAX does not check it, and a
+  compiled loop cannot be interrupted.
 
 coordinate_slice(model: Callable[..., Any], *, adaptation: Callable[..., AdaptationAlgorithm] | None = None, init_strategy: Callable[..., Any] = init_to_uniform, cross_chain: bool = False, validate_grad: bool = True, **parameters: Any) -> BlackJAXKernel
 
@@ -877,6 +899,11 @@ The sampler is slice sampling of one coordinate at a time.
 
 :   A kernel for `numpyro.infer.MCMC`.
 :::
+
+## Notes {.doc-notes}
+
+A chain can be lost in single precision, as for `~~blackro.mcmc.slice_sampling()`. A draw
+whose state has no finite log density is reported as `diverging`.
 
 gist_step_size(model: Callable[..., Any], *, adaptation: Callable[..., AdaptationAlgorithm] | None = None, init_strategy: Callable[..., Any] = init_to_uniform, cross_chain: bool = False, validate_grad: bool = True, **parameters: Any) -> BlackJAXKernel
 
@@ -989,8 +1016,8 @@ fastest.
 
 <code>[adaptation]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., AdaptationAlgorithm] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
-:   `None`, or a function `logdensity_fn -> AdaptationAlgorithm`. BlackJAX has no tuner
-    for this sampler.
+:   `None`, or a function `logdensity_fn -> AdaptationAlgorithm` that returns `mean` and
+    `cov`. BlackJAX has no tuner for this sampler.
 
 <code>[init_strategy]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [init_to_uniform]{.doc-parameter-default}</code>
 
@@ -1008,8 +1035,9 @@ fastest.
 
 :   `mean` and `cov` of the reference Gaussian, as in BlackJAX: a vector and a matrix over
     the unconstrained position, flattened with `jax.flatten_util.ravel_pytree` (sites in
-    alphabetical order). Give both or neither. Without them the Gaussian is the prior,
-    which is read from the model in the first run.
+    alphabetical order). Give both or neither. Without them, and without an adaptation
+    that returns them, the Gaussian is the prior, which is read from the model in the
+    first run.
 :::
 
 ## Returns {.doc-returns}
@@ -1033,12 +1061,17 @@ fastest.
 - **The run raises `ValueError` in single precision.** BlackJAX's slice loop compares the
   log density with a sum that rounds back to it when the log density is large, and then
   never ends. A compiled loop cannot be interrupted. With the prior as the Gaussian the
-  log density that counts is the log likelihood, which grows with the data: the loop
-  stopped returning in 1 of 16 chains on 2,000 rows and in 6 of 8 on 20,000, and in none
-  in double precision. Call `jax.config.update("jax_enable_x64", True)` first.
+  log density that counts is the log likelihood, which grows with the data. On a linear
+  model with three covariates and four group intercepts, started at the prior mean, the
+  loop stopped returning in 1 of 16 chains on 2,000 rows and in 6 of 8 on 20,000, and in
+  none in double precision; on a regression with three sites every chain returned. Call
+  `jax.config.update("jax_enable_x64", True)` first.
+- **An adaptation must return the Gaussian that it built its state with.** BlackJAX keeps
+  the log density of the state, and with another Gaussian the slice loop did not return
+  in 150 seconds.
 - **Reading the prior needs fixed normal priors.** Every latent site must have a `Normal`
   or `MultivariateNormal` prior whose parameters do not depend on another latent site.
-  Any other model raises `ValueError` in the first run and needs `mean` and `cov`.
+  Any other model raises in the first run and needs `mean` and `cov`.
 - **A narrow Gaussian needs a start inside it.** Pass `init_params`.
 - `potential_energy` is minus the factor that is not Gaussian, not the joint density.
 
@@ -1100,13 +1133,24 @@ of the density that is not Gaussian. The entry builds that factor as
 <code> [TypeError]{.doc-parameter-annotation}</code>
 
 :   If a keyword is not one of BlackJAX's, or `mean` comes without `covariance`.
+
+<code> [ValueError]{.doc-parameter-annotation}</code>
+
+:   If `covariance` and `cov_svd` are both given and their difference is more than a
+    thousandth of the norm of `covariance`.
 :::
 
 ## Notes {.doc-notes}
 
+- **`covariance` and `cov_svd` must be the same matrix.** BlackJAX samples with `cov_svd`
+  and the entry subtracts the Gaussian of `covariance`, so two matrices give a wrong
+  posterior. The check when the entry is built compares norms: it does not see a
+  difference in a direction of small variance, and it does not see what an adaptation
+  returns.
 - **The step size is found by hand.** BlackJAX's default of 1 fits a density on the scale
   of its Gaussian. On the regression model of the tests the sampler matched at 0.003 to
-  0.005 and accepted nothing a decade away. Aim for an acceptance rate near one half.
+  0.005 and accepted less than 1% of the proposals a decade above. Aim for an acceptance
+  rate near one half.
 - **The chain needs a start near the mode.** Pass `init_params`.
 - **The covariance is dense:** BlackJAX decomposes it, at a cost cubic in the dimension.
 - **Reading the prior needs fixed normal priors,** as for
@@ -1695,7 +1739,14 @@ The tuned parameters, so that `extra_fields=("adapt_state.step_size",)` works.
 
 diverging: Array
 
-Whether the last step diverged (`False` for samplers without the concept).
+Whether the last step diverged.
+
+::: {.doc-text}
+
+A sampler without the concept reports a state whose log density is not finite, as can
+happen to BlackJAX's slice samplers in single precision. A lost chain shows the flag
+in some of its later draws, not in all.
+:::
 
 energy: Array
 
@@ -1798,8 +1849,9 @@ the step size, then the preconditioner, then `L`.
 ::: {.doc-definition-items}
 <code> [AdaptationAlgorithm]{.doc-parameter-annotation}</code>
 
-:   Its `run(rng_key, position, num_steps)` spends `num_steps` sampler steps, to within
-    two steps, and returns `L`, `step_size` and `inverse_mass_matrix`.
+:   Its `run(rng_key, position, num_steps)` takes the budget of sampler steps as its third
+    argument. It spends the budget to within two steps when the fractions sum to at most
+    1, and returns `L`, `step_size` and `inverse_mass_matrix`.
 :::
 
 ## Raises {.doc-raises}
@@ -1815,14 +1867,18 @@ the step size, then the preconditioner, then `L`.
 - **The fractions are shares of the budget.** BlackJAX reads its step count as the length
   of the later sampling run and spends the three fractions of it, and a third of the second
   one again for the preconditioner. The wrapper passes the fractions on unchanged and
-  chooses the step count so that the stages together spend the budget. Only the ratios
-  between the fractions matter.
-- **A collapsed step size is NaN.** BlackJAX's tuner can collapse to a step size of zero,
-  for example from a start far in the tails in single precision, and it leaves that check
-  to the caller. A collapsed step size is returned as NaN here, so that every later step
-  reports a failure instead of a chain that silently never moves.
+  chooses the step count so that the stages together spend the budget. For fractions that
+  sum to at most 1, only the ratios between them matter. With a larger sum BlackJAX's
+  rounding of the stage lengths can spend more than two steps above the budget.
+- **A step size of exactly zero is returned as NaN.** BlackJAX's tuner can collapse to a
+  step size of zero, for example from a start far in the tails in single precision, and it
+  leaves that check to the caller. The wrapper returns a step size that is zero or NaN as
+  NaN, so that every later step reports a failure.
+- **Zero divergences do not prove that the chain moved.** A tiny positive step size is
+  not marked. The chain then stays near its start and reports no failure, so look at the
+  spread of the draws.
 
-adjusted_mclmc_adaptation(logdensity_fn: Callable[..., Array], *, target: float, frac_tune1: float = 0.1, frac_tune2: float = 0.1, frac_tune3: float = 0.0, diagonal_preconditioning: bool = True, max: str = 'avg', num_windows: int = 1, tuning_factor: float = 1.3, target_num_integration_steps: float = 2.0, integrator: Callable[..., Any] = isokinetic_mclachlan, divergence_threshold: float = 1000, L_proposal_factor: float = jnp.inf) -> AdaptationAlgorithm
+adjusted_mclmc_adaptation(logdensity_fn: Callable[..., Array], *, target: float, frac_tune1: float = 0.1, frac_tune2: float = 0.1, frac_tune3: float = 0.0, diagonal_preconditioning: bool = True, params: MCLMCAdaptationState | None = None, max: str = 'avg', num_windows: int = 1, tuning_factor: float = 1.3, target_num_integration_steps: float = 2.0, integrator: Callable[..., Any] = isokinetic_mclachlan, L_proposal_factor: float = jnp.inf) -> AdaptationAlgorithm
 
 Tune the step size, the preconditioner and the number of steps of `blackjax.adjusted_mclmc`.
 
@@ -1864,6 +1920,12 @@ for the sampler with a fixed number of integration steps per transition. For
 
 :   Tune a diagonal preconditioner. With `False` the tuner returns ones.
 
+<code>[params]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [MCLMCAdaptationState | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Step size and preconditioner that the tuner starts from. BlackJAX replaces its `L`
+    with `target_num_integration_steps` times its step size. `None` is BlackJAX's default
+    start.
+
 <code>[max]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;avg&quot;]{.st}]{.doc-parameter-default}</code>
 
 :   `"avg"` or `"max"`: scale the trajectory length with the average or with the largest
@@ -1871,7 +1933,7 @@ for the sampler with a fixed number of integration steps per transition. For
 
 <code>[num_windows]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}</code>
 
-:   Number of times the first two stages are repeated. The fractions are divided by it.
+:   Number of times the three stages are repeated. The fractions are divided by it.
 
 <code>[tuning_factor]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1.3]{.fl}]{.doc-parameter-default}</code>
 
@@ -1886,11 +1948,6 @@ for the sampler with a fixed number of integration steps per transition. For
 
 :   Integrator used while tuning. Give the same one to `blackjax.adjusted_mclmc`.
 
-<code>[divergence_threshold]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1000]{.dv}]{.doc-parameter-default}</code>
-
-:   Energy difference above which a transition counts as divergent while tuning. Give the
-    same one to `blackjax.adjusted_mclmc`.
-
 <code>[L_proposal_factor]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [jnp.inf]{.doc-parameter-default}</code>
 
 :   Momentum refreshment inside a trajectory while tuning; infinity means none. Give the
@@ -1902,8 +1959,9 @@ for the sampler with a fixed number of integration steps per transition. For
 ::: {.doc-definition-items}
 <code> [AdaptationAlgorithm]{.doc-parameter-annotation}</code>
 
-:   Its `run(rng_key, position, num_steps)` spends at most `num_steps` sampler steps, and
-    with one window at least `num_steps` minus three. It returns `step_size`,
+:   Its `run(rng_key, position, num_steps)` takes the budget of sampler steps as its third
+    argument. In the range that the Notes give, it spends at most the budget, and with one
+    window at least the budget minus three. It returns `step_size`,
     `inverse_mass_matrix` and `integration_steps_params`, the 1-tuple with the number of
     integration steps. The second value of `run` is BlackJAX's count of the integration
     steps that the tuner took.
@@ -1924,7 +1982,15 @@ for the sampler with a fixed number of integration steps per transition. For
   of the later sampling run. The wrapper passes the fractions on unchanged and chooses the
   step count so that the stages together spend the budget. BlackJAX cuts the length of
   every stage down to a whole number, so some steps of the budget stay unspent: at most
-  three per window, and two more per window when `frac_tune3` is not zero.
+  three per window, and two more per window when `frac_tune3` is not zero. These bounds
+  hold for fractions that sum to at most 1 and a second stage that is switched off
+  (`frac_tune2=0`) or at least one step long. Outside that range the tuner can spend more
+  than the budget or much less.
+- **One sampler step of the tuner can cost many integration steps.** The budget counts
+  transitions. On data that is not standardized the tuner can spend tens of thousands of
+  integration steps per transition: 45,323 against a target of 2 were measured on a
+  regression with a covariate of mean 50. A compiled loop cannot be interrupted, so
+  standardize the data. The second value of `run` is the count of integration steps.
 - **The number of integration steps is the tuned quotient.** BlackJAX's tuner returns a
   trajectory length `L` and a step size, and `L / step_size` is
   `target_num_integration_steps` up to rounding error. The sampler gets that quotient
@@ -1932,13 +1998,16 @@ for the sampler with a fixed number of integration steps per transition. For
   or down depending on the rounding error, so it raises.
 - **Do not give `num_integration_steps` to the sampler.** The tuner sets the number of
   steps through `integration_steps_params`, and BlackJAX deprecates the other name.
-- **A failed tuning is NaN.** BlackJAX's tuner can return a step size that is not a
-  number, for example from a start far in the tails in single precision. The sampler then
-  takes no integration step and reports nothing. The wrapper sets the log density of the
-  returned state to NaN in that case, so that every later step reports a divergence
-  instead of a chain that silently never moves.
+- **A step size that is NaN or zero is marked.** BlackJAX's tuner can return a step size
+  that is not a number, for example from a start far in the tails in single precision. The
+  sampler then takes no integration step and reports nothing. The wrapper sets the log
+  density of the returned state to NaN in that case, so that every later step reports a
+  divergence.
+- **Zero divergences do not prove that the chain moved.** A tiny positive step size or
+  preconditioner is not marked. The chain then stays near its start and reports no
+  divergence, so look at the spread of the draws.
 
-adjusted_mclmc_dynamic_adaptation(logdensity_fn: Callable[..., Array], *, target: float, frac_tune1: float = 0.1, frac_tune2: float = 0.1, frac_tune3: float = 0.0, diagonal_preconditioning: bool = True, max: str = 'avg', num_windows: int = 1, tuning_factor: float = 1.3, target_num_integration_steps: float = 2.0, integrator: Callable[..., Any] = isokinetic_mclachlan, divergence_threshold: float = 1000, L_proposal_factor: float = jnp.inf) -> AdaptationAlgorithm
+adjusted_mclmc_dynamic_adaptation(logdensity_fn: Callable[..., Array], *, target: float, frac_tune1: float = 0.1, frac_tune2: float = 0.1, frac_tune3: float = 0.0, diagonal_preconditioning: bool = True, params: MCLMCAdaptationState | None = None, max: str = 'avg', num_windows: int = 1, tuning_factor: float = 1.3, target_num_integration_steps: float = 2.0, integrator: Callable[..., Any] = isokinetic_mclachlan, L_proposal_factor: float = jnp.inf) -> AdaptationAlgorithm
 
 Tune the step size, the preconditioner and the steps of `blackjax.adjusted_mclmc_dynamic`.
 
@@ -1980,6 +2049,12 @@ the number of integration steps at every transition, with BlackJAX's
 
 :   Tune a diagonal preconditioner. With `False` the tuner returns ones.
 
+<code>[params]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [MCLMCAdaptationState | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Step size and preconditioner that the tuner starts from. BlackJAX replaces its `L`
+    with `target_num_integration_steps` times its step size. `None` is BlackJAX's default
+    start.
+
 <code>[max]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;avg&quot;]{.st}]{.doc-parameter-default}</code>
 
 :   `"avg"` or `"max"`: scale the trajectory length with the average or with the largest
@@ -1987,7 +2062,7 @@ the number of integration steps at every transition, with BlackJAX's
 
 <code>[num_windows]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}</code>
 
-:   Number of times the first two stages are repeated. The fractions are divided by it.
+:   Number of times the three stages are repeated. The fractions are divided by it.
 
 <code>[tuning_factor]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1.3]{.fl}]{.doc-parameter-default}</code>
 
@@ -2003,11 +2078,6 @@ the number of integration steps at every transition, with BlackJAX's
 
 :   Integrator used while tuning. Give the same one to `blackjax.adjusted_mclmc_dynamic`.
 
-<code>[divergence_threshold]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1000]{.dv}]{.doc-parameter-default}</code>
-
-:   Energy difference above which a transition counts as divergent while tuning. Give the
-    same one to `blackjax.adjusted_mclmc_dynamic`.
-
 <code>[L_proposal_factor]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [jnp.inf]{.doc-parameter-default}</code>
 
 :   Momentum refreshment inside a trajectory while tuning; infinity means none. Give the
@@ -2019,8 +2089,9 @@ the number of integration steps at every transition, with BlackJAX's
 ::: {.doc-definition-items}
 <code> [AdaptationAlgorithm]{.doc-parameter-annotation}</code>
 
-:   Its `run(rng_key, position, num_steps)` spends at most `num_steps` sampler steps, and
-    with one window at least `num_steps` minus three. It returns `step_size`,
+:   Its `run(rng_key, position, num_steps)` takes the budget of sampler steps as its third
+    argument. In the range that the Notes give, it spends at most the budget, and with one
+    window at least the budget minus three. It returns `step_size`,
     `inverse_mass_matrix`, `integration_steps_fn` and `integration_steps_params`, the
     1-tuple with the average number of integration steps. The second value of `run` is
     BlackJAX's count of the integration steps that the tuner took.
@@ -2041,17 +2112,28 @@ the number of integration steps at every transition, with BlackJAX's
   of the later sampling run. The wrapper passes the fractions on unchanged and chooses the
   step count so that the stages together spend the budget. BlackJAX cuts the length of
   every stage down to a whole number, so some steps of the budget stay unspent: at most
-  three per window, and two more per window when `frac_tune3` is not zero.
+  three per window, and two more per window when `frac_tune3` is not zero. These bounds
+  hold for fractions that sum to at most 1 and a second stage that is switched off
+  (`frac_tune2=0`) or at least one step long. Outside that range the tuner can spend more
+  than the budget or much less.
+- **One sampler step of the tuner can cost many integration steps.** The budget counts
+  transitions. On data that is not standardized the tuner can spend tens of thousands of
+  integration steps per transition: 45,323 against a target of 2 were measured on a
+  regression with a covariate of mean 50. A compiled loop cannot be interrupted, so
+  standardize the data. The second value of `run` is the count of integration steps.
 - **The average number of integration steps is the tuned quotient.** BlackJAX's tuner
   returns a trajectory length `L` and a step size, and the sampler gets `L / step_size`, as
   in BlackJAX's own example. It is `target_num_integration_steps` up to rounding error.
 - **Do not give `integration_steps_fn` to the sampler.** The tuner returns the function it
   tuned with, so a second one raises `TypeError`.
-- **A failed tuning is NaN.** BlackJAX's tuner can return a step size that is not a
-  number, for example from a start far in the tails in single precision. The sampler then
-  takes no integration step and reports nothing. The wrapper sets the log density of the
-  returned state to NaN in that case, so that every later step reports a divergence
-  instead of a chain that silently never moves.
+- **A step size that is NaN or zero is marked.** BlackJAX's tuner can return a step size
+  that is not a number, for example from a start far in the tails in single precision. The
+  sampler then takes no integration step and reports nothing. The wrapper sets the log
+  density of the returned state to NaN in that case, so that every later step reports a
+  divergence.
+- **Zero divergences do not prove that the chain moved.** A tiny positive step size or
+  preconditioner is not marked. The chain then stays near its start and reports no
+  divergence, so look at the spread of the draws.
 
 chees_adaptation(logdensity_fn: Callable[..., Array], *, num_chains: int, step_size: float, optim: GradientTransformation, jitter_amount: float = 1.0, target_acceptance_rate: float = 0.651, decay_rate: float = 0.5, max_leapfrog_steps: int = 1000, adaptation_info_fn: Callable[..., Any] = return_all_adapt_info, mass_matrix_estimation: str | None = None, mass_matrix_window_fraction: float = 0.5, max_sampling_steps: int = 1000) -> AdaptationAlgorithm
 
@@ -2127,10 +2209,10 @@ size and one trajectory length for all chains, so the kernel needs `cross_chain=
 <code> [AdaptationAlgorithm]{.doc-parameter-annotation}</code>
 
 :   Its `run(rng_key, positions, num_steps)` takes the positions of all chains, with
-    `num_chains` as the leading axis of every array, and spends `num_steps` sampler steps
-    per chain. It returns `step_size`, `inverse_mass_matrix`, `integration_steps_params`
-    and the two functions that draw the trajectory length, `next_random_arg_fn` and
-    `integration_steps_fn`.
+    `num_chains` as the leading axis of every array, and spends its third argument as
+    sampler steps per chain. It returns `step_size`, `inverse_mass_matrix`,
+    `integration_steps_params` and the two functions that draw the trajectory length,
+    `next_random_arg_fn` and `integration_steps_fn`.
 :::
 
 ## Notes {.doc-notes}
@@ -2298,7 +2380,8 @@ Run `blackjax.sgnht`, the stochastic gradient Nosé-Hoover thermostat, on a NumP
 <code>[**parameters]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation}</code>
 
 :   `step_size` (required) and `temperature`, which BlackJAX takes in `step`; `init_xi`,
-    which it takes in `init`; and `alpha` and `beta` of the constructor.
+    which it takes when it builds its first state; and `alpha` and `beta` of the
+    constructor.
 :::
 
 ## Returns {.doc-returns}
@@ -2530,8 +2613,9 @@ Full-rank variational inference, `blackjax.fullrank_vi` on a model.
 
 The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX
 starts it with a unit covariance, so it needs more steps than the mean-field form when the
-posterior is narrow: on a regression with three sites and 100 rows, `optax.adam(1e-2)`
-needed 20,000 steps where the mean-field form needed 2,000.
+posterior is narrow: on a regression with three sites and 100 rows, with `optax.adam(1e-2)`,
+it matched the posterior at 10,000 steps and not at 5,000, where the mean-field form
+matched at 500.
 :::
 
 ## Parameters {.doc-parameters}
@@ -2665,7 +2749,7 @@ approximation. The defaults are BlackJAX's.
 result = blackro.pathfinder(model).run(random.key(0), x, y)
 ```
 
-multipathfinder(model: Callable[..., Any], *, num_paths: int, num_samples: int | None = None, maxiter: int = 30, maxcor: int = 10, maxls: int = 1000, gtol: float = 1e-08, ftol: float = 1e-05, num_draws: int = 1000, init_strategy: Callable[..., Any] = init_to_uniform) -> VI
+multipathfinder(model: Callable[..., Any], *, num_paths: int, num_samples: int = 200, maxiter: int = 30, maxcor: int = 10, maxls: int = 1000, gtol: float = 1e-08, ftol: float = 1e-05, num_draws: int = 1000, init_strategy: Callable[..., Any] = init_to_uniform) -> VI
 
 Multi-path Pathfinder, `blackjax.multipathfinder` on a model.
 
@@ -2687,11 +2771,10 @@ weights, which corrects the Gaussian of each path toward the posterior.
 
 :   Number of starts, each with its own path.
 
-<code>[num_samples]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[num_samples]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[200]{.dv}]{.doc-parameter-default}</code>
 
 :   Number of draws of every path: they estimate the objective along the path, and they are
-    the share of the path in the pool. `None` sizes the pool from `num_draws`, at 10 times
-    `num_draws` over all paths and at least BlackJAX's default of 200 draws per path.
+    the share of the path in the pool.
 
 <code>[maxiter]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[30]{.dv}]{.doc-parameter-default}</code>
 
@@ -2727,19 +2810,21 @@ weights, which corrects the Gaussian of each path toward the posterior.
 ::: {.doc-definition-items}
 <code> [VI]{.doc-parameter-annotation}</code>
 
-:   `result.info.path` holds the Gaussians of every point of every path, and
-    `result.state` the pool with its log densities.
+:   `result.info.path` holds the best Gaussian of every path, the same as
+    `result.state.path_states`, and `result.state` the pool with its log densities.
 :::
 
 ## Notes {.doc-notes}
 
 - **The draws repeat.** They are picked from the pool with replacement, so the number of
   distinct draws is below `num_draws`, and it falls when few draws of the pool carry most
-  of the weight. With BlackJAX's default of 200 draws per path and 4 paths, about half of
-  1,000 draws are distinct; this is why the default pool is larger here.
+  of the weight. With the default of 200 draws per path and 4 paths, about half of 1,000
+  draws were distinct on a regression with three sites, and with 2,500 per path more than
+  four fifths were.
+- **A larger pool costs memory and time in proportion.** BlackJAX evaluates the log
+  density once per draw of every path at every L-BFGS iteration, all at once: 4 paths of
+  2,500 draws on 10,000 rows took 12 GB, against 1.5 GB at the default.
 - **The guide resamples from the same pool,** which is stored in `result.params`.
-- **The log density is evaluated once per draw of every path at every L-BFGS iteration,**
-  so a large `num_samples` costs time in proportion.
 
 ## Examples {.doc-examples}
 
@@ -2780,9 +2865,8 @@ particles after the last step are the posterior draws.
 
 <code>[kernel_parameters]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Any] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
-:   Starting parameters of the kernel, which BlackJAX takes in `init`. `None` is BlackJAX's
-    default, `{"length_scale": 1.0}`. The entry passes a copy, because BlackJAX writes the
-    tuned value into the dictionary that it gets.
+:   Starting parameters of the kernel, which BlackJAX takes when it builds its first state.
+    `None` is BlackJAX's default.
 
 <code>[init_strategy]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[..., Any]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [init_to_uniform]{.doc-parameter-default}</code>
 
@@ -2886,10 +2970,20 @@ of it; write the two functions yourself for an approximation that has no entry.
 
 ## Notes {.doc-notes}
 
-- **`run` writes one static record to the object:** the names of the leaves of the state
-  and its tree definition, as NumPyro's automatic guides record their prototype at the
-  first call. It holds no shapes, no arrays and no log density.
+- **A model without a valid start gives `NaN` draws under `jax.jit` and `jax.vmap`.**
+  NumPyro raises `RuntimeError` when no start has a finite log density and gradient, for
+  example for an observation outside the support of its likelihood. A compiled function
+  cannot raise, so there the draws and `params` are marked as
+  `~~blackro.util.mark_unconverged` does.
+- **`run` writes one static record to the object:** the names of the leaves of the state,
+  its tree definition and the names of the `param` sites of the model, as NumPyro's
+  automatic guides record their prototype at the first call. It holds no shapes, no arrays
+  and no log density.
 - **The guide belongs to the last trace of `run`,** and raises before the first one.
+- **A latent site that the fit did not have is drawn from the model,** as with NumPyro's
+  guides: for example a site that the model samples only for predictions.
+- **A `param` site of the model keeps the value that it had in the fit,** in the draws
+  and in the guide.
 - **The guide takes the `params` of one run.** With the batched `params` of a `jax.vmap`
   over keys it raises: `ValueError` when the draws do not have the shapes of the sites, and
   before that a shape error of JAX when BlackJAX cannot draw from the batched state. Select
@@ -2905,14 +2999,29 @@ of it; write the two functions yourself for an approximation that has no entry.
 
 ## Examples {.doc-examples}
 
-A Gaussian at a point estimate, as an approximation of your own:
+A Gaussian at the mode with the inverse Hessian as its covariance, as an approximation of
+your own. Adam walks to the mode from the start, and Newton steps finish:
 
 ```python
 def fit(rng_key, logdensity_fn, position):
     flat, unravel = ravel_pytree(position)
-    mode = minimize(lambda z: -logdensity_fn(unravel(z)), flat)
-    covariance = jnp.linalg.inv(-jax.hessian(lambda z: logdensity_fn(unravel(z)))(mode))
-    return (unravel(mode), covariance), None
+    optimizer = optax.adam(0.05)
+
+    def negative(z):
+        return -logdensity_fn(unravel(z))
+
+    def descend(carry, _):
+        z, opt_state = carry
+        updates, opt_state = optimizer.update(jax.grad(negative)(z), opt_state)
+        return (z + updates, opt_state), None
+
+    def newton(z, _):
+        return z - jnp.linalg.solve(jax.hessian(negative)(z), jax.grad(negative)(z)), None
+
+    (near, _), _ = jax.lax.scan(descend, (flat, optimizer.init(flat)), None, 3_000)
+    mode, _ = jax.lax.scan(newton, near, None, 5)
+    covariance = jnp.linalg.inv(jax.hessian(negative)(mode))
+    return (unravel(mode), covariance), jnp.linalg.norm(jax.grad(negative)(mode))
 
 
 def draw(rng_key, state, num_draws):
@@ -2996,7 +3105,8 @@ Result of `~~blackro.vi.VI.run`; every leaf is an array.
 <code>[params]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, Array]]{.doc-parameter-annotation}</code>
 
 :   `state` as a flat dictionary of arrays, one entry per leaf, named by the path of the
-    leaf. It is the `params` argument that the guide takes.
+    leaf, and the values of the `param` sites of the model under their own names. It is
+    the `params` argument that the guide takes.
 :::
 
 
@@ -3071,7 +3181,8 @@ Run `blackjax.tempered_smc` on a NumPyro model: tempered SMC with a fixed schedu
 
 <code> [ValueError]{.doc-parameter-annotation}</code>
 
-:   If the schedule does not end at exactly 1.
+:   If the schedule decreases, has a negative or `NaN` value, or does not end at exactly 1,
+    and for fewer than 2 particles.
 :::
 
 ## Notes {.doc-notes}
@@ -3081,8 +3192,11 @@ Run `blackjax.tempered_smc` on a NumPyro model: tempered SMC with a fixed schedu
   the standard deviation of the log evidence over 16 keys was 0.6 to 0.9 for 10 linear
   steps, and below 0.1 for 50 linear steps and for 12 geometric steps from 0.001. The
   posterior moments were right in all of these runs.
-  `~~blackro.smc.adaptive_tempered_smc()` finds the schedule itself: 0.05 to 0.06 in 10
-  or 11 iterations.
+  `~~blackro.smc.adaptive_tempered_smc()` finds the schedule itself: below 0.1 in 10 or
+  11 iterations.
+- **A large last step leaves few distinct draws,** because the draws are the particles
+  resampled by their last weights: a schedule that jumped from 0.1 to 1 left an effective
+  sample size of 4 of 1,000. `result.state.weights` shows it.
 - **The last value is compared with 1 as it is given.** `jnp.linspace(0, 1, n + 1)[1:]` and
   `jnp.geomspace(1e-3, 1, n)` end at 1; a cumulative sum of equal steps often does not.
 
@@ -3610,8 +3724,9 @@ A tempering algorithm of BlackJAX on a NumPyro model, ready to run.
 ::: {.doc-text}
 
 The entries of this module return it, for example
-`~~blackro.smc.adaptive_tempered_smc()`. It has no public constructor: an SMC algorithm
-without an entry runs on the inputs that `~~blackro.util.prior_and_likelihood()` builds.
+`~~blackro.smc.adaptive_tempered_smc()`. Its constructor is not public and can change: an
+SMC algorithm without an entry runs on the inputs that
+`~~blackro.util.prior_and_likelihood()` builds.
 :::
 
 ## Attributes {.doc-attributes}
@@ -3743,7 +3858,9 @@ points shapes (hit-and-run slice sampling).
 <code>[num_live]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1000]{.dv}]{.doc-parameter-default}</code>
 
 :   Number of live points. It sets the accuracy: the standard deviation of the log
-    evidence falls with its square root.
+    evidence falls with its square root. It must be well above the number of parameters,
+    because the inner sampler takes its widths from the live points: with 2 or 3 live
+    points on 2 parameters the log evidence was far too low with `converged=True`.
 
 <code>[num_draws]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[4000]{.dv}]{.doc-parameter-default}</code>
 
@@ -3760,8 +3877,8 @@ points shapes (hit-and-run slice sampling).
 
 :   Cap on the iterations; it sizes the buffer of dead points. An iteration replaces
     `num_delete` points. The run needs about `num_live / num_delete` iterations per nat
-    of information that the data add to the prior, and about 8 nats more to meet the
-    default `tolerance`, so the defaults cover about 90 nats.
+    of information that the data add to the prior, and 4 to 8 nats more to meet the
+    default `tolerance` (at 2 to 30 parameters), so the defaults cover about 90 nats.
 
 <code>[num_inner_steps]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
@@ -3792,11 +3909,11 @@ points shapes (hit-and-run slice sampling).
 ::: {.doc-definition-items}
 <code> [TypeError]{.doc-parameter-annotation}</code>
 
-:   If `blackjax.nss` does not take a keyword.
+:   If `blackjax.nss` does not take a keyword, and for a size that is not an integer.
 
 <code> [ValueError]{.doc-parameter-annotation}</code>
 
-:   If `num_delete` is not between 1 and `num_live - 1`.
+:   If `num_delete` is not between 1 and `num_live - 1`, and for a size below 1.
 :::
 
 ## Notes {.doc-notes}
@@ -3807,7 +3924,7 @@ points shapes (hit-and-run slice sampling).
   `log_evidence` and `ess` show how far it got.
 - **`log_evidence_sd` is the uncertainty of the prior volumes only;** the error of the
   inner sampler is not in it. On normal models with a known evidence, the errors over 16
-  or more keys spread 0.9 to 1.25 times as wide as it, at 2, 10 and 30 parameters and in
+  or more keys spread 0.6 to 1.3 times as wide as it, at 2, 10 and 30 parameters and in
   both precisions. At 30 parameters the default `num_inner_steps` gave a mean error of
   about +0.1, half of `log_evidence_sd`, and twice as many inner steps gave none.
 - **Memory:** the run holds `max_iterations * num_delete + num_live` points and 100
@@ -3838,9 +3955,9 @@ Nested slice-within-Gibbs sampling, `blackjax.nsswig`, on a NumPyro model.
 
 The inner sampler moves a point along one coordinate after the other, with a width from
 the spread of the live points. One inner step is a sweep over all coordinates: with the
-same `num_inner_steps`, a run took 7 times as long as `~~blackro.ns.nss()` on a normal
-model with 10 parameters and 13 times as long with 30. The coordinates suit a posterior
-whose unconstrained sites are close to independent.
+same `num_inner_steps`, a run took 5 to 7 times as long as `~~blackro.ns.nss()` on a
+normal model with 10 parameters and 13 to 22 times as long with 30. The coordinates suit a
+posterior whose unconstrained sites are close to independent.
 :::
 
 ## Parameters {.doc-parameters}
@@ -3919,9 +4036,9 @@ A nested sampler of BlackJAX on a NumPyro model, ready to run.
 
 ::: {.doc-text}
 
-The entries of this module return it: `~~blackro.ns.nss()` and `~~blackro.ns.nsswig()`. It
-has no public constructor: a nested sampler without an entry runs on the inputs that
-`~~blackro.util.prior_and_likelihood()` builds.
+The entries of this module return it: `~~blackro.ns.nss()` and `~~blackro.ns.nsswig()`. Its
+constructor is not public and can change: a nested sampler without an entry runs on the
+inputs that `~~blackro.util.prior_and_likelihood()` builds.
 :::
 
 ## Attributes {.doc-attributes}
@@ -4083,19 +4200,19 @@ Objects". ArviZ is imported when the function is called, so it must be installed
 
 ## Notes {.doc-notes}
 
-The tree has one `sample` dimension and no chains, so `arviz.summary` needs
+The tree has one dimension, `"sample"`, and no chains, so `arviz.summary` needs
 `sample_dims=["sample"]` and `kind="stats"`: the default diagnostics compare chains.
 
 ## Examples {.doc-examples}
 
 ```python
-result = blackro.adaptive_tempered_smc(model).run(random.key(0), x, y)
+result = blackro.adaptive_tempered_smc(model, num_particles=1_000).run(random.key(0), x, y)
 adapter = blackro.inference_adapter(model, result.samples, model_args=(x, y))
 idata = arviz.from_numpyro(adapter, log_likelihood=True)
 arviz.summary(idata, sample_dims=["sample"], kind="stats")
 ```
 
-prior_and_likelihood(rng_key: Array, model: Callable[..., Any], num_particles: int, model_args: tuple[Any, ...] = (), model_kwargs: dict[str, Any] | None = None) -> tuple[dict[str, Array], Callable[..., Array], Callable[..., Array]]
+prior_and_likelihood(rng_key: Array, model: Callable[..., Any], num_particles: int, model_args: tuple[Any, ...] = (), model_kwargs: dict[str, Any] | None = None) -> tuple[dict[str, Array], Callable[..., Array], Callable[..., Array], Callable[..., Any]]
 
 Split a model into what BlackJAX's SMC and nested samplers consume.
 
@@ -4134,8 +4251,9 @@ likelihood; the Jacobian of the constraining transforms belongs to the prior.
 ::: {.doc-definition-items}
 <code> [tuple]{.doc-parameter-annotation}</code>
 
-:   `(particles, logprior_fn, loglikelihood_fn)`. `particles` are prior draws with a
-    leading axis; the two functions take a single position.
+:   `(particles, logprior_fn, loglikelihood_fn, postprocess_fn)`. `particles` are prior
+    draws with a leading axis. The three functions take a single position:
+    `postprocess_fn` maps it to the constrained latent sites and the deterministic sites.
 :::
 
 ## Raises {.doc-raises}
@@ -4158,11 +4276,11 @@ likelihood; the Jacobian of the constraining transforms belongs to the prior.
 
 ## Examples {.doc-examples}
 
-Nested sampling. blackro supplies the three inputs, BlackJAX the loop, and NumPyro the map
-back to the constrained sites:
+Nested sampling. blackro supplies the three inputs and the map back to the sites of the
+model, and BlackJAX the loop:
 
 ```python
-particles, logprior_fn, loglikelihood_fn = prior_and_likelihood(
+particles, logprior_fn, loglikelihood_fn, postprocess_fn = prior_and_likelihood(
     random.key(0), model, 1_000, model_args=(x, y)
 )
 nested = blackjax.nss(logprior_fn, loglikelihood_fn, num_inner_steps=10, num_delete=50)
@@ -4173,7 +4291,7 @@ while live.integrator.logZ_live - live.integrator.logZ > -3:
     dead.append(info)
 run = blackjax.ns.utils.finalise(live, dead)
 draws = blackjax.ns.utils.sample(random.key(2), run, 4_000).position
-samples = constrain_fn(model, (x, y), {}, draws, return_deterministic=True, batch_ndims=1)
+samples = jax.vmap(postprocess_fn)(draws)
 ```
 
 minibatch_model(model: Callable[..., Any], model_trace: dict[str, Any]) -> Callable[..., Any]
@@ -4216,8 +4334,9 @@ Return `value`, or a mark of the same type when a run did not converge.
 ::: {.doc-text}
 
 A compiled run cannot raise, so the draws of a run that did not converge are replaced by
-values that cannot pass for draws. A site keeps the type that the model gives it:
-`jnp.where(converged, value, nan)` would turn an integer site into floating point.
+a mark. A site keeps the type that the model gives it: `jnp.where(converged, value, nan)`
+would turn an integer site into floating point. The mark of a boolean or an unsigned
+site is an ordinary value of the site, so `converged` is the test, not the draws.
 :::
 
 ## Parameters {.doc-parameters}
@@ -4484,7 +4603,7 @@ needs their value.
 
 <code>[INIT_XI]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
 
-:   `"init_xi"`, an argument of `init` for `sgnht`.
+:   `"init_xi"`, which `sgnht` takes when it builds its first state.
 
 <code>[MEAN]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Final]{.doc-parameter-annotation}</code>
 
@@ -4553,17 +4672,9 @@ POSTPROCESS_SEED: Final = 0
 
 Seed of the subsampled plates when a position is mapped back to the sites of the model.
 
-SVGD_LENGTH_SCALE: Final = 'length_scale'
+SAME_MATRIX_TOLERANCE: Final = 0.001
 
-BlackJAX's name of the one parameter of its default kernel of `svgd`, in `kernel_parameters`.
-
-MULTIPATHFINDER_POOL_FACTOR: Final = 10
-
-Size of the pool that `multipathfinder` resamples from by default, in units of `num_draws`.
-
-MULTIPATHFINDER_MIN_SAMPLES: Final = 200
-
-BlackJAX's default of `num_samples` per path, the floor of the default of `multipathfinder`.
+Largest relative difference at which `covariance` and `cov_svd` of `mgrad_gaussian` agree.
 
 NS_LIVE_PER_DELETE: Final = 20
 

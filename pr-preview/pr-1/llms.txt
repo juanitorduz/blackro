@@ -1,6 +1,6 @@
 # blackro
 
-> Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.
+> Run BlackJAX algorithms on NumPyro models.
 
 ## Docs
 
@@ -111,9 +111,7 @@
 - [names.DEFAULT](https://juanitorduz.github.io/blackro/reference/names.DEFAULT.html): Value of `adaptation` that selects the default tuner of an MCMC entry
 - [names.SAMPLE_DIM](https://juanitorduz.github.io/blackro/reference/names.SAMPLE_DIM.html): Name of the one sample dimension of a run that is not MCMC, as ArviZ names it for SVI
 - [names.POSTPROCESS_SEED](https://juanitorduz.github.io/blackro/reference/names.POSTPROCESS_SEED.html): Seed of the subsampled plates when a position is mapped back to the sites of the model
-- [names.SVGD_LENGTH_SCALE](https://juanitorduz.github.io/blackro/reference/names.SVGD_LENGTH_SCALE.html): BlackJAX's name of the one parameter of its default kernel of `svgd`, in `kernel_parameters`
-- [names.MULTIPATHFINDER_POOL_FACTOR](https://juanitorduz.github.io/blackro/reference/names.MULTIPATHFINDER_POOL_FACTOR.html): Size of the pool that `multipathfinder` resamples from by default, in units of `num_draws`
-- [names.MULTIPATHFINDER_MIN_SAMPLES](https://juanitorduz.github.io/blackro/reference/names.MULTIPATHFINDER_MIN_SAMPLES.html): BlackJAX's default of `num_samples` per path, the floor of the default of `multipathfinder`
+- [names.SAME_MATRIX_TOLERANCE](https://juanitorduz.github.io/blackro/reference/names.SAME_MATRIX_TOLERANCE.html): Largest relative difference at which `covariance` and `cov_svd` of `mgrad_gaussian` agree
 - [names.NS_LIVE_PER_DELETE](https://juanitorduz.github.io/blackro/reference/names.NS_LIVE_PER_DELETE.html): Live points per deleted point in the default `num_delete` of the nested sampling entries
 - [names.NS_MIN_INNER_STEPS](https://juanitorduz.github.io/blackro/reference/names.NS_MIN_INNER_STEPS.html): Floor of the default `num_inner_steps` of the nested sampling entries, as BlackJAX advises
 - [names.NS_INNER_STEPS_PER_DIMENSION](https://juanitorduz.github.io/blackro/reference/names.NS_INNER_STEPS_PER_DIMENSION.html): Default `num_inner_steps` of the nested sampling entries per dimension, as BlackJAX advises

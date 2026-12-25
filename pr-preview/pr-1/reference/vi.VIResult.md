@@ -4,7 +4,7 @@ Result of [run](../reference/vi.VI.md#blackro.vi.VI.run); every leaf is an array
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L49-L71)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L46-L69)
 
 ``` python
 vi.VIResult()
@@ -22,4 +22,4 @@ The state that BlackJAX fitted.
 What BlackJAX reports about the fit: the objective of every step, or the path of Pathfinder. For [svgd](../reference/vi.svgd.md#blackro.vi.svgd) it is the mean log density of the particles after every step.
 
 `params: dict[str, Array]`  
-`state` as a flat dictionary of arrays, one entry per leaf, named by the path of the leaf. It is the `params` argument that the guide takes.
+`state` as a flat dictionary of arrays, one entry per leaf, named by the path of the leaf, and the values of the `param` sites of the model under their own names. It is the `params` argument that the guide takes.

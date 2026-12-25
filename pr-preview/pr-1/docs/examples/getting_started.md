@@ -165,7 +165,7 @@ Group: /
 │           mu        (chain, draw, mu_dim_0) float32 3MB 2.696 3.126 ... 2.0 0.2981
 │           sigma     (chain, draw) float32 16kB 0.5234 0.4626 0.5029 ... 0.5229 0.4867
 │       Attributes:
-│           created_at:                 2026-12-25T07:40:13.781091+00:00
+│           created_at:                 2026-12-25T09:16:09.402448+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -184,7 +184,7 @@ Group: /
 │           tree_depth              (chain, draw) int64 32kB 3 2 2 3 3 2 ... 2 2 2 2 3 3
 │           reached_max_tree_depth  (chain, draw) bool 4kB False False ... False False
 │       Attributes:
-│           created_at:                 2026-12-25T07:40:13.793688+00:00
+│           created_at:                 2026-12-25T09:16:09.415862+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -200,7 +200,7 @@ Group: /
 │       Data variables:
 │           obs      (chain, draw, obs_id) float32 3MB ...
 │       Attributes:
-│           created_at:                 2026-12-25T07:40:13.824246+00:00
+│           created_at:                 2026-12-25T09:16:09.447366+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -218,7 +218,7 @@ Group: /
 │           mu        (chain, draw, mu_dim_0) float32 3MB 2.696 3.126 ... 2.0 0.2981
 │           obs       (chain, draw, obs_id) float32 3MB 1.632 2.864 ... 2.69 0.1573
 │       Attributes:
-│           created_at:                 2026-12-25T07:40:13.825184+00:00
+│           created_at:                 2026-12-25T09:16:09.448335+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -232,7 +232,7 @@ Group: /
         Data variables:
             obs      (obs_id) float32 800B ...
         Attributes:
-            created_at:                 2026-12-25T07:40:13.825772+00:00
+            created_at:                 2026-12-25T09:16:09.448927+00:00
             creation_library:           ArviZ
             creation_library_version:   1.4.0
             creation_library_language:  Python
@@ -342,7 +342,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T07:40:13.781091+00:00
+2026-12-25T09:16:09.402448+00:00
 
 creation_library  
 ArviZ
@@ -460,7 +460,7 @@ False False False ... False False
 Attributes: (7)
 
 created_at  
-2026-12-25T07:40:13.793688+00:00
+2026-12-25T09:16:09.415862+00:00
 
 creation_library  
 ArviZ
@@ -543,7 +543,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T07:40:13.824246+00:00
+2026-12-25T09:16:09.447366+00:00
 
 creation_library  
 ArviZ
@@ -651,7 +651,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T07:40:13.825184+00:00
+2026-12-25T09:16:09.448335+00:00
 
 creation_library  
 ArviZ
@@ -708,7 +708,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T07:40:13.825772+00:00
+2026-12-25T09:16:09.448927+00:00
 
 creation_library  
 ArviZ
@@ -763,7 +763,7 @@ mclmc_idata = az.from_numpyro(mclmc_mcmc)
 
 ## Any other BlackJAX sampler
 
-Every MCMC sampler of BlackJAX has an entry of the same name, and its parameters go in by BlackJAX's names. As an example we take [`blackro.hmc`](../../reference/mcmc.hmc.md). Its trajectory has a fixed number of steps, which we set to `num_integration_steps=2`, and the window adaptation tunes the step size and the mass matrix. A sampler without a tuner in BlackJAX, such as [blackro.mala](../../reference/mcmc.mala.md#blackro.mcmc.mala), takes fixed parameters instead, and any other adaptation can be passed as `adaptation`.
+A BlackJAX algorithm has an entry of the same name (the README lists the few that have none), and the parameters go in by BlackJAX's names. As an example we take [`blackro.hmc`](../../reference/mcmc.hmc.md). Its trajectory has a fixed number of steps, which we set to `num_integration_steps=2`, and the window adaptation tunes the step size and the mass matrix. A sampler without a tuner in BlackJAX, such as [blackro.mala](../../reference/mcmc.mala.md#blackro.mcmc.mala), takes fixed parameters instead, and any other adaptation can be passed as `adaptation`.
 
 ``` python
 hmc_mcmc = MCMC(
@@ -932,7 +932,7 @@ assert bool(smc_result.converged)
 
 The result holds the posterior draws on the sites of the model, as `mcmc.get_samples()` does. These draws have no chains, so ArviZ takes them through [`blackro.inference_adapter`](../../reference/util.inference_adapter.md), and the tree has one [sample](../../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.sample) dimension.
 
-The next figure shows the SMC posterior of each parameter as a line, on top of the `blackro` NUTS posterior as a filled histogram. The dashed line is the true value. The title gives the log evidence and the number of tempering steps.
+The next figure shows the SMC posterior of each parameter as a line, on top of the `blackro` NUTS posterior as a filled histogram. The dashed line is the true value. The title of each panel gives the two posterior means, and the title of the figure gives the log evidence and the number of tempering steps.
 
 ``` python
 smc_idata = az.from_numpyro(
@@ -954,7 +954,11 @@ for ax, name in zip(axes, var_names, strict=True):
         label="blackro adaptive tempered SMC",
     )
     ax.axvline(true_values[name], color="black", linestyle="--", label="true value")
-    ax.set(xlabel=name)
+    ax.set(
+        xlabel=name,
+        title=f"SMC mean {float(smc_idata['posterior'][name].mean()):.3f}\n"
+        f"NUTS mean {float(nuts_samples[name].mean()):.3f}",
+    )
 
 axes[-1].legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))
 fig.suptitle(
@@ -966,11 +970,11 @@ fig.suptitle(
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-16-output-1.png)
 
-The run reached the posterior in $`13`$ tempering steps, and the log evidence is $`-160.38`$. The two posteriors lie on top of each other for all three parameters. The posterior means differ by at most $`0.001`$: `a` is $`1.037`$ with SMC and $`1.036`$ with NUTS, `b` is $`2.078`$ with both, and `sigma` is $`0.515`$ and $`0.514`$. The standard deviations differ by at most $`0.002`$. So SMC gives the same posterior as NUTS here, and the log evidence in addition. One value of the log evidence says little on its own: it is the number to compare between two models of the same data.
+The run reached the posterior in $`13`$ tempering steps, and the log evidence is $`-160.38`$. The two posteriors lie on top of each other for all three parameters. The posterior means differ by at most $`0.001`$: `a` is $`1.037`$ with SMC and $`1.036`$ with NUTS, `b` is $`2.078`$ with both, and `sigma` is $`0.515`$ and $`0.514`$. So SMC gives the same posterior as NUTS here, and the log evidence in addition. One value of the log evidence says little on its own: it is the number to compare between two models of the same data.
 
 ## Next steps
 
-- The [API reference](../../reference/index.md) lists one entry for every BlackJAX algorithm, by family. The limits of an algorithm are in the `Notes` of its entry.
+- The [API reference](../../reference/index.md) lists the entries by family. The limits of an algorithm are in the `Notes` of its entry.
 - [`BlackJAXKernel`](../../reference/mcmc.BlackJAXKernel.md) documents the contract of the kernel behind every MCMC entry, with examples of other adaptations and of cross-chain adaptations.
 - [`sgld`](../../reference/sgmcmc.sgld.md) and the other stochastic gradient samplers run on a model with a subsampled plate.
 - [`meanfield_vi`](../../reference/vi.meanfield_vi.md) and the other variational entries also give a NumPyro guide, for `Predictive` and `az.from_numpyro_svi`.

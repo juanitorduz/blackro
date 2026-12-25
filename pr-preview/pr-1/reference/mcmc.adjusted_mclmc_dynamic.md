@@ -4,7 +4,7 @@ Run `blackjax.adjusted_mclmc_dynamic` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L807-L859)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L838-L892)
 
 ``` python
 mcmc.adjusted_mclmc_dynamic(
@@ -48,4 +48,5 @@ A kernel for `numpyro.infer.MCMC`.
 ## Notes
 
 - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-- **Where a keyword goes with the default adaptation.** `integrator`, `divergence_threshold` and `L_proposal_factor` go to the adaptation and to the sampler. The adaptation sets how the number of integration steps is drawn, so `integration_steps_fn` and `integration_steps_params` cannot be given. `next_random_arg_fn` reaches the sampler only.
+- **Standardize the data, and check that the chain moved,** as for [adjusted_mclmc()](../reference/mcmc.adjusted_mclmc.md#blackro.mcmc.adjusted_mclmc).
+- **Where a keyword goes with the default adaptation.** `integrator` and `L_proposal_factor` go to the adaptation and to the sampler. The adaptation sets how the number of integration steps is drawn, so `integration_steps_fn` and `integration_steps_params` cannot be given. `divergence_threshold` and `next_random_arg_fn` reach the sampler only.

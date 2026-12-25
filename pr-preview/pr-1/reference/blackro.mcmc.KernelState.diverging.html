@@ -8,10 +8,10 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Whether the last step diverged (False for samplers without the concept).">
+<meta name="description" content="Whether the last step diverged.">
 
 <title>mcmc.KernelState.diverging | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "blackro.mcmc.KernelState.diverging - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/blackro.mcmc.KernelState.diverging.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "blackro.mcmc.KernelState.diverging - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/blackro.mcmc.KernelState.diverging.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -99,10 +99,10 @@ ul.task-list li input[type="checkbox"] {
 
 
 <meta property="og:title" content="mcmc.KernelState.diverging | blackro">
-<meta property="og:description" content="Whether the last step diverged (False for samplers without the concept).">
+<meta property="og:description" content="Whether the last step diverged.">
 <meta property="og:site_name" content="blackro">
 <meta name="twitter:title" content="mcmc.KernelState.diverging | blackro">
-<meta name="twitter:description" content="Whether the last step diverged (False for samplers without the concept).">
+<meta name="twitter:description" content="Whether the last step diverged.">
 <meta name="twitter:card" content="summary">
 </head>
 
@@ -177,10 +177,13 @@ ul.task-list li input[type="checkbox"] {
 
 </div>
 <div class="doc-subject">
-<p>Whether the last step diverged (<code>False</code> for samplers without the concept).</p>
+<p>Whether the last step diverged.</p>
 </div>
 <div class="doc-signature doc-attribute">
 <p><code><span class="doc-parameter-name">mcmc.KernelState.diverging</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Array</span></code></p>
+</div>
+<div class="doc-text">
+<p>A sampler without the concept reports a state whose log density is not finite, as can happen to BlackJAX’s slice samplers in single precision. A lost chain shows the flag in some of its later draws, not in all.</p>
 </div>
 
 

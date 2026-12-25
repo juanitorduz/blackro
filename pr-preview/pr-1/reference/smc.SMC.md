@@ -4,7 +4,7 @@ A tempering algorithm of BlackJAX on a NumPyro model, ready to run.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L139-L276)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L138-L274)
 
 ``` python
 smc.SMC(
@@ -20,7 +20,7 @@ smc.SMC(
 )
 ```
 
-The entries of this module return it, for example [adaptive_tempered_smc()](../reference/smc.adaptive_tempered_smc.md#blackro.smc.adaptive_tempered_smc). It has no public constructor: an SMC algorithm without an entry runs on the inputs that [prior_and_likelihood()](../reference/util.prior_and_likelihood.md#blackro.util.prior_and_likelihood) builds.
+The entries of this module return it, for example [adaptive_tempered_smc()](../reference/smc.adaptive_tempered_smc.md#blackro.smc.adaptive_tempered_smc). Its constructor is not public and can change: an SMC algorithm without an entry runs on the inputs that [prior_and_likelihood()](../reference/util.prior_and_likelihood.md#blackro.util.prior_and_likelihood) builds.
 
 ## Attributes
 
@@ -47,7 +47,7 @@ Draw the particles from the prior and temper them to the posterior.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L183-L276)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L183-L274)
 
 ``` python
 run(

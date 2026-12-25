@@ -11,7 +11,7 @@
 <meta name="description" content="Run blackjax.mclmc, microcanonical Langevin Monte Carlo, on a NumPyro model.">
 
 <title>mcmc.mclmc() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "mcmc.mclmc - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/mcmc.mclmc.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "mcmc.mclmc - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/mcmc.mclmc.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -248,7 +248,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L684-L737" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L701-L760" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">mclmc</span>(</span>
@@ -310,9 +310,9 @@ A kernel for <code>numpyro.infer.MCMC</code>.
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
 <li><strong><code>MCMC</code> must run with <code>num_warmup &gt; 0</code></strong> when an adaptation sets the parameters.</li>
-<li><strong>The adaptation is also the burn-in.</strong> Standardize the data or start near the mode (<code>init_strategy=init_to_value(...)</code>). On unstandardized data the adaptation can collapse: every draw is then reported as divergent.</li>
-<li><strong>Zero divergences do not mean that the chain converged.</strong> With a short <code>num_warmup</code>, or with posterior scales that differ by orders of magnitude, the draws can be wrong while no step fails. Check <code>r_hat</code> and the effective sample size over several chains.</li>
-<li><strong>Where a keyword goes with the default adaptation.</strong> <code>integrator</code> goes to the adaptation and to the sampler. <code>desired_energy_var_max_ratio</code> reaches the sampler only.</li>
+<li><strong>The adaptation is also the burn-in.</strong> Standardize the data or start near the mode (<code>init_strategy=init_to_value(...)</code>). On unstandardized data the adaptation can collapse. A step size of exactly zero or NaN is reported as a divergence at every draw. A tiny positive step size is not: in double precision a chain stood still at a step size of 1e-15 with no divergence.</li>
+<li><strong>Zero divergences do not mean that the chain moved or converged.</strong> With a short <code>num_warmup</code>, or with posterior scales that differ by orders of magnitude, the draws can be wrong while no step fails. Check <code>r_hat</code> and the effective sample size over several chains.</li>
+<li><strong>Where a keyword goes with the default adaptation.</strong> <code>integrator</code> goes to the adaptation and to the sampler. <code>desired_energy_var_max_ratio</code> reaches the sampler only, and BlackJAX measures it against its own energy variance of 5e-4, not against the <code>desired_energy_var</code> of the same call: with a ratio of 4 the sampler rejected 4% of the steps at a <code>desired_energy_var</code> of 5e-4 and 48% at 5e-2, and reported no divergence.</li>
 </ul>
 
 

@@ -11,7 +11,7 @@
 <meta name="description" content="Tune the step size and the trajectory length of blackjax.dhmc with ChEES, on all chains.">
 
 <title>adaptation.chees_adaptation() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "adaptation.chees_adaptation - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/adaptation.chees_adaptation.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "adaptation.chees_adaptation - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/adaptation.chees_adaptation.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -248,7 +248,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L399-L496" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L428-L525" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">adaptation</span><span class="op">.</span><span class="fu">chees_adaptation</span>(</span>
@@ -331,7 +331,7 @@ Number of sampling steps after which the jitter sequence repeats. Set it to <cod
 <dl>
 <dt><code> <span class="doc-parameter-annotation">AdaptationAlgorithm</span></code></dt>
 <dd>
-Its <code>run(rng_key, positions, num_steps)</code> takes the positions of all chains, with <code>num_chains</code> as the leading axis of every array, and spends <a href="../reference/blackro.mcmc.KernelState.num_steps.html" class="gdls-link gdls-code">num_steps</a> sampler steps per chain. It returns <code>step_size</code>, <code>inverse_mass_matrix</code>, <code>integration_steps_params</code> and the two functions that draw the trajectory length, <code>next_random_arg_fn</code> and <code>integration_steps_fn</code>.
+Its <code>run(rng_key, positions, num_steps)</code> takes the positions of all chains, with <code>num_chains</code> as the leading axis of every array, and spends its third argument as sampler steps per chain. It returns <code>step_size</code>, <code>inverse_mass_matrix</code>, <code>integration_steps_params</code> and the two functions that draw the trajectory length, <code>next_random_arg_fn</code> and <code>integration_steps_fn</code>.
 </dd>
 </dl>
 </div>

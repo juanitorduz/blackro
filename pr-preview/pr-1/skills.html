@@ -240,15 +240,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <pre class="gd-skills-raw"><div class="sourceCode" id="cb1"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">name:</span><span class="co"> blackro</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> &gt;-</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">  Run BlackJAX samplers on NumPyro models with NumPyro's MCMC. Use when writing</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">  Python code that uses the blackro package.</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">  Run BlackJAX algorithms on NumPyro models. Use when writing Python code that</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">  uses the blackro package.</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="an">license:</span><span class="co"> Apache-2.0</span></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="an">compatibility:</span><span class="co"> Requires Python &gt;=3.12.</span></span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu"># blackro</span></span>
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>Run BlackJAX algorithms on NumPyro models.</span>
 <span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">## Installation</span></span>
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a></span>
@@ -269,7 +269,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Posterior draws and the log evidence <span class="pp">|</span> <span class="in">`blackro.adaptive_tempered_smc(model, num_particles=...).run(rng_key, *model_args), or blackro.nss(model).run(...)`</span> <span class="pp">|</span></span>
 <span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ArviZ DataTree of an MCMC run <span class="pp">|</span> <span class="in">`arviz.from_numpyro(mcmc), with extra_fields=("num_steps", "energy") for the sample stats`</span> <span class="pp">|</span></span>
 <span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> ArviZ DataTree of a run that is not MCMC <span class="pp">|</span> <span class="in">`arviz.from_numpyro(blackro.inference_adapter(model, result.samples, model_args=...)), then arviz.summary(idata, sample_dims=["sample"], kind="stats")`</span> <span class="pp">|</span></span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> An algorithm that has no entry <span class="pp">|</span> <span class="in">`blackro.BlackJAXKernel(model, algorithm, adaptation, **parameters) for MCMC, blackro.VI(model, fit, draw) for an approximation, blackro.prior_and_likelihood(...) for the inputs of a particle sampler`</span> <span class="pp">|</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> A sampler or an approximation of your own <span class="pp">|</span> <span class="in">`blackro.BlackJAXKernel(model, algorithm, adaptation, **parameters) for MCMC, blackro.VI(model, fit, draw) for an approximation, blackro.prior_and_likelihood(...) for the inputs of a particle sampler`</span> <span class="pp">|</span></span>
 <span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="fu">## API overview</span></span>
 <span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a></span>
@@ -387,44 +387,43 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-148"><a href="#cb1-148" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.DEFAULT`</span></span>
 <span id="cb1-149"><a href="#cb1-149" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.SAMPLE_DIM`</span></span>
 <span id="cb1-150"><a href="#cb1-150" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.POSTPROCESS_SEED`</span></span>
-<span id="cb1-151"><a href="#cb1-151" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.SVGD_LENGTH_SCALE`</span></span>
-<span id="cb1-152"><a href="#cb1-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.MULTIPATHFINDER_POOL_FACTOR`</span></span>
-<span id="cb1-153"><a href="#cb1-153" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.MULTIPATHFINDER_MIN_SAMPLES`</span></span>
-<span id="cb1-154"><a href="#cb1-154" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.NS_LIVE_PER_DELETE`</span></span>
-<span id="cb1-155"><a href="#cb1-155" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.NS_MIN_INNER_STEPS`</span></span>
-<span id="cb1-156"><a href="#cb1-156" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.NS_INNER_STEPS_PER_DIMENSION`</span></span>
-<span id="cb1-157"><a href="#cb1-157" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.NS_VOLUME_PATHS`</span></span>
-<span id="cb1-158"><a href="#cb1-158" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.MCLMC_PRECONDITIONER_DIVISOR`</span></span>
-<span id="cb1-159"><a href="#cb1-159" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.ADJUSTED_MCLMC_MIN_STEPS`</span></span>
+<span id="cb1-151"><a href="#cb1-151" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.SAME_MATRIX_TOLERANCE`</span></span>
+<span id="cb1-152"><a href="#cb1-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.NS_LIVE_PER_DELETE`</span></span>
+<span id="cb1-153"><a href="#cb1-153" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.NS_MIN_INNER_STEPS`</span></span>
+<span id="cb1-154"><a href="#cb1-154" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.NS_INNER_STEPS_PER_DIMENSION`</span></span>
+<span id="cb1-155"><a href="#cb1-155" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.NS_VOLUME_PATHS`</span></span>
+<span id="cb1-156"><a href="#cb1-156" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.MCLMC_PRECONDITIONER_DIVISOR`</span></span>
+<span id="cb1-157"><a href="#cb1-157" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`names.ADJUSTED_MCLMC_MIN_STEPS`</span></span>
+<span id="cb1-158"><a href="#cb1-158" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-159"><a href="#cb1-159" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
 <span id="cb1-160"><a href="#cb1-160" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-161"><a href="#cb1-161" aria-hidden="true" tabindex="-1"></a><span class="fu">## Gotchas</span></span>
-<span id="cb1-162"><a href="#cb1-162" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-163"><a href="#cb1-163" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>num_warmup of MCMC is the budget of the adaptation: the adaptation runs inside the kernel's init and the loop then skips num_warmup iterations. Without an adaptation it is ordinary burn-in.</span>
-<span id="cb1-164"><a href="#cb1-164" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Parameters keep BlackJAX's names (target_acceptance_rate, max_num_doublings, is_mass_matrix_diagonal). With the default tuner of an entry, a keyword goes to every place that names it: integrator reaches the tuner and the sampler, and a parameter that the tuner sets raises TypeError. With BlackJAXKernel and an adaptation of your own, give such a setting to both yourself.</span>
-<span id="cb1-165"><a href="#cb1-165" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>A wrong call fails when the entry is built: a keyword BlackJAX does not have (NumPyro's target_accept_prob), a missing required parameter, a parameter the default tuner sets (step_size), an unknown adaptation.</span>
-<span id="cb1-166"><a href="#cb1-166" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>An entry with a default tuner needs num_warmup &gt; 0. For fixed parameters pass adaptation=None with the parameters of the sampler, and init_params near the mode.</span>
-<span id="cb1-167"><a href="#cb1-167" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>hmc needs num_integration_steps, and adjusted_mclmc needs target (the acceptance rate to tune for; BlackJAX's own callers use 0.9).</span>
-<span id="cb1-168"><a href="#cb1-168" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>hmc with the default tuner can stand still at an acceptance rate near 1 when num_integration_steps times the tuned step size is near a full period. Check the effective sample size.</span>
-<span id="cb1-169"><a href="#cb1-169" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>mclmc needs standardized data or a start near the mode, and zero divergences do not mean that it converged: check r_hat and the effective sample size.</span>
-<span id="cb1-170"><a href="#cb1-170" aria-hidden="true" tabindex="-1"></a><span class="ss">8. </span>elliptical_slice raises in single precision: call jax.config.update("jax_enable_x64", True) first.</span>
-<span id="cb1-171"><a href="#cb1-171" aria-hidden="true" tabindex="-1"></a><span class="ss">9. </span>The result of an SMC or nested sampling run has converged. When it is False, the draws are marked (NaN for floating-point sites) and are not a posterior.</span>
-<span id="cb1-172"><a href="#cb1-172" aria-hidden="true" tabindex="-1"></a><span class="ss">10. </span>The guide of a variational entry (vi.guide) exists after the first run and takes result.params of one run. svgd has no guide.</span>
-<span id="cb1-173"><a href="#cb1-173" aria-hidden="true" tabindex="-1"></a><span class="ss">11. </span>blackjax.orbital_hmc, blackjax.schrodinger_follmer and blackjax.partial_posteriors_smc have no entry, because BlackJAX's own result is wrong or limited for them.</span>
-<span id="cb1-174"><a href="#cb1-174" aria-hidden="true" tabindex="-1"></a><span class="ss">12. </span>To continue from mcmc.last_state use the same kernel object or pickle the whole MCMC object.</span>
-<span id="cb1-175"><a href="#cb1-175" aria-hidden="true" tabindex="-1"></a><span class="ss">13. </span>Stochastic gradient samplers reject discrete latent sites and latent sites inside a subsampled plate with ValueError.</span>
-<span id="cb1-176"><a href="#cb1-176" aria-hidden="true" tabindex="-1"></a><span class="ss">14. </span>blackjax.csgld with zeta &gt; 0 samples a flattened density: its draws are not posterior draws.</span>
-<span id="cb1-177"><a href="#cb1-177" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-178"><a href="#cb1-178" aria-hidden="true" tabindex="-1"></a><span class="fu">## Best practices</span></span>
-<span id="cb1-179"><a href="#cb1-179" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-180"><a href="#cb1-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Run several chains with chain_method="vectorized", or call numpyro.set_host_device_count(n) for parallel chains before importing blackjax or blackro (BlackJAX starts the JAX backend at import, and the call has no effect after that).</span>
-<span id="cb1-181"><a href="#cb1-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Write integers with four or more digits with underscores (1_000) and thread PRNG keys explicitly with jax.random.split.</span>
-<span id="cb1-182"><a href="#cb1-182" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-183"><a href="#cb1-183" aria-hidden="true" tabindex="-1"></a><span class="fu">## Resources</span></span>
-<span id="cb1-184"><a href="#cb1-184" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-185"><a href="#cb1-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">Full documentation</span><span class="co">](https://juanitorduz.github.io/blackro/)</span></span>
-<span id="cb1-186"><a href="#cb1-186" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">llms.txt</span><span class="co">](llms.txt)</span> — Indexed API reference for LLMs</span>
-<span id="cb1-187"><a href="#cb1-187" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">llms-full.txt</span><span class="co">](llms-full.txt)</span> — Comprehensive documentation for LLMs</span>
-<span id="cb1-188"><a href="#cb1-188" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">Source code</span><span class="co">](https://github.com/juanitorduz/blackro)</span></span></code></pre></div>
+<span id="cb1-161"><a href="#cb1-161" aria-hidden="true" tabindex="-1"></a><span class="ss">1. </span>num_warmup of MCMC is the budget of the adaptation: the adaptation runs inside the kernel's init and the loop then skips num_warmup iterations. Without an adaptation it is ordinary burn-in.</span>
+<span id="cb1-162"><a href="#cb1-162" aria-hidden="true" tabindex="-1"></a><span class="ss">2. </span>Parameters keep BlackJAX's names (target_acceptance_rate, max_num_doublings, is_mass_matrix_diagonal). With the default tuner of an entry, a keyword goes to every place that names it: integrator reaches the tuner and the sampler, and a parameter that the tuner sets raises TypeError. With BlackJAXKernel and an adaptation of your own, give such a setting to both yourself.</span>
+<span id="cb1-163"><a href="#cb1-163" aria-hidden="true" tabindex="-1"></a><span class="ss">3. </span>A wrong call fails when the entry is built: a keyword BlackJAX does not have (NumPyro's target_accept_prob), a missing required parameter, a parameter the default tuner sets (step_size), an unknown adaptation.</span>
+<span id="cb1-164"><a href="#cb1-164" aria-hidden="true" tabindex="-1"></a><span class="ss">4. </span>An entry with a default tuner needs num_warmup &gt; 0. For fixed parameters pass adaptation=None with the parameters of the sampler, and init_params near the mode.</span>
+<span id="cb1-165"><a href="#cb1-165" aria-hidden="true" tabindex="-1"></a><span class="ss">5. </span>hmc needs num_integration_steps, and adjusted_mclmc needs target (the acceptance rate to tune for; BlackJAX's own callers use 0.9).</span>
+<span id="cb1-166"><a href="#cb1-166" aria-hidden="true" tabindex="-1"></a><span class="ss">6. </span>hmc with the default tuner can stand still at an acceptance rate near 1 when num_integration_steps times the tuned step size is near a full period. Check the effective sample size.</span>
+<span id="cb1-167"><a href="#cb1-167" aria-hidden="true" tabindex="-1"></a><span class="ss">7. </span>mclmc, adjusted_mclmc and adjusted_mclmc_dynamic need standardized data or a start near the mode, and zero divergences do not mean that the chain moved or converged: check r_hat and the effective sample size.</span>
+<span id="cb1-168"><a href="#cb1-168" aria-hidden="true" tabindex="-1"></a><span class="ss">8. </span>mgrad_gaussian with covariance and cov_svd needs both of the same matrix. A schedule of tempered_smc must not decrease and must end at exactly 1.</span>
+<span id="cb1-169"><a href="#cb1-169" aria-hidden="true" tabindex="-1"></a><span class="ss">9. </span>elliptical_slice raises in single precision: call jax.config.update("jax_enable_x64", True) first.</span>
+<span id="cb1-170"><a href="#cb1-170" aria-hidden="true" tabindex="-1"></a><span class="ss">10. </span>The result of an SMC or nested sampling run has converged. When it is False, the draws are marked (NaN for floating-point sites) and are not a posterior.</span>
+<span id="cb1-171"><a href="#cb1-171" aria-hidden="true" tabindex="-1"></a><span class="ss">11. </span>The guide of a variational entry (vi.guide) exists after the first run and takes result.params of one run. svgd has no guide. A compiled run on a model without a valid start returns NaN draws and NaN params.</span>
+<span id="cb1-172"><a href="#cb1-172" aria-hidden="true" tabindex="-1"></a><span class="ss">12. </span>blackjax.orbital_hmc, blackjax.schrodinger_follmer and blackjax.partial_posteriors_smc have no entry, because BlackJAX's own result is wrong or limited for them.</span>
+<span id="cb1-173"><a href="#cb1-173" aria-hidden="true" tabindex="-1"></a><span class="ss">13. </span>To continue from mcmc.last_state use the same kernel object or pickle the whole MCMC object.</span>
+<span id="cb1-174"><a href="#cb1-174" aria-hidden="true" tabindex="-1"></a><span class="ss">14. </span>Stochastic gradient samplers reject discrete latent sites and latent sites inside a subsampled plate with ValueError.</span>
+<span id="cb1-175"><a href="#cb1-175" aria-hidden="true" tabindex="-1"></a><span class="ss">15. </span>blackjax.csgld with zeta &gt; 0 samples a flattened density: its draws are not posterior draws.</span>
+<span id="cb1-176"><a href="#cb1-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-177"><a href="#cb1-177" aria-hidden="true" tabindex="-1"></a><span class="fu">## Best practices</span></span>
+<span id="cb1-178"><a href="#cb1-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-179"><a href="#cb1-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Run several chains with chain_method="vectorized", or call numpyro.set_host_device_count(n) for parallel chains before importing blackjax or blackro (BlackJAX starts the JAX backend at import, and the call has no effect after that).</span>
+<span id="cb1-180"><a href="#cb1-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Write integers with four or more digits with underscores (1_000) and thread PRNG keys explicitly with jax.random.split.</span>
+<span id="cb1-181"><a href="#cb1-181" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-182"><a href="#cb1-182" aria-hidden="true" tabindex="-1"></a><span class="fu">## Resources</span></span>
+<span id="cb1-183"><a href="#cb1-183" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-184"><a href="#cb1-184" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">Full documentation</span><span class="co">](https://juanitorduz.github.io/blackro/)</span></span>
+<span id="cb1-185"><a href="#cb1-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">llms.txt</span><span class="co">](llms.txt)</span> — Indexed API reference for LLMs</span>
+<span id="cb1-186"><a href="#cb1-186" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">llms-full.txt</span><span class="co">](llms-full.txt)</span> — Comprehensive documentation for LLMs</span>
+<span id="cb1-187"><a href="#cb1-187" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="co">[</span><span class="ot">Source code</span><span class="co">](https://github.com/juanitorduz/blackro)</span></span></code></pre></div>
 </pre>
 
 

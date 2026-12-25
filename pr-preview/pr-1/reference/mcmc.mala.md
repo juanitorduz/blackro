@@ -4,7 +4,7 @@ Run `blackjax.mala`, the Metropolis-adjusted Langevin algorithm, on a NumPyro mo
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1057-L1089)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1090-L1122)
 
 ``` python
 mcmc.mala(

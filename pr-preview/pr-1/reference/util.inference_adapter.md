@@ -4,7 +4,7 @@ Wrap the draws of one run that is not MCMC for `arviz.from_numpyro`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L142-L213)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L146-L217)
 
 ``` python
 util.inference_adapter(
@@ -44,12 +44,12 @@ If a site does not have the shape that the model gives it after one leading axis
 
 ## Notes
 
-The tree has one [sample](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.sample) dimension and no chains, so `arviz.summary` needs `sample_dims=["sample"]` and `kind="stats"`: the default diagnostics compare chains.
+The tree has one dimension, `"sample"`, and no chains, so `arviz.summary` needs `sample_dims=["sample"]` and `kind="stats"`: the default diagnostics compare chains.
 
 ## Examples
 
 ``` python
-result = blackro.adaptive_tempered_smc(model).run(random.key(0), x, y)
+result = blackro.adaptive_tempered_smc(model, num_particles=1_000).run(random.key(0), x, y)
 adapter = blackro.inference_adapter(model, result.samples, model_args=(x, y))
 idata = arviz.from_numpyro(adapter, log_likelihood=True)
 arviz.summary(idata, sample_dims=["sample"], kind="stats")

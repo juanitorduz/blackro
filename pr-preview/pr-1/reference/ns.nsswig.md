@@ -20,7 +20,7 @@ ns.nsswig(
 )
 ```
 
-The inner sampler moves a point along one coordinate after the other, with a width from the spread of the live points. One inner step is a sweep over all coordinates: with the same `num_inner_steps`, a run took 7 times as long as [nss()](../reference/ns.nss.md#blackro.ns.nss) on a normal model with 10 parameters and 13 times as long with 30. The coordinates suit a posterior whose unconstrained sites are close to independent.
+The inner sampler moves a point along one coordinate after the other, with a width from the spread of the live points. One inner step is a sweep over all coordinates: with the same `num_inner_steps`, a run took 5 to 7 times as long as [nss()](../reference/ns.nss.md#blackro.ns.nss) on a normal model with 10 parameters and 13 to 22 times as long with 30. The coordinates suit a posterior whose unconstrained sites are close to independent.
 
 ## Parameters
 

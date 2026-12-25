@@ -4,7 +4,7 @@ BlackJAX parameter names that the MCMC entries route, set or read by name.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L163-L223)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L157-L217)
 
 ``` python
 names.Parameter()
@@ -45,7 +45,7 @@ An entry passes most keywords on without naming them. These are the ones with a 
 `"step_size_stoch"`, an argument of `step` for [csgld](../reference/sgmcmc.csgld.md#blackro.sgmcmc.csgld).
 
 `INIT_XI: Final`  
-`"init_xi"`, an argument of [init](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.init) for [sgnht](../reference/sgmcmc.sgnht.md#blackro.sgmcmc.sgnht).
+`"init_xi"`, which [sgnht](../reference/sgmcmc.sgnht.md#blackro.sgmcmc.sgnht) takes when it builds its first state.
 
 `MEAN: Final`  
 `"mean"`, the mean of the reference Gaussian of [elliptical_slice](../reference/mcmc.elliptical_slice.md#blackro.mcmc.elliptical_slice) and [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md#blackro.mcmc.mgrad_gaussian).

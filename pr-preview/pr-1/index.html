@@ -8,10 +8,10 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Run BlackJAX samplers on NumPyro models with NumPyro’s MCMC.">
+<meta name="description" content="Run BlackJAX algorithms on NumPyro models.">
 
 <title>blackro</title>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -134,10 +134,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <meta property="og:title" content="blackro">
-<meta property="og:description" content="Run BlackJAX samplers on NumPyro models with NumPyro’s MCMC.">
+<meta property="og:description" content="Run BlackJAX algorithms on NumPyro models.">
 <meta property="og:site_name" content="blackro">
 <meta name="twitter:title" content="blackro">
-<meta name="twitter:description" content="Run BlackJAX samplers on NumPyro models with NumPyro’s MCMC.">
+<meta name="twitter:description" content="Run BlackJAX algorithms on NumPyro models.">
 <meta name="twitter:card" content="summary">
 </head>
 
@@ -351,7 +351,7 @@ section.level2:first-of-type > h2:first-child,
 </tr>
 </tbody>
 </table>
-<p>Three BlackJAX algorithms have no entry, because BlackJAX’s own result is wrong or limited for them and blackro never replaces BlackJAX’s arithmetic: <code>orbital_hmc</code>, <code>schrodinger_follmer</code> and <code>partial_posteriors_smc</code>. An algorithm without an entry still runs through <a href="./reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel" class="gdls-link gdls-code">blackro.BlackJAXKernel</a> (MCMC), <a href="./reference/vi.VI.html#blackro.vi.VI" class="gdls-link gdls-code">blackro.VI</a> (an approximation of your own) or <a href="./reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="gdls-link gdls-code">blackro.prior_and_likelihood</a> (the inputs of a particle sampler).</p>
+<p>Three BlackJAX algorithms have no entry, because BlackJAX’s own result is wrong or limited for them and blackro never replaces BlackJAX’s arithmetic: <code>orbital_hmc</code>, <code>schrodinger_follmer</code> and <code>partial_posteriors_smc</code>. A sampler of your own runs through <a href="./reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel" class="gdls-link gdls-code">blackro.BlackJAXKernel</a>, an approximation of your own through <a href="./reference/vi.VI.html#blackro.vi.VI" class="gdls-link gdls-code">blackro.VI</a>, and a particle sampler of your own on the inputs that <a href="./reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="gdls-link gdls-code">blackro.prior_and_likelihood</a> builds.</p>
 <p>The <a href="https://juanitorduz.github.io/blackro/">documentation</a> has the API reference and one example notebook. The limits of each algorithm are in the <code>Notes</code> of its docstring.</p>
 </section>
 <section id="license" class="level2">

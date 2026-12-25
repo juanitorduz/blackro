@@ -11,7 +11,7 @@
 <meta name="description" content="Multi-path Pathfinder, blackjax.multipathfinder on a model.">
 
 <title>vi.multipathfinder() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "vi.multipathfinder - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/vi.multipathfinder.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "vi.multipathfinder - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/vi.multipathfinder.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -249,14 +249,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L483-L564" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L532-L611" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vi</span><span class="op">.</span><span class="fu">multipathfinder</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">model</span>,</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>,</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">num_paths</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">num_samples</span><span class="op">=</span><span class="cn">None</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">num_samples</span><span class="op">=</span><span class="dv">200</span>,</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">maxiter</span><span class="op">=</span><span class="dv">30</span>,</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">maxcor</span><span class="op">=</span><span class="dv">10</span>,</span>
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">maxls</span><span class="op">=</span><span class="dv">1000</span>,</span>
@@ -281,9 +281,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>Number of starts, each with its own path.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">num_samples</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">num_samples</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">200</span></span></code></dt>
 <dd>
-<p>Number of draws of every path: they estimate the objective along the path, and they are the share of the path in the pool. <code>None</code> sizes the pool from <code>num_draws</code>, at 10 times <code>num_draws</code> over all paths and at least BlackJAX’s default of 200 draws per path.</p>
+<p>Number of draws of every path: they estimate the objective along the path, and they are the share of the path in the pool.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">maxiter</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">30</span></span></code></dt>
 <dd>
@@ -322,7 +322,7 @@ NumPyro initialization strategy for the starts.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">VI</span></code></dt>
 <dd>
-<code>result.info.path</code> holds the Gaussians of every point of every path, and <code>result.state</code> the pool with its log densities.
+<code>result.info.path</code> holds the best Gaussian of every path, the same as <code>result.state.path_states</code>, and <code>result.state</code> the pool with its log densities.
 </dd>
 </dl>
 </div>
@@ -330,9 +330,9 @@ NumPyro initialization strategy for the starts.
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li><strong>The draws repeat.</strong> They are picked from the pool with replacement, so the number of distinct draws is below <code>num_draws</code>, and it falls when few draws of the pool carry most of the weight. With BlackJAX’s default of 200 draws per path and 4 paths, about half of 1,000 draws are distinct; this is why the default pool is larger here.</li>
+<li><strong>The draws repeat.</strong> They are picked from the pool with replacement, so the number of distinct draws is below <code>num_draws</code>, and it falls when few draws of the pool carry most of the weight. With the default of 200 draws per path and 4 paths, about half of 1,000 draws were distinct on a regression with three sites, and with 2,500 per path more than four fifths were.</li>
+<li><strong>A larger pool costs memory and time in proportion.</strong> BlackJAX evaluates the log density once per draw of every path at every L-BFGS iteration, all at once: 4 paths of 2,500 draws on 10,000 rows took 12 GB, against 1.5 GB at the default.</li>
 <li><strong>The guide resamples from the same pool,</strong> which is stored in <code>result.params</code>.</li>
-<li><strong>The log density is evaluated once per draw of every path at every L-BFGS iteration,</strong> so a large <code>num_samples</code> costs time in proportion.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">

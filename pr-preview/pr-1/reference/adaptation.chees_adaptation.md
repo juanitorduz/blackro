@@ -4,7 +4,7 @@ Tune the step size and the trajectory length of `blackjax.dhmc` with ChEES, on a
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L399-L496)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L428-L525)
 
 ``` python
 adaptation.chees_adaptation(
@@ -67,7 +67,7 @@ Number of sampling steps after which the jitter sequence repeats. Set it to `num
 ## Returns
 
 `AdaptationAlgorithm`  
-Its `run(rng_key, positions, num_steps)` takes the positions of all chains, with `num_chains` as the leading axis of every array, and spends [num_steps](../reference/blackro.mcmc.KernelState.num_steps.md) sampler steps per chain. It returns `step_size`, `inverse_mass_matrix`, `integration_steps_params` and the two functions that draw the trajectory length, `next_random_arg_fn` and `integration_steps_fn`.
+Its `run(rng_key, positions, num_steps)` takes the positions of all chains, with `num_chains` as the leading axis of every array, and spends its third argument as sampler steps per chain. It returns `step_size`, `inverse_mass_matrix`, `integration_steps_params` and the two functions that draw the trajectory length, `next_random_arg_fn` and `integration_steps_fn`.
 
 ## Notes
 

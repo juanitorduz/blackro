@@ -4,7 +4,7 @@ Run `blackjax.coordinate_slice` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1279-L1314)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1318-L1358)
 
 ``` python
 mcmc.coordinate_slice(
@@ -44,3 +44,7 @@ Parameters of `blackjax.coordinate_slice` under BlackJAX's names: `max_expansion
 
 `BlackJAXKernel`  
 A kernel for `numpyro.infer.MCMC`.
+
+## Notes
+
+A chain can be lost in single precision, as for [slice_sampling()](../reference/mcmc.slice_sampling.md#blackro.mcmc.slice_sampling). A draw whose state has no finite log density is reported as [diverging](../reference/blackro.mcmc.KernelState.diverging.md).

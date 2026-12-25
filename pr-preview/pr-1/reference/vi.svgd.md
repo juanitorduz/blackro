@@ -4,7 +4,7 @@ Stein variational gradient descent, `blackjax.svgd` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L567-L658)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L614-L702)
 
 ``` python
 vi.svgd(
@@ -36,7 +36,7 @@ Number of updates of the particles.
 Number of particles, which is the number of posterior draws.
 
 `kernel_parameters: dict[str, Any] | None = None`  
-Starting parameters of the kernel, which BlackJAX takes in [init](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.init). `None` is BlackJAX's default, `{"length_scale": 1.0}`. The entry passes a copy, because BlackJAX writes the tuned value into the dictionary that it gets.
+Starting parameters of the kernel, which BlackJAX takes when it builds its first state. `None` is BlackJAX's default.
 
 `init_strategy: Callable[…, Any] = init_to_uniform`  
 NumPyro initialization strategy for the starting particles.

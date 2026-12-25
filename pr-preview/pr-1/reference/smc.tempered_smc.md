@@ -4,7 +4,7 @@ Run `blackjax.tempered_smc` on a NumPyro model: tempered SMC with a fixed schedu
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L279-L362)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L277-L364)
 
 ``` python
 smc.tempered_smc(
@@ -57,11 +57,12 @@ An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResul
 For a keyword that `blackjax.tempered_smc` does not take, and for an inner kernel that is given in part.
 
 `ValueError`  
-If the schedule does not end at exactly 1.
+If the schedule decreases, has a negative or `NaN` value, or does not end at exactly 1, and for fewer than 2 particles.
 
 ## Notes
 
-- **There is no safe default schedule.** A poor schedule shows in the log evidence before it shows in the posterior moments. On a regression with wide priors and 1,000 particles, the standard deviation of the log evidence over 16 keys was 0.6 to 0.9 for 10 linear steps, and below 0.1 for 50 linear steps and for 12 geometric steps from 0.001. The posterior moments were right in all of these runs. [adaptive_tempered_smc()](../reference/smc.adaptive_tempered_smc.md#blackro.smc.adaptive_tempered_smc) finds the schedule itself: 0.05 to 0.06 in 10 or 11 iterations.
+- **There is no safe default schedule.** A poor schedule shows in the log evidence before it shows in the posterior moments. On a regression with wide priors and 1,000 particles, the standard deviation of the log evidence over 16 keys was 0.6 to 0.9 for 10 linear steps, and below 0.1 for 50 linear steps and for 12 geometric steps from 0.001. The posterior moments were right in all of these runs. [adaptive_tempered_smc()](../reference/smc.adaptive_tempered_smc.md#blackro.smc.adaptive_tempered_smc) finds the schedule itself: below 0.1 in 10 or 11 iterations.
+- **A large last step leaves few distinct draws,** because the draws are the particles resampled by their last weights: a schedule that jumped from 0.1 to 1 left an effective sample size of 4 of 1,000. `result.state.weights` shows it.
 - **The last value is compared with 1 as it is given.** `jnp.linspace(0, 1, n + 1)[1:]` and `jnp.geomspace(1e-3, 1, n)` end at 1; a cumulative sum of equal steps often does not.
 
 ## Examples

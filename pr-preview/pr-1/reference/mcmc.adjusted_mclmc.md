@@ -4,7 +4,7 @@ Run `blackjax.adjusted_mclmc`, MCLMC with a Metropolis step, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L740-L804)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L763-L835)
 
 ``` python
 mcmc.adjusted_mclmc(
@@ -48,7 +48,9 @@ A kernel for `numpyro.infer.MCMC`.
 ## Notes
 
 - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-- **Where a keyword goes with the default adaptation.** `integrator`, `divergence_threshold` and `L_proposal_factor` go to the adaptation and to the sampler, so both run the same kernel. The adaptation sets the number of integration steps, so `integration_steps_params` and `num_integration_steps` cannot be given.
+- **Standardize the data.** On a regression whose covariate had mean 50, the adaptation spent 45,323 integration steps per transition where the target was 2, and a compiled loop cannot be interrupted.
+- **Zero divergences do not mean that the chain moved.** A failed adaptation is reported as a divergence at every draw only when its step size is zero or NaN. With 10 warmup steps some chains kept one value for the whole run with no divergence. Check `r_hat` and the effective sample size over several chains.
+- **Where a keyword goes with the default adaptation.** `integrator` and `L_proposal_factor` go to the adaptation and to the sampler, so both run the same kernel. `divergence_threshold` reaches the sampler only: BlackJAX's tuner does not read the flag. The adaptation sets the number of integration steps, so `integration_steps_params` and `num_integration_steps` cannot be given.
 - **`target_num_integration_steps` must be a whole number** for this sampler. For another value use [adjusted_mclmc_dynamic()](../reference/mcmc.adjusted_mclmc_dynamic.md#blackro.mcmc.adjusted_mclmc_dynamic).
 
 ## Examples

@@ -11,7 +11,7 @@
 <meta name="description" content="Nested slice sampling, blackjax.nss, on a NumPyro model.">
 
 <title>ns.nss() | blackro</title>
-<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX samplers on NumPyro models with NumPyro's MCMC.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "ns.nss - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/ns.nss.html"}]</script>
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "ns.nss - blackro", "isPartOf": {"@type": "WebSite", "name": "blackro"}, "url": "https://juanitorduz.github.io/blackro/reference/ns.nss.html"}]</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -250,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L241-L340" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L239-L340" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">ns</span><span class="op">.</span><span class="fu">nss</span>(</span>
@@ -278,7 +278,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">num_live</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">1000</span></span></code></dt>
 <dd>
-<p>Number of live points. It sets the accuracy: the standard deviation of the log evidence falls with its square root.</p>
+<p>Number of live points. It sets the accuracy: the standard deviation of the log evidence falls with its square root. It must be well above the number of parameters, because the inner sampler takes its widths from the live points: with 2 or 3 live points on 2 parameters the log evidence was far too low with <code>converged=True</code>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">num_draws</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">4000</span></span></code></dt>
 <dd>
@@ -290,7 +290,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">max_iterations</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">2000</span></span></code></dt>
 <dd>
-<p>Cap on the iterations; it sizes the buffer of dead points. An iteration replaces <code>num_delete</code> points. The run needs about <code>num_live / num_delete</code> iterations per nat of information that the data add to the prior, and about 8 nats more to meet the default <code>tolerance</code>, so the defaults cover about 90 nats.</p>
+<p>Cap on the iterations; it sizes the buffer of dead points. An iteration replaces <code>num_delete</code> points. The run needs about <code>num_live / num_delete</code> iterations per nat of information that the data add to the prior, and 4 to 8 nats more to meet the default <code>tolerance</code> (at 2 to 30 parameters), so the defaults cover about 90 nats.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">num_inner_steps</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
@@ -324,11 +324,11 @@ Call its <code>run(rng_key, *model_args, **model_kwargs)</code> for a <a href=".
 <dl>
 <dt><code> <span class="doc-parameter-annotation">TypeError</span></code></dt>
 <dd>
-<p>If <code>blackjax.nss</code> does not take a keyword.</p>
+<p>If <code>blackjax.nss</code> does not take a keyword, and for a size that is not an integer.</p>
 </dd>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If <code>num_delete</code> is not between 1 and <code>num_live - 1</code>.
+If <code>num_delete</code> is not between 1 and <code>num_live - 1</code>, and for a size below 1.
 </dd>
 </dl>
 </div>
@@ -338,7 +338,7 @@ If <code>num_delete</code> is not between 1 and <code>num_live - 1</code>.
 <ul>
 <li><strong>The model needs a proper prior and continuous latent sites,</strong> because the live points start as draws from the prior. See <a href="../reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="gdls-link gdls-code">prior_and_likelihood()</a>.</li>
 <li><strong>Check <code>converged</code>.</strong> A run that <code>max_iterations</code> stopped has marked <code>samples</code>. Its <code>log_evidence</code> and <code>ess</code> show how far it got.</li>
-<li><strong><code>log_evidence_sd</code> is the uncertainty of the prior volumes only;</strong> the error of the inner sampler is not in it. On normal models with a known evidence, the errors over 16 or more keys spread 0.9 to 1.25 times as wide as it, at 2, 10 and 30 parameters and in both precisions. At 30 parameters the default <code>num_inner_steps</code> gave a mean error of about +0.1, half of <code>log_evidence_sd</code>, and twice as many inner steps gave none.</li>
+<li><strong><code>log_evidence_sd</code> is the uncertainty of the prior volumes only;</strong> the error of the inner sampler is not in it. On normal models with a known evidence, the errors over 16 or more keys spread 0.6 to 1.3 times as wide as it, at 2, 10 and 30 parameters and in both precisions. At 30 parameters the default <code>num_inner_steps</code> gave a mean error of about +0.1, half of <code>log_evidence_sd</code>, and twice as many inner steps gave none.</li>
 <li><strong>Memory:</strong> the run holds <code>max_iterations * num_delete + num_live</code> points and 100 simulated volumes for each, also when it stops early. Under <code>jax.vmap</code> that is per run.</li>
 </ul>
 </section>

@@ -4,14 +4,14 @@ Multi-path Pathfinder, `blackjax.multipathfinder` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L483-L564)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L532-L611)
 
 ``` python
 vi.multipathfinder(
     model,
     *,
     num_paths,
-    num_samples=None,
+    num_samples=200,
     maxiter=30,
     maxcor=10,
     maxls=1000,
@@ -32,8 +32,8 @@ NumPyro model with continuous latent sites.
 `num_paths: int`  
 Number of starts, each with its own path.
 
-`num_samples: int | None = None`  
-Number of draws of every path: they estimate the objective along the path, and they are the share of the path in the pool. `None` sizes the pool from `num_draws`, at 10 times `num_draws` over all paths and at least BlackJAX's default of 200 draws per path.
+`num_samples: int = 200`  
+Number of draws of every path: they estimate the objective along the path, and they are the share of the path in the pool.
 
 `maxiter: int = 30`  
 Maximum number of L-BFGS iterations of a path.
@@ -59,13 +59,13 @@ NumPyro initialization strategy for the starts.
 ## Returns
 
 `VI`  
-`result.info.path` holds the Gaussians of every point of every path, and `result.state` the pool with its log densities.
+`result.info.path` holds the best Gaussian of every path, the same as `result.state.path_states`, and `result.state` the pool with its log densities.
 
 ## Notes
 
-- **The draws repeat.** They are picked from the pool with replacement, so the number of distinct draws is below `num_draws`, and it falls when few draws of the pool carry most of the weight. With BlackJAX's default of 200 draws per path and 4 paths, about half of 1,000 draws are distinct; this is why the default pool is larger here.
+- **The draws repeat.** They are picked from the pool with replacement, so the number of distinct draws is below `num_draws`, and it falls when few draws of the pool carry most of the weight. With the default of 200 draws per path and 4 paths, about half of 1,000 draws were distinct on a regression with three sites, and with 2,500 per path more than four fifths were.
+- **A larger pool costs memory and time in proportion.** BlackJAX evaluates the log density once per draw of every path at every L-BFGS iteration, all at once: 4 paths of 2,500 draws on 10,000 rows took 12 GB, against 1.5 GB at the default.
 - **The guide resamples from the same pool,** which is stored in `result.params`.
-- **The log density is evaluated once per draw of every path at every L-BFGS iteration,** so a large `num_samples` costs time in proportion.
 
 ## Examples
 

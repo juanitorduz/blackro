@@ -4,7 +4,7 @@ Mean-field variational inference, `blackjax.meanfield_vi` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L279-L342)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L327-L390)
 
 ``` python
 vi.meanfield_vi(
