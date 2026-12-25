@@ -7,6 +7,9 @@
 # Example: project 'py-yaml12' with module name 'yaml12'
 # module: yaml12
 
+# Name shown in the navbar and the page titles
+display_name: BlackRo
+
 # Docstring Parser
 # ----------------
 # The docstring format used in your package (numpy, google, or sphinx)

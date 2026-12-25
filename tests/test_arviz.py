@@ -1,4 +1,4 @@
-"""ArviZ's NumPyro converter reads a blackro run as it reads a NumPyro run.
+"""ArviZ's NumPyro converter reads a BlackRo run as it reads a NumPyro run.
 
 The first test follows the guide "Converting NumPyro objects to DataTree":
 https://python.arviz.org/projects/base/en/stable/how_to/ConversionGuideNumPyro.html

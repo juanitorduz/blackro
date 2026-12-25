@@ -27,7 +27,7 @@ PAGES_DIR = REPO_ROOT / "docs" / "example_pages"
 NOTEBOOKS_DIR = "_src"
 THUMBNAILS_DIR = "thumbnails"
 # Notebook headings end with this suffix, which the page titles drop.
-TITLE_SUFFIX = " with `blackro`"
+TITLE_SUFFIX = " with BlackRo"
 # Tag of the cell whose figure is the thumbnail of the index card.
 THUMBNAIL_TAG = "thumbnail"
 COMMANDS = ("build", "preview")
@@ -44,7 +44,7 @@ def notebook_title(notebook: dict[str, Any]) -> str:
     Returns
     -------
     str
-        The level-1 heading without the trailing ``" with `blackro`"``.
+        The level-1 heading without the trailing `" with BlackRo"`.
     """
     heading = "".join(notebook["cells"][0]["source"]).splitlines()[0]
     return heading.removeprefix("# ").removesuffix(TITLE_SUFFIX)

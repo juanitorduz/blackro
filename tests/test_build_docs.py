@@ -27,7 +27,7 @@ def write_notebook(build_docs, tag):
     notebook = {
         "metadata": {"description": 'A "quoted" card.'},
         "cells": [
-            {"cell_type": "markdown", "metadata": {}, "source": ["# Toy with `blackro`\n", "Hi"]},
+            {"cell_type": "markdown", "metadata": {}, "source": ["# Toy with BlackRo\n", "Hi"]},
             {"cell_type": "code", "metadata": {"tags": [tag]}, "outputs": [{}, figure]},
         ],
     }

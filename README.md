@@ -1,14 +1,18 @@
-# blackro
+# BlackRo
 
 [![ci](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml/badge.svg)](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml)
 [![docs](https://github.com/juanitorduz/blackro/actions/workflows/docs.yml/badge.svg)](https://juanitorduz.github.io/blackro/)
 
-Run [BlackJAX](https://github.com/blackjax-devs/blackjax) algorithms on [NumPyro](https://github.com/pyro-ppl/numpyro) models. `blackro.<name>(model, ...)` runs `blackjax.<name>` with BlackJAX's argument names.
+**BlackRo** is a lean [BlackJAX](https://github.com/blackjax-devs/blackjax) sampling algorithms wrapper for [NumPyro](https://github.com/pyro-ppl/numpyro)[^1]. Note that NumPyro provides tooling for this integration: see [NumPyro Integration with Other Libraries](https://num.pyro.ai/en/stable/tutorials/other_samplers.html). BlackRo just takes some common boilerplate out of the way. BlackRo's integration lets you run `blackjax.<name>` as `blackro.<name>(model, ...)` with BlackJAX's argument names. We aim to keep this layer consistent. For example:
 
 - MCMC samplers are kernels for `numpyro.infer.MCMC`.
 - Variational inference, sequential Monte Carlo and nested sampling have a `run(rng_key, *model_args)` method that returns draws of the sites of the model.
+- Consistent integration with [ArviZ](https://github.com/arviz-devs/arviz).
 
 See the [documentation](https://juanitorduz.github.io/blackro/) for the API reference and an example notebook.
+
+> [!WARNING]
+> 🚧 This is an early development version. Feedback on the API is welcome (as a GitHub issue).
 
 ## Installation
 
@@ -125,3 +129,7 @@ For an algorithm of your own, use `blackro.BlackJAXKernel` (an MCMC sampler), `b
 ## License
 
 Apache-2.0
+
+[^1]: The name and motivation for this package come from the pull request [feat: Add Microcanonical Langevin Monte Carlo (MCLMC) kernel #2124](https://github.com/pyro-ppl/numpyro/pull/2124). From @fehiepsi:
+
+    > It's great to have the flexibility to use any package while building a probabilistic program. But it is unclear to me why NumPyro needs to depend on BlackJAX though. If the end goal is to have a familiar api for new algorithms, we can build a package like **BlackRo** or something.
