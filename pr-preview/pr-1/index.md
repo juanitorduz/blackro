@@ -75,7 +75,7 @@ A run converts to an ArviZ `DataTree` like any NumPyro run (`pip install arviz`)
 ['observed_data', 'posterior', 'sample_stats']
 ```
 
-The [documentation](https://juanitorduz.github.io/blackro/) has the API reference and the examples, including stochastic gradient samplers with minibatches and the inputs for BlackJAX's SMC and nested sampling.
+The [documentation](https://juanitorduz.github.io/blackro/) has the API reference and one example notebook. The docstrings of the reference carry examples for stochastic gradient samplers with minibatches and for the inputs of BlackJAX's SMC and nested sampling.
 
 ### License
 

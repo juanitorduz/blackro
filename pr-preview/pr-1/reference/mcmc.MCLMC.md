@@ -4,7 +4,7 @@ BlackJAX microcanonical Langevin Monte Carlo with its own adaptation.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L488-L522)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L521-L555)
 
 ``` python
 mcmc.MCLMC(

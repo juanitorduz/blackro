@@ -4,7 +4,7 @@ Tune `L`, the step size and the diagonal preconditioner of `blackjax.mclmc`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L22-L72)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L23-L73)
 
 ``` python
 adaptation.mclmc_adaptation(

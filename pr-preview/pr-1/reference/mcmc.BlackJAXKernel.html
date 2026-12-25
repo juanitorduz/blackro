@@ -86,7 +86,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-fdadf7b48734f0b19d9821772af1bfab.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-b8e68d4586fb39b636a9406a424cddd8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -255,7 +255,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L118-L433" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L124-L466" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">BlackJAXKernel</span>(</span>
@@ -290,7 +290,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">cross_chain</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
 <dd>
-<p>Hand all chains to one adaptation (MEADS, ChEES). Needs <code>chain_method="vectorized"</code>.</p>
+<p>Hand all chains to one adaptation (MEADS, ChEES). Needs <code>chain_method="vectorized"</code>. All chains then share the tuned values.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">init_strategy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">init_to_uniform</span></code></dt>
 <dd>
@@ -311,11 +311,15 @@ Fixed parameters of <code>algorithm</code>, under BlackJAX’s names. A paramete
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
 <li><strong>Fixed parameters need a sensible start.</strong> With a hand-set step size, pass <code>init_params</code> near the mode to <code>MCMC.run</code>: a step size that fits the mode is too large in the tails, and a chain that starts there can stay frozen.</li>
-<li><strong>Warmup draws are not available.</strong> <code>collect_warmup=True</code> returns copies of the state after the adaptation. NumPyro’s progress bar does not show the adaptation; <code>with blackjax.progress_bar(): mcmc.run(...)</code> does.</li>
+<li><strong>Warmup draws are not available.</strong> <code>collect_warmup=True</code> returns copies of the state after the adaptation. NumPyro’s progress bar does not show the adaptation; <code>with blackjax.progress_bar(): mcmc.run(...)</code> does, and it needs the extra <code>blackjax[progress]</code>.</li>
 <li><strong>Parallel chains on a CPU.</strong> Call <code>numpyro.set_host_device_count(n)</code> before importing <code>blackjax</code> or <code>blackro</code>: BlackJAX starts the JAX backend at import, and the call has no effect after that. <code>chain_method="vectorized"</code> needs no such call.</li>
-<li><strong>Compilation.</strong> The adaptation and the sampling loop are two compiled programs, so a run compiles about twice as long as NumPyro’s own NUTS. Chains of one run share them. A second run with new data compiles the adaptation again, also with <code>jit_model_args=True</code>.</li>
-<li><strong>Continuation.</strong> To continue from <code>mcmc.last_state</code>, use the same kernel object or pickle the whole <code>MCMC</code> object: static settings and the model’s density are on the kernel, not in the state.</li>
+<li><strong>Compilation.</strong> The adaptation and the sampling loop are two compiled programs, so a run compiles about twice as long as NumPyro’s own NUTS. Chains of one run share them. Every call of <code>MCMC.run</code> compiles the adaptation again, also with the same data and with <code>jit_model_args=True</code>.</li>
+<li><strong>The whole adaptation is compiled.</strong> A tuner that converts a traced value in Python cannot run here, for example <code>blackjax.mclmc_lrd_warmup</code>.</li>
+<li><strong>Continuation.</strong> To continue from <code>mcmc.last_state</code>, use the same kernel object or pickle the whole <code>MCMC</code> object: static settings and the model’s density are on the kernel, not in the state. A fresh kernel raises with <code>num_warmup=0</code>. With <code>num_warmup &gt; 0</code> it does not raise: it runs its own adaptation and continues the saved state with its own static settings.</li>
+<li><strong>Cross-chain adaptations need starts near the posterior.</strong> From the default starts, MEADS can fail in every chain and ChEES can leave single chains stuck. Pass <code>init_params</code> that are near the posterior and differ across chains.</li>
+<li><strong>Chain methods agree in distribution.</strong> Draw by draw they can differ after a long warmup, as with NumPyro’s own NUTS.</li>
 <li><strong><code>param</code> sites keep the value of the first run</strong> on a kernel, as in NumPyro’s HMC.</li>
+<li><strong><code>numpyro.prng_key()</code> in a model</strong> gives one fixed draw for an exact sampler, as with NumPyro’s own kernels.</li>
 <li><code>blackjax.orbital_hmc</code> and the Laplace samplers do not return one position per latent site, so they raise.</li>
 </ul>
 </section>
@@ -325,23 +329,30 @@ Fixed parameters of <code>algorithm</code>, under BlackJAX’s names. A paramete
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>kernel <span class="op">=</span> BlackJAXKernel(model, blackjax.slice_sampling, width<span class="op">=</span><span class="fl">0.2</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>mcmc <span class="op">=</span> MCMC(kernel, num_warmup<span class="op">=</span><span class="dv">1_000</span>, num_samples<span class="op">=</span><span class="dv">1_000</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>mcmc.run(random.key(<span class="dv">0</span>), x, y)</span></code></pre></div>
-<p>Another adaptation for NUTS. Any BlackJAX adaptation fits through <code>functools.partial</code>:</p>
+<p>Another adaptation for NUTS. BlackJAX’s window, low-rank, staged and Pathfinder adaptations fit through <code>functools.partial</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>low_rank <span class="op">=</span> partial(blackjax.window_adaptation_low_rank, blackjax.nuts)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>kernel <span class="op">=</span> BlackJAXKernel(model, blackjax.nuts, low_rank)</span></code></pre></div>
+<p>MEADS fits the same way. It tunes all chains together, and their number is divisible by 4:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>meads <span class="op">=</span> partial(blackjax.meads_adaptation, num_chains<span class="op">=</span><span class="dv">32</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>kernel <span class="op">=</span> BlackJAXKernel(model, blackjax.ghmc, meads, cross_chain<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>mcmc <span class="op">=</span> MCMC(</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    kernel, num_warmup<span class="op">=</span><span class="dv">1_000</span>, num_samples<span class="op">=</span><span class="dv">500</span>, num_chains<span class="op">=</span><span class="dv">32</span>, chain_method<span class="op">=</span><span class="st">"vectorized"</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>mcmc.run(random.key(<span class="dv">0</span>), x, y, init_params<span class="op">=</span>starts_near_the_posterior)</span></code></pre></div>
 <p>A cross-chain adaptation. ChEES takes more arguments than the other adaptations, so it needs a small function:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> chees(logdensity_fn):</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    tuner <span class="op">=</span> blackjax.chees_adaptation(logdensity_fn, num_chains<span class="op">=</span><span class="dv">32</span>)</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run(rng_key, positions, num_steps):</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> tuner.run(rng_key, positions, <span class="fl">0.1</span>, optax.adam(<span class="fl">0.02</span>), num_steps)</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> AdaptationAlgorithm(run)</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>kernel <span class="op">=</span> BlackJAXKernel(model, blackjax.dhmc, chees, cross_chain<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>mcmc <span class="op">=</span> MCMC(</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    kernel, num_warmup<span class="op">=</span><span class="dv">1_000</span>, num_samples<span class="op">=</span><span class="dv">500</span>, num_chains<span class="op">=</span><span class="dv">32</span>, chain_method<span class="op">=</span><span class="st">"vectorized"</span></span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> chees(logdensity_fn):</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    tuner <span class="op">=</span> blackjax.chees_adaptation(logdensity_fn, num_chains<span class="op">=</span><span class="dv">32</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> run(rng_key, positions, num_steps):</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> tuner.run(rng_key, positions, <span class="fl">0.1</span>, optax.adam(<span class="fl">0.02</span>), num_steps)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> AdaptationAlgorithm(run)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>kernel <span class="op">=</span> BlackJAXKernel(model, blackjax.dhmc, chees, cross_chain<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>mcmc <span class="op">=</span> MCMC(</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    kernel, num_warmup<span class="op">=</span><span class="dv">1_000</span>, num_samples<span class="op">=</span><span class="dv">500</span>, num_chains<span class="op">=</span><span class="dv">32</span>, chain_method<span class="op">=</span><span class="st">"vectorized"</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </section>
 <section id="methods" class="level2 doc-methods">
 <h2 class="doc-methods anchored" data-anchor-id="methods">Methods</h2>
@@ -381,10 +392,10 @@ Fixed parameters of <code>algorithm</code>, under BlackJAX’s names. A paramete
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L431-L433" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L464-L466" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb5"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">__getstate__</span>()</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">__getstate__</span>()</span></code></pre></div>
 </div>
 <div id="blackro.mcmc.BlackJAXKernel.init">
 
@@ -397,16 +408,16 @@ Fixed parameters of <code>algorithm</code>, under BlackJAX’s names. A paramete
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L261-L371" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L292-L404" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb6"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">init</span>(</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">rng_key</span>,</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">num_warmup</span>,</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">init_params</span>,</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_args</span>,</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_kwargs</span>,</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">init</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">rng_key</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">num_warmup</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">init_params</span>,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_args</span>,</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_kwargs</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <section id="parameters-1" class="level4 doc-parameters">
 <h4 class="doc-parameters anchored" data-anchor-id="parameters-1">Parameters</h4>
@@ -452,7 +463,11 @@ The state after the adaptation, with <code>skip</code> set to <code>num_warmup</
 <dl>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If <code>cross_chain=True</code>, an adaptation runs and the keys are not batched, or if the sampler does not keep one position per latent site.
+<p>If <code>cross_chain=True</code>, an adaptation runs and the keys are not batched, or if the sampler does not keep one position per latent site.</p>
+</dd>
+<dt><code> <span class="doc-parameter-annotation">AttributeError</span></code></dt>
+<dd>
+If the state of the sampler has no <code>position</code>.
 </dd>
 </dl>
 </div>
@@ -468,13 +483,13 @@ If <code>cross_chain=True</code>, an adaptation runs and the keys are not batche
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L409-L429" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L442-L462" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb7"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">postprocess_fn</span>(</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_args</span>,</span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_kwargs</span>,</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">postprocess_fn</span>(</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_args</span>,</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_kwargs</span>,</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <section id="parameters-2" class="level4 doc-parameters">
 <h4 class="doc-parameters anchored" data-anchor-id="parameters-2">Parameters</h4>
@@ -513,14 +528,14 @@ Maps one unconstrained position to the constrained latent sites and the determin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L373-L407" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L406-L440" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
-<div class="sourceCode" id="cb8"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sample</span>(</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">state</span>,</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_args</span>,</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_kwargs</span>,</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sample</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">state</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_args</span>,</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">model_kwargs</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <section id="parameters-3" class="level4 doc-parameters">
 <h4 class="doc-parameters anchored" data-anchor-id="parameters-3">Parameters</h4>
