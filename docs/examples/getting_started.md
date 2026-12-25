@@ -6,7 +6,7 @@ In this notebook we simulate a linear regression and fit it three times with Bla
 
 ## Prepare notebook
 
-BlackJAX starts the JAX backend when it is imported. For this reason we call `numpyro.set_host_device_count` before we import `blackjax` and `blackro`. Otherwise JAX sees one device and NumPyro draws the four chains one after the other. All randomness comes from one key, `rng_key`, which we split before every use.
+BlackJAX starts the JAX backend when it is imported. For this reason we call `numpyro.set_host_device_count` before we import `blackjax` and `blackro`. Otherwise JAX sees one device and NumPyro draws the four chains one after the other. All randomness comes from one key, `rng_key`, which we split before every use. We also set the default interval of ArviZ to the $`94\%`$ highest density interval (HDI).
 
 ``` python
 import warnings
@@ -21,6 +21,7 @@ numpyro.set_host_device_count(n=4)
 import arviz as az
 import jax
 import matplotlib.pyplot as plt
+import numpy as np
 import numpyro.distributions as dist
 import pandas as pd
 from jax import random
@@ -32,6 +33,14 @@ az.style.use("arviz-darkgrid")
 plt.rcParams["figure.figsize"] = [10, 6]
 plt.rcParams["figure.dpi"] = 100
 plt.rcParams["figure.facecolor"] = "white"
+
+# Default interval of ArviZ: 94% HDI
+az.rcParams["stats.ci_kind"] = "hdi"
+az.rcParams["stats.ci_prob"] = 0.94
+
+%load_ext autoreload
+%autoreload 2
+%config InlineBackend.figure_format = "retina"
 
 rng_key = random.key(seed=42)
 ```
@@ -64,7 +73,7 @@ ax.scatter(x, y, color="C0", alpha=0.6, label="observations")
 ax.axline((0.0, a_true), slope=b_true, color="black", linestyle="--", label="true mean")
 ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))
 ax.set(xlabel="x", ylabel="y")
-ax.set_title("Simulated data", fontweight="bold")
+ax.set_title("Simulated data", fontweight="bold");
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-4-output-1.png)
@@ -140,13 +149,20 @@ rng_key, rng_subkey = random.split(rng_key)
 nuts_mcmc.run(rng_subkey, x, y, extra_fields=("num_steps", "energy"))
 ```
 
-The fitted `MCMC` object is an ordinary one. We draw from the posterior predictive distribution with `Predictive` and convert everything to an ArviZ tree with `az.from_numpyro`.
+The fitted `MCMC` object is an ordinary one. We draw from the posterior predictive distribution with `Predictive` and convert everything to an ArviZ tree with `az.from_numpyro`. The tree also stores the covariate as `constant_data`, and `dims` gives the covariate, the mean and the outcome the same dimension `obs_id`. ArviZ needs both to plot the regression later.
 
 ``` python
 rng_key, rng_subkey = random.split(rng_key)
 nuts_predictive = Predictive(model, nuts_mcmc.get_samples())(rng_subkey, x)
 
-nuts_idata = az.from_numpyro(nuts_mcmc, posterior_predictive=nuts_predictive, log_likelihood=True)
+nuts_idata = az.from_numpyro(
+    nuts_mcmc,
+    posterior_predictive=nuts_predictive,
+    log_likelihood=True,
+    # NumPy, because `az.plot_lm` fails on a JAX array
+    constant_data={"x": np.asarray(x)},
+    dims={"x": ["obs_id"], "mu": ["obs_id"], "obs": ["obs_id"]},
+)
 nuts_idata
 ```
 
@@ -154,18 +170,18 @@ nuts_idata
 <xarray.DataTree>
 Group: /
 ├── Group: /posterior
-│       Dimensions:   (chain: 4, draw: 1000, mu_dim_0: 200)
+│       Dimensions:  (chain: 4, draw: 1000, obs_id: 200)
 │       Coordinates:
-│         * chain     (chain) int64 32B 0 1 2 3
-│         * draw      (draw) int64 8kB 0 1 2 3 4 5 6 7 ... 993 994 995 996 997 998 999
-│         * mu_dim_0  (mu_dim_0) int64 2kB 0 1 2 3 4 5 6 ... 193 194 195 196 197 198 199
+│         * chain    (chain) int64 32B 0 1 2 3
+│         * draw     (draw) int64 8kB 0 1 2 3 4 5 6 7 ... 993 994 995 996 997 998 999
+│         * obs_id   (obs_id) int64 2kB 0 1 2 3 4 5 6 7 ... 193 194 195 196 197 198 199
 │       Data variables:
-│           a         (chain, draw) float32 16kB 1.071 1.047 1.054 ... 1.072 1.001 1.032
-│           b         (chain, draw) float32 16kB 2.129 2.002 2.019 ... 2.054 2.103 2.047
-│           mu        (chain, draw, mu_dim_0) float32 3MB 2.696 3.126 ... 2.0 0.2981
-│           sigma     (chain, draw) float32 16kB 0.5234 0.4626 0.5029 ... 0.5229 0.4867
+│           a        (chain, draw) float32 16kB 1.071 1.047 1.054 ... 1.072 1.001 1.032
+│           b        (chain, draw) float32 16kB 2.129 2.002 2.019 ... 2.054 2.103 2.047
+│           mu       (chain, draw, obs_id) float32 3MB 2.696 3.126 ... 2.0 0.2981
+│           sigma    (chain, draw) float32 16kB 0.5234 0.4626 0.5029 ... 0.5229 0.4867
 │       Attributes:
-│           created_at:                 2026-12-25T14:23:56.541866+00:00
+│           created_at:                 2026-12-25T15:21:52.432170+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -184,7 +200,7 @@ Group: /
 │           tree_depth              (chain, draw) int64 32kB 3 2 2 3 3 2 ... 2 2 2 2 3 3
 │           reached_max_tree_depth  (chain, draw) bool 4kB False False ... False False
 │       Attributes:
-│           created_at:                 2026-12-25T14:23:56.555298+00:00
+│           created_at:                 2026-12-25T15:21:52.445521+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -200,7 +216,7 @@ Group: /
 │       Data variables:
 │           obs      (chain, draw, obs_id) float32 3MB ...
 │       Attributes:
-│           created_at:                 2026-12-25T14:23:56.589090+00:00
+│           created_at:                 2026-12-25T15:21:52.478792+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -208,31 +224,44 @@ Group: /
 │           inference_library_version:  0.23.0
 │           sample_dims:                ['chain', 'draw']
 ├── Group: /posterior_predictive
-│       Dimensions:   (chain: 4, draw: 1000, mu_dim_0: 200, obs_id: 200)
+│       Dimensions:  (chain: 4, draw: 1000, obs_id: 200)
 │       Coordinates:
-│         * chain     (chain) int64 32B 0 1 2 3
-│         * draw      (draw) int64 8kB 0 1 2 3 4 5 6 7 ... 993 994 995 996 997 998 999
-│         * mu_dim_0  (mu_dim_0) int64 2kB 0 1 2 3 4 5 6 ... 193 194 195 196 197 198 199
-│         * obs_id    (obs_id) int64 2kB 0 1 2 3 4 5 6 7 ... 193 194 195 196 197 198 199
+│         * chain    (chain) int64 32B 0 1 2 3
+│         * draw     (draw) int64 8kB 0 1 2 3 4 5 6 7 ... 993 994 995 996 997 998 999
+│         * obs_id   (obs_id) int64 2kB 0 1 2 3 4 5 6 7 ... 193 194 195 196 197 198 199
 │       Data variables:
-│           mu        (chain, draw, mu_dim_0) float32 3MB 2.696 3.126 ... 2.0 0.2981
-│           obs       (chain, draw, obs_id) float32 3MB 1.632 2.864 ... 2.69 0.1573
+│           mu       (chain, draw, obs_id) float32 3MB 2.696 3.126 ... 2.0 0.2981
+│           obs      (chain, draw, obs_id) float32 3MB 1.632 2.864 ... 2.69 0.1573
 │       Attributes:
-│           created_at:                 2026-12-25T14:23:56.590418+00:00
+│           created_at:                 2026-12-25T15:21:52.479737+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
 │           inference_library:          numpyro
 │           inference_library_version:  0.23.0
 │           sample_dims:                ['chain', 'draw']
-└── Group: /observed_data
+├── Group: /observed_data
+│       Dimensions:  (obs_id: 200)
+│       Coordinates:
+│         * obs_id   (obs_id) int64 2kB 0 1 2 3 4 5 6 7 ... 193 194 195 196 197 198 199
+│       Data variables:
+│           obs      (obs_id) float32 800B ...
+│       Attributes:
+│           created_at:                 2026-12-25T15:21:52.480350+00:00
+│           creation_library:           ArviZ
+│           creation_library_version:   1.4.0
+│           creation_library_language:  Python
+│           inference_library:          numpyro
+│           inference_library_version:  0.23.0
+│           sample_dims:                []
+└── Group: /constant_data
         Dimensions:  (obs_id: 200)
         Coordinates:
           * obs_id   (obs_id) int64 2kB 0 1 2 3 4 5 6 7 ... 193 194 195 196 197 198 199
         Data variables:
-            obs      (obs_id) float32 800B ...
+            x        (obs_id) float32 800B 0.7633 0.9652 -0.8188 ... 0.473 -0.3588
         Attributes:
-            created_at:                 2026-12-25T14:23:56.591598+00:00
+            created_at:                 2026-12-25T15:21:52.480769+00:00
             creation_library:           ArviZ
             creation_library_version:   1.4.0
             creation_library_language:  Python
@@ -249,7 +278,7 @@ Dimensions:
 
 - chain: 4
 - draw: 1000
-- mu_dim_0: 200
+- obs_id: 200
 
 Coordinates: (3)
 
@@ -277,9 +306,9 @@ int64
 
     array([  0,   1,   2, ..., 997, 998, 999], shape=(1000,))
 
-mu_dim_0
+obs_id
 
-(mu_dim_0)
+(obs_id)
 
 int64
 
@@ -317,7 +346,7 @@ float32
 
 mu
 
-(chain, draw, mu_dim_0)
+(chain, draw, obs_id)
 
 float32
 
@@ -342,7 +371,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T14:23:56.541866+00:00
+2026-12-25T15:21:52.432170+00:00
 
 creation_library  
 ArviZ
@@ -460,7 +489,7 @@ False False False ... False False
 Attributes: (7)
 
 created_at  
-2026-12-25T14:23:56.555298+00:00
+2026-12-25T15:21:52.445521+00:00
 
 creation_library  
 ArviZ
@@ -543,7 +572,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T14:23:56.589090+00:00
+2026-12-25T15:21:52.478792+00:00
 
 creation_library  
 ArviZ
@@ -563,16 +592,15 @@ inference_library_version
 sample_dims  
 \['chain', 'draw'\]
 
-/posterior_predictive(13)
+/posterior_predictive(12)
 
 Dimensions:
 
 - chain: 4
 - draw: 1000
-- mu_dim_0: 200
 - obs_id: 200
 
-Coordinates: (4)
+Coordinates: (3)
 
 chain
 
@@ -598,18 +626,6 @@ int64
 
     array([  0,   1,   2, ..., 997, 998, 999], shape=(1000,))
 
-mu_dim_0
-
-(mu_dim_0)
-
-int64
-
-0 1 2 3 4 5 ... 195 196 197 198 199
-
-&nbsp;
-
-    array([  0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12,  13,14,  15,  16,  17,  18,  19,  20,  21,  22,  23,  24,  25,  26,  27,28,  29,  30,  31,  32,  33,  34,  35,  36,  37,  38,  39,  40,  41,42,  43,  44,  45,  46,  47,  48,  49,  50,  51,  52,  53,  54,  55,56,  57,  58,  59,  60,  61,  62,  63,  64,  65,  66,  67,  68,  69,70,  71,  72,  73,  74,  75,  76,  77,  78,  79,  80,  81,  82,  83,84,  85,  86,  87,  88,  89,  90,  91,  92,  93,  94,  95,  96,  97,98,  99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111,112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139,140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153,154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167,168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181,182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195,196, 197, 198, 199])
-
 obs_id
 
 (obs_id)
@@ -626,7 +642,7 @@ Data variables: (2)
 
 mu
 
-(chain, draw, mu_dim_0)
+(chain, draw, obs_id)
 
 float32
 
@@ -651,7 +667,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T14:23:56.590418+00:00
+2026-12-25T15:21:52.479737+00:00
 
 creation_library  
 ArviZ
@@ -708,7 +724,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T14:23:56.591598+00:00
+2026-12-25T15:21:52.480350+00:00
 
 creation_library  
 ArviZ
@@ -728,23 +744,82 @@ inference_library_version
 sample_dims  
 \[\]
 
-The tree has the groups `posterior`, `sample_stats`, `log_likelihood`, `posterior_predictive` and `observed_data`, and its `sample_stats` hold [diverging](../../reference/blackro.mcmc.KernelState.diverging.md), [energy](../../reference/blackro.mcmc.KernelState.energy.md), `n_steps`, `tree_depth` and `reached_max_tree_depth`, the same variables that a fit with `numpyro.infer.NUTS` gives.
+/constant_data(9)
 
-The next figure shows the trace of the four chains for the three parameters, with the number of divergent transitions in the title.
+Dimensions:
+
+- obs_id: 200
+
+Coordinates: (1)
+
+obs_id
+
+(obs_id)
+
+int64
+
+0 1 2 3 4 5 ... 195 196 197 198 199
+
+&nbsp;
+
+    array([  0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12,  13,14,  15,  16,  17,  18,  19,  20,  21,  22,  23,  24,  25,  26,  27,28,  29,  30,  31,  32,  33,  34,  35,  36,  37,  38,  39,  40,  41,42,  43,  44,  45,  46,  47,  48,  49,  50,  51,  52,  53,  54,  55,56,  57,  58,  59,  60,  61,  62,  63,  64,  65,  66,  67,  68,  69,70,  71,  72,  73,  74,  75,  76,  77,  78,  79,  80,  81,  82,  83,84,  85,  86,  87,  88,  89,  90,  91,  92,  93,  94,  95,  96,  97,98,  99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111,112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139,140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153,154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167,168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181,182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195,196, 197, 198, 199])
+
+Data variables: (1)
+
+x
+
+(obs_id)
+
+float32
+
+0.7633 0.9652 ... 0.473 -0.3588
+
+&nbsp;
+
+    array([ 7.6330549e-01,  9.6519029e-01, -8.1881851e-01, -5.3296536e-01,-1.1465169e+00, -7.3873949e-01, -3.6470887e-01, -1.1755302e+00,-5.4079376e-02,  7.9208925e-02, -2.9953393e-01, -2.8058091e-01,1.5005984e+00,  3.5572526e-01,  5.6054485e-01, -1.7186749e-01,-8.7756449e-01,  5.9984845e-01, -3.2946214e-01, -8.3871448e-01,-1.5319212e-01,  8.4223622e-01, -3.7616643e-01,  6.6122764e-01,-1.8693369e-02,  2.1742266e-01,  9.0124452e-01,  1.4392164e+00,9.7168148e-01, -1.0291464e+00, -5.7986909e-01, -1.5047553e+00,-1.8691857e-01,  5.4207814e-01, -7.8805447e-01, -2.4350393e+00,1.1039215e+00, -8.5266852e-01,  6.2202382e-01, -4.6298096e-01,9.3299724e-02,  8.1488234e-01, -5.7672757e-01, -1.0372612e-01,-8.9764106e-01, -2.0478196e+00,  2.0428586e+00,  5.2598757e-01,1.0528455e+00, -1.6441000e-01, -1.5914914e-01,  1.3469764e+00,3.5688597e-01, -2.7405253e-01, -3.4572941e-01,  1.3214653e+00,-4.6230870e-01,  9.3153739e-01, -8.7372446e-01,  1.5732999e-01,4.9470681e-01, -8.3511865e-01,  4.2744312e-01, -1.3175234e+00,8.1672466e-01, -1.1763327e+00,  2.1369646e-01, -4.7967875e-01,1.7329930e+00, -3.9013150e-01, -5.2204865e-01,  9.8774746e-02,-6.5784770e-01,  3.2235485e-01,  1.4468746e+00,  1.8807177e-01,4.6891111e-01, -3.3901036e-01, -1.0906919e+00,  5.4245257e-01,...8.9647198e-01,  9.6051800e-01,  9.5379728e-01,  1.3775998e+00,7.0314325e-02, -9.5647162e-01, -2.3931878e+00,  1.9741343e-01,4.6126762e-01,  8.0700618e-01,  1.5408850e+00,  3.4575313e-02,1.4518014e+00, -1.6087575e-01, -1.5377346e-01, -1.8480469e+00,-3.3362724e-02,  1.7700317e+00, -8.0880958e-01,  1.7240351e+00,-1.6436154e+00,  7.7449667e-01,  9.4166815e-01, -3.3213577e-01,-2.2107701e+00,  1.7575581e+00,  4.3247014e-01,  1.1537170e+00,-1.6007067e+00, -5.8111572e-01,  2.2904824e-02, -6.5626597e-01,-7.6593220e-01, -1.0780607e+00,  1.6430217e-01, -1.7511366e-01,5.1257756e-02,  8.4719563e-01,  1.0454656e+00, -1.0887145e+00,1.3599393e-01,  9.0417403e-01,  8.7720507e-01, -6.8943238e-01,9.1073817e-01, -4.4566539e-01,  1.0712022e+00,  1.7088251e+00,1.0269907e+00, -4.2117384e-01, -1.2936881e+00, -6.9155610e-01,-2.0154123e+00, -1.0174936e+00, -6.4054316e-01, -1.8581233e+00,5.5551589e-01,  9.3832207e-01,  9.4991922e-01, -1.0469910e+00,-1.6507497e-01, -1.1965559e-01, -5.7413930e-01,  9.6617885e-02,-1.7859480e+00, -1.5810722e+00,  6.4121532e-01,  7.5838104e-02,-4.5132107e-01,  9.2723227e-01,  4.0965918e-01, -4.2436370e-01,2.2126806e-01, -2.1856697e+00,  4.7298616e-01, -3.5883600e-01],dtype=float32)
+
+Attributes: (7)
+
+created_at  
+2026-12-25T15:21:52.480769+00:00
+
+creation_library  
+ArviZ
+
+creation_library_version  
+1.4.0
+
+creation_library_language  
+Python
+
+inference_library  
+numpyro
+
+inference_library_version  
+0.23.0
+
+sample_dims  
+\[\]
+
+The tree has the groups `posterior`, `sample_stats`, `log_likelihood`, `posterior_predictive`, `observed_data` and `constant_data`, and its `sample_stats` hold [diverging](../../reference/blackro.mcmc.KernelState.diverging.md), [energy](../../reference/blackro.mcmc.KernelState.energy.md), `n_steps`, `tree_depth` and `reached_max_tree_depth`, the same variables that a fit with `numpyro.infer.NUTS` gives.
+
+The next figure checks the convergence with `az.plot_trace_dist`. The left column shows the marginal posterior of each parameter and the right column shows the trace, with one color for each of the four chains. The title gives the number of divergent transitions.
 
 ``` python
 var_names = ["a", "b", "sigma"]
 nuts_divergences = int(nuts_idata["sample_stats"]["diverging"].sum())
 
-pc = az.plot_trace(nuts_idata, var_names=var_names, figure_kwargs={"figsize": (10, 7)})
+pc = az.plot_trace_dist(
+    nuts_idata, var_names=var_names, compact=False, figure_kwargs={"figsize": (12, 7)}
+)
 pc.viz["figure"].item().suptitle(
     f"BlackRo NUTS trace ({nuts_divergences} divergences)", fontweight="bold"
-)
+);
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-8-output-1.png)
 
-The fit has $`0`$ divergences. The four chains overlap and show no trend: they all move in the same range, about $`0.90`$ to $`1.18`$ for `a`, $`1.95`$ to $`2.22`$ for `b` and $`0.43`$ to $`0.62`$ for `sigma`. The sampler has converged, so we go on to the next one.
+The fit has $`0`$ divergences. The four densities of each parameter lie on top of each other, and the traces show no trend: all chains move in the same range, about $`0.90`$ to $`1.18`$ for `a`, $`1.95`$ to $`2.22`$ for `b` and $`0.43`$ to $`0.62`$ for `sigma`. The sampler has converged, so we go on to the next one.
 
 ## MCLMC
 
@@ -823,9 +898,6 @@ for name, idata in idatas.items():
 pc = az.plot_forest(
     errors,
     combined=True,
-    point_estimate="mean",
-    ci_kind="hdi",
-    ci_probs=(0.5, 0.94),
     figure_kwargs={"figsize": (12, 6)},
 )
 
@@ -837,7 +909,7 @@ pc.viz["plot"].sel(column="labels").item().set(xlabel="", xticks=[])
 pc.add_legend("model", title="sampler", loc="outside right upper", fontsize=10)
 pc.viz["figure"].item().suptitle(
     "Posteriors of the four samplers (dashed line: true value)", fontweight="bold"
-)
+);
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-12-output-1.png)
@@ -876,38 +948,34 @@ The posterior means agree to within $`0.002`$: `a` is between $`1.036`$ and $`1.
 
 ## Posterior predictive check
 
-The last check uses the posterior predictive draws of the BlackRo NUTS fit. The next figure shows the observations against the posterior predictive mean and the $`94\%`$ HDI of the posterior predictive distribution, over the covariate $`x`$.
+The last check uses the posterior predictive draws of the BlackRo NUTS fit. The next figure shows the observations against the posterior predictive mean and the $`94\%`$ HDI of the posterior predictive distribution, over the covariate $`x`$. `az.plot_lm` reads all of it from the tree. The title gives the share of observations inside the band.
 
 ``` python
-obs_predictive = nuts_idata["posterior_predictive"]["obs"]
-obs_mean = obs_predictive.mean(dim=("chain", "draw"))
-obs_hdi = az.hdi(obs_predictive, prob=0.94)
-
 # Share of observations inside the band, for the title
-hdi_lower = obs_hdi.sel(ci_bound="lower").to_numpy()
-hdi_upper = obs_hdi.sel(ci_bound="upper").to_numpy()
-inside = (y >= hdi_lower) & (y <= hdi_upper)
+obs = nuts_idata["observed_data"]["obs"]
+obs_hdi = az.hdi(nuts_idata["posterior_predictive"]["obs"])
+inside = (obs >= obs_hdi.sel(ci_bound="lower")) & (obs <= obs_hdi.sel(ci_bound="upper"))
 
-# Sort by the covariate so that the band is drawn left to right
-order = x.argsort()
-
-fig, ax = plt.subplots()
-ax.fill_between(
-    x[order],
-    hdi_lower[order],
-    hdi_upper[order],
-    color="C1",
-    alpha=0.3,
-    label=r"$94\%$ HDI",
+pc = az.plot_lm(
+    nuts_idata,
+    x="x",
+    y="obs",
+    smooth=False,
+    visuals={
+        "ci_band": {"color": "C1", "alpha": 0.3, "label": r"$94\%$ HDI"},
+        "pe_line": {"color": "C1", "alpha": 1.0, "label": "posterior predictive mean"},
+        "observed_scatter": {"color": "C0", "alpha": 0.6, "label": "observations"},
+    },
+    figure_kwargs={"figsize": (10, 6)},
 )
-ax.plot(x[order], obs_mean.to_numpy()[order], color="C1", label="posterior predictive mean")
-ax.scatter(x, y, color="C0", alpha=0.6, label="observations")
+
+ax = pc.get_viz("plot", "x")
 ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))
 ax.set(xlabel="x", ylabel="y")
 ax.set_title(
-    rf"{100 * inside.mean():.1f}$\%$ of the observations are inside the $94\%$ HDI",
+    rf"{100 * float(inside.mean()):.1f}$\%$ of the observations are inside the $94\%$ HDI",
     fontweight="bold",
-)
+);
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-14-output-1.png)
@@ -921,7 +989,7 @@ Not every BlackJAX algorithm produces a chain. Variational inference, sequential
 Adaptive tempered SMC starts with draws from the prior, the **particles**, and moves them to the posterior through a sequence of intermediate distributions. On the way it estimates the **log evidence**, the logarithm of the probability of the data under the model, which MCMC does not give. `run` is a traceable JAX function, so we compile it with `jax.jit`.
 
 ``` python
-smc = blackro.adaptive_tempered_smc(model, num_particles=2_000)
+smc = blackro.adaptive_tempered_smc(model, num_particles=4_000)
 
 rng_key, rng_subkey = random.split(rng_key)
 smc_result = jax.jit(smc.run)(rng_subkey, x, y)
@@ -930,51 +998,47 @@ smc_result = jax.jit(smc.run)(rng_subkey, x, y)
 assert bool(smc_result.converged)
 ```
 
-The result holds the posterior draws on the sites of the model, as `mcmc.get_samples()` does. These draws have no chains, so ArviZ takes them through [`blackro.inference_adapter`](../../reference/util.inference_adapter.md), and the tree has one [sample](../../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.sample) dimension.
+The result holds the posterior draws on the sites of the model, as `mcmc.get_samples()` does. These draws have no chains, so ArviZ takes them through [`blackro.inference_adapter`](../../reference/util.inference_adapter.md), and the tree has one [sample](../../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel.sample) dimension. The draws of `mcmc.get_samples()` go through the same adapter, so ArviZ can compare both runs in one call.
 
-The next figure shows the SMC posterior of each parameter as a line, on top of the BlackRo NUTS posterior as a filled histogram. The dashed line is the true value. The title of each panel gives the two posterior means, and the title of the figure gives the log evidence and the number of tempering steps.
+The next figure shows the two posteriors of each parameter with `az.plot_dist`. The horizontal line in the same color is the $`94\%`$ HDI, and the point on it is the posterior mean, with its value above. The dashed line is the true value. The title of the figure gives the log evidence and the number of tempering steps.
 
 ``` python
-smc_idata = az.from_numpyro(
-    blackro.inference_adapter(model, smc_result.samples, model_args=(x, y))
+# Both runs have 4_000 draws along the one dimension `sample`
+draws = {
+    "BlackRo NUTS": nuts_mcmc.get_samples(),
+    "BlackRo adaptive tempered SMC": smc_result.samples,
+}
+
+pc = az.plot_dist(
+    {
+        name: az.from_numpyro(blackro.inference_adapter(model, samples, model_args=(x, y)))
+        for name, samples in draws.items()
+    },
+    var_names=var_names,
+    sample_dims="sample",
+    kind="kde",
+    visuals={"point_estimate_text": {"round_to": 3}},
+    figure_kwargs={"figsize": (12, 5)},
 )
-nuts_samples = nuts_mcmc.get_samples()
 
-fig, axes = plt.subplots(ncols=3, figsize=(12, 4), layout="constrained")
-
-for ax, name in zip(axes, var_names, strict=True):
-    ax.hist(nuts_samples[name], bins=40, density=True, color="C0", alpha=0.5, label="BlackRo NUTS")
-    ax.hist(
-        smc_idata["posterior"][name],
-        bins=40,
-        density=True,
-        histtype="step",
-        color="C1",
-        linewidth=2,
-        label="BlackRo adaptive tempered SMC",
-    )
-    ax.axvline(true_values[name], color="black", linestyle="--", label="true value")
-    ax.set(
-        xlabel=name,
-        title=f"SMC mean {float(smc_idata['posterior'][name].mean()):.3f}\n"
-        f"NUTS mean {float(nuts_samples[name].mean()):.3f}",
-    )
-
-axes[-1].legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))
-fig.suptitle(
-    f"SMC and NUTS posteriors (log evidence {float(smc_result.log_evidence):.2f}, "
-    f"{int(smc_result.num_iterations)} tempering steps)",
+az.add_lines(pc, values=true_values, visuals={"ref_line": {"color": "black", "zorder": 3}})
+pc.add_legend("model", title="algorithm", loc="outside right upper", fontsize=10)
+pc.viz["figure"].item().suptitle(
+    "SMC and NUTS posteriors (dashed line: true value)\n"
+    f"log evidence {float(smc_result.log_evidence):.2f}, "
+    f"{int(smc_result.num_iterations)} tempering steps",
     fontweight="bold",
-)
+);
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-16-output-1.png)
 
-The run reached the posterior in $`13`$ tempering steps, and the log evidence is $`-160.38`$. The two posteriors lie on top of each other for all three parameters. The posterior means differ by at most $`0.001`$: `a` is $`1.037`$ with SMC and $`1.036`$ with NUTS, `b` is $`2.078`$ with both, and `sigma` is $`0.515`$ and $`0.514`$. So SMC gives the same posterior as NUTS here, and the log evidence in addition. One value of the log evidence says little on its own: it is the number to compare between two models of the same data.
+The run reached the posterior in $`13`$ tempering steps, and the log evidence is $`-160.38`$. The two posteriors lie on top of each other for all three parameters. The posterior means differ by at most $`0.001`$: `a` is $`1.037`$ with SMC and $`1.036`$ with NUTS, and `b` and `sigma` are $`2.078`$ and $`0.514`$ with both. So SMC gives the same posterior as NUTS here, and the log evidence in addition. One value of the log evidence says little on its own: it is the number to compare between two models of the same data.
 
 ## Next steps
 
 - The [API reference](../../reference/index.md) lists the entries by family. The limits of an algorithm are in the `Notes` of its entry.
+- [Spline regression](spline_regression.md) compares NUTS, MCLMC, Pathfinder, multi-path Pathfinder and stochastic variational inference on a larger model.
 - [`BlackJAXKernel`](../../reference/mcmc.BlackJAXKernel.md) documents the contract of the kernel behind every MCMC entry, with examples of other adaptations and of cross-chain adaptations.
 - [`sgld`](../../reference/sgmcmc.sgld.md) and the other stochastic gradient samplers run on a model with a subsampled plate.
 - [`meanfield_vi`](../../reference/vi.meanfield_vi.md) and the other variational entries also give a NumPyro guide, for `Predictive` and `az.from_numpyro_svi`.

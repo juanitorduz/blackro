@@ -8,7 +8,7 @@
 - Variational inference, sequential Monte Carlo and nested sampling have a `run(rng_key, *model_args)` method that returns draws of the sites of the model.
 - Consistent integration with [ArviZ](https://github.com/arviz-devs/arviz).
 
-See the [documentation](https://juanitorduz.github.io/blackro/) for the API reference and an example notebook.
+See the [documentation](https://juanitorduz.github.io/blackro/) for the API reference and the example notebooks.
 
 > \[!WARNING\] 🚧 This is an early development version. Feedback on the API is welcome (as a GitHub issue).
 
