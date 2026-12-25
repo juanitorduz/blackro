@@ -1,7 +1,11 @@
 # BlackRo
 
-[![ci](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml/badge.svg)](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml)
-[![docs](https://github.com/juanitorduz/blackro/actions/workflows/docs.yml/badge.svg)](https://juanitorduz.github.io/blackro/)
+[![PyPI version](https://img.shields.io/pypi/v/blackro.svg)](https://pypi.org/project/blackro/)
+[![ci](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml?query=branch%3Amain)
+[![docs](https://github.com/juanitorduz/blackro/actions/workflows/docs.yml/badge.svg?branch=main)](https://juanitorduz.github.io/blackro/)
+[![codecov](https://codecov.io/gh/juanitorduz/blackro/branch/main/graph/badge.svg)](https://codecov.io/gh/juanitorduz/blackro)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 **BlackRo** is a lean [BlackJAX](https://github.com/blackjax-devs/blackjax) sampling algorithms wrapper for [NumPyro](https://github.com/pyro-ppl/numpyro)[^1]. Note that NumPyro provides tooling for this integration: see [NumPyro Integration with Other Libraries](https://num.pyro.ai/en/stable/tutorials/other_samplers.html). BlackRo just takes some common boilerplate out of the way. BlackRo's integration lets you run `blackjax.<name>` as `blackro.<name>(model, ...)` with BlackJAX's argument names. We aim to keep this layer consistent. For example:
 
