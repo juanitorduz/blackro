@@ -30,7 +30,7 @@ jobs:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history so great-docs can date pages
       - uses: astral-sh/setup-uv@v7
@@ -61,7 +61,7 @@ jobs:
       contents: write # push the built site to the gh-pages branch
     steps:
       # Required: the deploy action operates on the git repo to push to gh-pages.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: docs-site
@@ -89,7 +89,7 @@ jobs:
       contents: write # push the preview to the gh-pages branch
       pull-requests: write # post the sticky preview comment
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: docs-site
@@ -106,7 +106,7 @@ jobs:
       contents: write # remove the preview folder from the gh-pages branch
       pull-requests: write # update the sticky comment to note removal
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: rossjrw/pr-preview-action@v1
         with:
           source-dir: ./great-docs/_site
