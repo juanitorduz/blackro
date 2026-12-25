@@ -1,22 +1,13 @@
-"""What the families share: model checks, the inputs of the particle samplers, the way to ArviZ.
-
-- `prior_and_likelihood` builds the inputs of SMC and nested sampling from a model, for the
-  entries of `blackro.smc` and `blackro.ns` and for an algorithm that has no entry.
-- `inference_adapter` hands the draws of a run that is not MCMC to `arviz.from_numpyro`.
-- `minibatch_model` is the check that `~~blackro.mcmc.BlackJAXKernel` runs before a model is
-  evaluated on a minibatch.
-- `keywords` and `check_keywords` make a wrong call of an entry fail when the entry is built.
-- `mark_unconverged` marks the draws of a run that did not converge or had no valid start.
-"""
+"""Helpers that the families share: model checks, inputs for particle samplers, ArviZ."""
 
 import inspect
 from collections.abc import Callable, Iterable
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import jax.numpy as jnp
 from jax import Array, random
-from numpyro.distributions import MaskedDistribution
+from numpyro.distributions import Distribution, MaskedDistribution
 from numpyro.handlers import block, seed, substitute, trace
 from numpyro.infer import init_to_sample
 from numpyro.infer.util import (
@@ -27,15 +18,19 @@ from numpyro.infer.util import (
 )
 
 from blackro.names import POSTPROCESS_SEED, SAMPLE_DIM, SiteType
+from blackro.typing import LogDensityFn, Model, Position, Sites
+
+if TYPE_CHECKING:
+    from arviz_base import NumPyroInferenceAdapter
 
 
 def prior_and_likelihood(
     rng_key: Array,
-    model: Callable[..., Any],
+    model: Model,
     num_particles: int,
     model_args: tuple[Any, ...] = (),
     model_kwargs: dict[str, Any] | None = None,
-) -> tuple[dict[str, Array], Callable[..., Array], Callable[..., Array], Callable[..., Any]]:
+) -> tuple[Position, LogDensityFn, LogDensityFn, Callable[[Position], Sites]]:
     """Split a model into what BlackJAX's SMC and nested samplers consume.
 
     Everything lives in the unconstrained space. Observed sites and `numpyro.factor` count as
@@ -58,8 +53,8 @@ def prior_and_likelihood(
     -------
     tuple
         `(particles, logprior_fn, loglikelihood_fn, postprocess_fn)`. `particles` are prior
-        draws with a leading axis. The three functions take a single position:
-        `postprocess_fn` maps it to the constrained latent sites and the deterministic sites.
+        draws with a leading axis. The three functions take one position, and `postprocess_fn`
+        maps it to the constrained latent sites and the deterministic sites.
 
     Raises
     ------
@@ -69,17 +64,13 @@ def prior_and_likelihood(
 
     Notes
     -----
-    - **Every latent site needs a prior density.** A site written as
-      `dist.Normal(0.0, 1.0).mask(False)`, or inside `numpyro.handlers.mask`, is drawn from the
-      normal distribution and scored as flat, so the particles would not be draws from the
-      prior that weights them. Such a site raises.
-    - **`param` and `mutable` sites keep the value that `rng_key` gives them,** as in
-      `~~blackro.mcmc.BlackJAXKernel`.
+    - A masked latent site, such as `dist.Normal(0.0, 1.0).mask(False)`, is drawn from the normal
+      distribution and scored as flat, so its draws would not come from the prior.
+    - `param` and `mutable` sites keep the value that `rng_key` gives them.
 
     Examples
     --------
-    Nested sampling. blackro supplies the three inputs and the map back to the sites of the
-    model, and BlackJAX the loop:
+    Nested sampling with BlackJAX's own loop:
 
     ```python
     particles, logprior_fn, loglikelihood_fn, postprocess_fn = prior_and_likelihood(
@@ -115,11 +106,11 @@ def prior_and_likelihood(
         raise ValueError(msg)
     fixed = (SiteType.PARAM, SiteType.MUTABLE)
     params = {name: site["value"] for name, site in model_trace.items() if site["type"] in fixed}
-    # Without this, a `param` site whose start is a function asks for a PRNG key at every call.
+    # Otherwise a `param` site that starts from a function needs a PRNG key at every call.
     model = substitute(model, data=params)
-    # Hiding the model's own observed sites keeps the Jacobian factors NumPyro adds as observed.
+    # Hide only the observed sites of the model: NumPyro adds the Jacobians as observed too.
     prior = block(model, hide=observed)
-    # On the full model, NumPyro would reject draws with zero likelihood and bias the evidence.
+    # On `prior`, because NumPyro rejects starts with zero likelihood, which biases the evidence.
     particles = initialize_model(
         random.split(key_particles, num_particles),
         prior,
@@ -129,32 +120,30 @@ def prior_and_likelihood(
         validate_grad=False,
     ).param_info.z
 
-    def logprior_fn(z: dict[str, Array]) -> Array:
+    def logprior_fn(z: Position) -> Array:
         return -potential_energy(prior, model_args, model_kwargs, z)
 
-    def loglikelihood_fn(z: dict[str, Array]) -> Array:
+    def loglikelihood_fn(z: Position) -> Array:
         sites = constrain_fn(model, model_args, model_kwargs, z)
         log_probs, _ = compute_log_probs(model, model_args, model_kwargs, sites)
         return sum((log_probs[name] for name in observed), start=jnp.zeros(()))
 
-    def postprocess_fn(z: dict[str, Array]) -> dict[str, Array]:
+    def postprocess_fn(z: Position) -> Sites:
         return constrain_fn(model, model_args, model_kwargs, z, return_deterministic=True)
 
     return particles, logprior_fn, loglikelihood_fn, postprocess_fn
 
 
 def inference_adapter(
-    model: Callable[..., Any],
-    samples: dict[str, Array],
+    model: Model,
+    samples: Sites,
     *,
     model_args: tuple[Any, ...] = (),
     model_kwargs: dict[str, Any] | None = None,
-) -> Any:
+) -> "NumPyroInferenceAdapter":
     """Wrap the draws of one run that is not MCMC for `arviz.from_numpyro`.
 
-    This is the route of the ArviZ guide "Extending NumPyro Conversion to other Inference
-    Objects". ArviZ is imported when the function is called, so it must be installed then, and
-    `import blackro` does not need it.
+    ArviZ must be installed. `import blackro` does not import it.
 
     Parameters
     ----------
@@ -176,13 +165,15 @@ def inference_adapter(
     Raises
     ------
     ValueError
-        If a site does not have the shape that the model gives it after one leading axis, as
-        the draws of a `jax.vmap` over keys do. Convert each run on its own.
+        If a site does not have its shape in the model after one leading axis, for example in
+        the draws of a `jax.vmap` over keys. Convert each run on its own.
+    ImportError
+        If ArviZ is not installed.
 
     Notes
     -----
-    The tree has one dimension, `"sample"`, and no chains, so `arviz.summary` needs
-    `sample_dims=["sample"]` and `kind="stats"`: the default diagnostics compare chains.
+    The draws have no chains, so `arviz.summary` needs `sample_dims=["sample"]` and
+    `kind="stats"`.
 
     Examples
     --------
@@ -220,10 +211,8 @@ def inference_adapter(
 def mark_unconverged(converged: Array, value: Array) -> Array:
     """Return `value`, or a mark of the same type when a run did not converge.
 
-    A compiled run cannot raise, so the draws of a run that did not converge are replaced by
-    a mark. A site keeps the type that the model gives it: `jnp.where(converged, value, nan)`
-    would turn an integer site into floating point. The mark of a boolean or an unsigned
-    site is an ordinary value of the site, so `converged` is the test, not the draws.
+    A compiled run cannot raise, so it marks its draws instead. The mark of a boolean or an
+    unsigned site is an ordinary value, so test `converged` and not the draws.
 
     Parameters
     ----------
@@ -247,14 +236,14 @@ def mark_unconverged(converged: Array, value: Array) -> Array:
     return jnp.where(converged, value, jnp.asarray(missing, value.dtype))
 
 
-def minibatch_model(model: Callable[..., Any], model_trace: dict[str, Any]) -> Callable[..., Any]:
+def minibatch_model(model: Model, model_trace: dict[str, Any]) -> Model:
     """Return the model to evaluate with a fresh key, or one that raises when that is unsafe.
 
-    Two shapes of model give a wrong posterior with minibatches and no error. A discrete latent
-    site would be drawn from its prior instead of summed out. A latent site inside a subsampled
-    plate would meet other rows of the data at every step. For both, the returned model raises
-    `ValueError` when it is called. It does not raise here, because exact samplers handle the
-    same models correctly. `param` and `mutable` sites keep the value they have in the trace.
+    A minibatch gives a wrong posterior with a discrete latent site, which would be drawn from its
+    prior, and with a latent site inside a subsampled plate, which would meet other rows at every
+    step. The returned model then raises `ValueError` when it is called. This function does not
+    raise, because exact samplers handle the same models. `param` and `mutable` sites keep the
+    value that they have in the trace.
 
     Parameters
     ----------
@@ -309,8 +298,7 @@ def check_keywords(
 ) -> None:
     """Fail for a keyword that an entry does not take, and for a required one that is missing.
 
-    BlackJAX reports such a call when the sampler is built, which is inside the compiled run
-    and names a function the caller never called. The entries call this when they are built.
+    BlackJAX reports such a call only inside the compiled run.
 
     Parameters
     ----------
@@ -339,6 +327,7 @@ def check_keywords(
 
 
 def _reject(name: str, *args: Any, **kwargs: Any) -> None:
+    """Raise for the latent site `name`, whatever the model arguments."""
     msg = (
         "stochastic gradient samplers need continuous latent sites outside subsampled plates, "
         f"got {name!r}"
@@ -346,11 +335,9 @@ def _reject(name: str, *args: Any, **kwargs: Any) -> None:
     raise ValueError(msg)
 
 
-def _is_masked(fn: Any) -> bool:
-    # NumPyro drops `mask(True)` itself, so a mask in the chain of wrappers hides some density.
-    while not isinstance(fn, MaskedDistribution):
-        try:
-            fn = fn.base_dist
-        except AttributeError:
-            return False
-    return True
+def _is_masked(fn: Distribution | None) -> bool:
+    """Tell whether a mask hides some of the density of a distribution."""
+    # NumPyro drops `mask(True)` itself, so any mask among the wrappers hides something.
+    while fn is not None and not isinstance(fn, MaskedDistribution):
+        fn = getattr(fn, "base_dist", None)
+    return fn is not None

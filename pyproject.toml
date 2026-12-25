@@ -30,8 +30,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering",
 ]
-# The two libraries the package connects, and nothing else: jax comes with both. The lower
-# bounds are the oldest releases on which the test suite passes without changes to the code.
+# jax comes with both. The lower bounds are the oldest releases that pass the test suite.
 dependencies = [
     "blackjax>=1.7.0,<2",
     "numpyro>=0.22.0",
@@ -80,8 +79,9 @@ target-version = "py312"
 docstring-code-format = true
 
 [tool.ruff.lint]
-select = ["B", "D", "E", "F", "I", "RUF", "S", "UP", "W"]
+select = ["ANN", "B", "D", "D417", "E", "F", "I", "RUF", "S", "UP", "W"]
 ignore = [
+    "ANN401",
     "B008",
     "B904",
     "RUF001",
@@ -94,10 +94,12 @@ convention = "numpy"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = [
+    "ANN",
     "D",
     "S101",
 ]
 "docs/examples/*" = [
+    "ANN",
     "B018",
     "D103",
     "E402",
@@ -143,11 +145,9 @@ exclude_lines = [
 [tool.ty.environment]
 python-version = "3.12"
 
-# numpyro annotates `numpyro.sample` and `numpyro.deterministic` as returning
-# `jax.typing.ArrayLike` (a union with Python scalars), so indexing or passing a sampled value
-# to an Array-typed parameter is a diagnostic. BlackJAX types `AdaptationAlgorithm.run` without
-# `num_steps`. Models and BlackJAX calls in the tests and the example notebooks are written as
-# a user writes them, so the rules those two facts trigger are ignored there.
+# NumPyro types a sampled value as `ArrayLike`, and BlackJAX types `AdaptationAlgorithm.run`
+# without `num_steps`. Tests and notebooks are written as a user writes them, so the rules that
+# this triggers are ignored there.
 [[tool.ty.overrides]]
 include = ["tests/**", "docs/examples/**"]
 

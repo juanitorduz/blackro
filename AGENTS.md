@@ -4,19 +4,19 @@ Guidance for coding agents working in this repository.
 
 ## What this is
 
-`blackro` runs BlackJAX algorithms on NumPyro models: `blackro.<name>(model, ...)` stands for `blackjax.<name>(logdensity_fn, ...)`. NumPyro's maintainers do not want to carry a BlackJAX integration (pyro-ppl/numpyro#2124), so this package is the connecting layer. The modules have the names of BlackJAX's subpackages, and one module holds a whole family: `mcmc.py`, `sgmcmc.py`, `adaptation.py`, `vi.py`, `smc.py`, `ns.py`, with the shared helpers in `util.py` and the names in `names.py`.
+`blackro` runs BlackJAX algorithms on NumPyro models: `blackro.<name>(model, ...)` stands for `blackjax.<name>(logdensity_fn, ...)`. NumPyro's maintainers do not want to carry a BlackJAX integration (pyro-ppl/numpyro#2124), so this package is the connecting layer. The modules have the names of BlackJAX's subpackages, and one module holds a whole family: `mcmc.py`, `sgmcmc.py`, `adaptation.py`, `vi.py`, `smc.py`, `ns.py`, with the shared helpers in `util.py`, the names in `names.py` and the type aliases in `typing.py`.
 
-The design context lives in the module docstrings and in the example notebooks under `docs/examples/`; read the relevant ones before a non-trivial change. Two rules hold for every entry:
+The design context lives in this file, in the docstrings of the classes and in the example notebooks under `docs/examples/`; read the relevant ones before a non-trivial change. Two rules hold for every entry:
 
 - **Rule A: the model takes the place of the log density.** Every argument of BlackJAX keeps BlackJAX's name and goes to the place where BlackJAX takes it (constructor, `init`, `step`, the tuner). Everything after the model is keyword-only. Arguments that blackro adds (`num_draws`, `num_particles`, `max_iterations`, `latent`) are listed in the docstring of the entry.
 - **Rule B: an entry adapts inputs and outputs and never replaces BlackJAX's arithmetic.** blackro never writes a number of its own into a BlackJAX state and never puts one in the place of a number that BlackJAX computed, except to mark a failure (a `NaN` step size or log density after a collapsed tuner, marked draws of a run that did not converge). An algorithm that would need a repair to be correct gets no entry: `orbital_hmc`, `schrodinger_follmer` and `partial_posteriors_smc` have none, and `tests/test_package.py` lists the reason for each.
 
 There are two kinds of entry:
 
-- **MCMC and stochastic gradient samplers return a `BlackJAXKernel`** for `numpyro.infer.MCMC`. `adaptation` is `"default"`, `None` or a function `logdensity_fn -> AdaptationAlgorithm`. With the default tuner a keyword goes to every place that names it; the two exceptions per tuner (what it passes on, what it sets) are declared in the `_Tuner` table of `blackro/mcmc.py`, and `tests/test_mcmc.py` pins the table against BlackJAX's signatures.
+- **MCMC and stochastic gradient samplers return a `BlackJAXKernel`** for `numpyro.infer.MCMC`. `adaptation` is `"default"`, `None` or a function `logdensity_fn -> AdaptationAlgorithm`. With the default tuner a keyword goes to every place that names it; the two exceptions per tuner (what it passes on, what it sets) are declared in the `_Tuner` table of `blackro/mcmc.py`.
 - **Variational, SMC and nested sampling entries return an object with `run(rng_key, *model_args, **model_kwargs)`,** which returns a `NamedTuple` of arrays. `run` compiles nothing itself and works under `jax.jit` and `jax.vmap`.
 
-The decisions behind the kernel, which `blackro/mcmc.py` states as its contract:
+The decisions behind the kernel:
 
 - **One kernel class.** Every BlackJAX MCMC sampler is called as `algorithm(logdensity_fn, **parameters)` and returns an `init`/`step` pair. `BlackJAXKernel` relies only on that shape, so a sampler that is not in `blackjax` runs through it unchanged.
 - **NumPyro's `MCMC` runs the loop of an MCMC entry.** Chain methods, thinning, `extra_fields`, `Predictive`, pickling and the ArviZ converter come from NumPyro.
@@ -41,7 +41,7 @@ Dependencies: the package depends on `blackjax` and `numpyro` only (`jax` comes 
 - **A parameter is given once.** `BlackJAXKernel._build` passes the user's parameters, the static ones and the tuned ones as separate keyword arguments, so a duplicate is Python's own `TypeError`. Keep it that way: a merged dictionary would let one value win without a message.
 - **The one side effect in traced code:** `init` assigns `self._static` while `jax.jit` traces the adaptation, and stores the compiled function in `self._warmup`. `_static` is reset only when a new function is compiled. Keep the two together.
 - **Integer literals:** write integers with four or more digits with underscore separators: `1_000`, `10_000`.
-- **Names:** a fixed value that the package compares against, reads by name or passes on lives in `blackro/names.py` as a `Final` attribute of a plain class (`Field`, `Info`, `State`, `SiteType`, `Parameter`, `Tempering`) or as a module-level `Final` constant with an attribute docstring. Package code (`blackro/`, `scripts/`) never spells these values as literals, also not inside `==`, `in`, `hasattr` or `getattr`; `tests/test_names.py` enforces this with an AST walk that skips docstrings and `__all__`. Tests, notebooks, docstrings and the README keep the literals on purpose: they pin the values, which users type in `extra_fields`. `names.py` imports nothing from the package and is documented in the reference (section *Names*).
+- **Names:** a fixed value that the package compares against, reads by name or passes on lives in `blackro/names.py` as a `Final` attribute of a plain class (`Field`, `Info`, `State`, `SiteType`, `Parameter`, `Tempering`) or as a module-level `Final` constant with an attribute docstring. Package code (`blackro/`, `scripts/`) never spells these values as literals, also not inside `==`, `in`, `hasattr` or `getattr`; one test in `tests/test_package.py` checks it. Tests, notebooks, docstrings and the README keep the literals on purpose: they pin the values, which users type in `extra_fields`. `names.py` imports nothing from the package and is documented in the reference (section *Names*).
 
   Where a value goes depends on its kind:
 
@@ -53,16 +53,18 @@ Dependencies: the package depends on `blackjax` and `numpyro` only (`jax` comes 
   | BlackJAX parameter that an entry routes, sets or reads by name | `names.Parameter`, `names.Tempering` | `Parameter.STEP_SIZE` |
   | Number or seed that the code depends on | a module-level `Final` in `names.py` | `POSTPROCESS_SEED` |
   | Key of NumPyro's message protocol | a literal | `site["type"]` |
-  | Default of a public parameter | a literal in the signature | `target_acceptance_rate=0.8` |
+  | Default of a public parameter | a literal in the signature, or a constant of `names.py` when functions share it | `target_acceptance_rate=0.8` |
   | Parameter name or value inside an error message | a literal | `'cross_chain=True needs ...'` |
   | Number that follows from the line it is on | a literal | the three keys of `random.split(key, 3)` |
 
-- **No private imports across modules:** code under `blackro/` and `scripts/` never imports an underscore-prefixed `blackro` name from another module. When a helper is needed in a second module, give it a public name and list it in `reference:`. `tests/test_package.py` enforces the rule. Tests may import a private helper.
+- **No private imports across modules:** code under `blackro/` and `scripts/` never imports an underscore-prefixed `blackro` name from another module. When a helper is needed in a second module, give it a public name and list it in `reference:`. Tests may import a private helper.
+- **Type aliases:** a hint that repeats across functions gets an alias with an attribute docstring in `blackro/typing.py` (`Model`, `Position`, `Adaptation`, ...), listed in `reference:`. Use `PyTree` and not `Any` for a state or an info of BlackJAX.
+- **Comments** are one or two short lines, and only where the code cannot show the reason.
 
 ## Hard requirements
 
-- Every function (public and private) in `blackro/` and `scripts/` has complete input and return type hints, checked with `ty`; `tests/test_package.py` fails on a missing hint.
-- Every public function and class has a NumPy-style docstring (ruff `D`).
+- Every function (public and private) in `blackro/` and `scripts/` has complete input and return type hints, checked with `ty` and with ruff (`ANN`).
+- Every public function, method, property and class has a complete NumPy-style docstring: `Parameters`, `Returns` and, when it raises, `Raises` (ruff `D` and `D417`). A module docstring is a summary line and at most a few lines on what the module returns.
 - **Line length:** the formatter targets 99 characters, and `E501` only fires above 120. The 100 to 120 band is for lines the formatter cannot wrap (a trailing `# ty: ignore`, a long string literal); do not write new code past 99 on purpose.
 - The package uses plain type hints. It has no runtime type checking and no shape annotations (`beartype` and `jaxtyping` are not dependencies).
 - **Sampled values and `ty`:** NumPyro annotates `numpyro.sample` as returning `ArrayLike`, and BlackJAX types `AdaptationAlgorithm.run` without `num_steps`. `pyproject.toml` ignores the rules those two facts trigger under `tests/**` and `docs/examples/**`, and nothing else; write models and BlackJAX calls there as a user writes them. In `blackro/`, a `# ty: ignore[rule]` with the reason on the line above is the way to pass a BlackJAX type that is too narrow.
@@ -72,12 +74,14 @@ Dependencies: the package depends on `blackjax` and `numpyro` only (`jax` comes 
 For the tests, we use `pytest`. `make tests` runs the suite in parallel with pytest-xdist (`-n auto`); a plain `uv run pytest tests/test_foo.py` stays sequential for debugging.
 
 - **Both precisions.** CI runs the suite in single and in double precision (`JAX_ENABLE_X64=1 uv run pytest -n auto`). The fixtures in `tests/conftest.py` draw their data as `float32`, so the data and the reference numbers are the same in both modes; keep the dtype argument when you add a fixture.
-- **Statistical tests compare with a reference.** `REFERENCE` in `tests/conftest.py` holds the posterior means and standard deviations of the regression model from a long NumPyro NUTS run. `assert_matches_reference` checks a sampler against it. A new MCMC entry gets a row in `SAMPLERS` of `tests/test_mcmc.py`, and an entry with a default tuner a row in `ROUTES`. `tests/test_package.py` lists every public name of `blackjax` as an entry, a name without an entry and its reason, or a name that is no algorithm, so a new BlackJAX algorithm fails the suite until it is placed.
+- **Statistical tests compare with a reference.** `REFERENCE` in `tests/conftest.py` holds the posterior means and standard deviations of the regression model from a long NumPyro NUTS run. `assert_matches` checks a sampler against it. A new MCMC entry gets a row in `SAMPLERS` of `tests/test_mcmc.py`. A new BlackJAX algorithm fails `tests/test_package.py` until it has an entry or a reason in `WITHOUT_AN_ENTRY`.
 - **Every fixed bug gets the test that would have caught it,** named after the behavior, not the bug.
+- **Keep the suite small.** A test must be able to fail for a bug that a user would meet. Write no test that repeats a constant or a signature, checks a type with `isinstance`, checks what Python, NumPyro or BlackJAX does on its own (keyword-only arguments, thinning), or tests another test. Test code that entries share through one entry, not through all of them. A rule about the source belongs in ruff.
+- **Check that an option arrives.** Dropping an argument that a wrapper passes on by hand gives a valid run with other settings, and the statistical tests do not see it. Replace the BlackJAX function with a spy, as in `tests/test_adaptation.py`, or compare one value that the option changes.
 - **The ArviZ contract** is `tests/test_arviz.py`. It follows the ArviZ guide "Converting NumPyro objects to DataTree"; when the guide changes, change the test with it.
 - Do not add tests for notebook-specific claims: a test that compares the prose of one example notebook with its stored outputs breaks on every re-execution and checks no package behavior. `make notebooks` runs every notebook from top to bottom.
-- Test files carry no explanatory comments, full-line or trailing: a test says what it checks through its name and, when needed, its docstring. Keep only the directives tools read (`# ty: ignore[...]`, `# noqa`, `# pragma: no cover`).
-- `README.md` is a pytest doctest file (`--doctest-glob`): every `>>>` example in it runs in the suite, so keep the examples self-contained and prompt-formatted, and keep the blank line before each closing fence (without it pytest reads the fence as expected output). The README renders on three surfaces: GitHub, PyPI (`readme = "README.md"`) and the docs landing page (great-docs inlines it into `index.qmd`). Keep it short: a description and a few quickstart examples.
+- A test says what it checks through its name. Add a short comment only for a constant or a trick that the name does not explain.
+- `README.md` is a pytest doctest file (`--doctest-glob`): every `>>>` example in it runs in the suite, so keep the examples self-contained and prompt-formatted, and keep the blank line before each closing fence (without it pytest reads the fence as expected output). The README renders on three surfaces: GitHub, PyPI (`readme = "README.md"`) and the docs landing page (great-docs inlines it into `index.qmd`). Keep it short: a description, a few quickstart examples and the table of entries. Limits and gotchas go in the docstrings.
 
 ## Docstrings
 
@@ -96,13 +100,13 @@ The docs site renders docstrings as Quarto Markdown with great-docs (pinned to `
 
 The docs site is built with [great-docs](https://github.com/posit-dev/great-docs) (config in `great-docs.yml`) and published to https://juanitorduz.github.io/blackro/. Build it locally with `make docs` (or `make docs-preview`). Building the docs requires [Quarto](https://quarto.org/docs/get-started/), a system binary that is separate from the Python dependencies.
 
-The API reference is a curated list under the `reference:` section of `great-docs.yml`. **When you add, rename or remove a public function or class, update `reference:` accordingly.** `tests/test_docs_reference.py` fails if a public symbol is missing from the reference or if a listed name no longer exists.
+The API reference is a curated list under the `reference:` section of `great-docs.yml`. **When you add, rename or remove a public function or class, update `reference:` accordingly.** `tests/test_package.py` fails if a name of `blackro.__all__` is missing from the reference or if a listed name no longer exists.
 
 great-docs also generates the agent-facing files at build time (`skill.md`, `llms.txt`, `llms-full.txt`) from `pyproject.toml`, the `reference:` sections and the docstrings. The hand-maintained part is the `skill:` block of `great-docs.yml` (decision table, gotchas, best practices): **update it when a convention of this file or a limit in a docstring changes.**
 
 The site is not versioned yet. `scripts/build_docs.py` is the notebook part of the script of `numpyro_forecast`; port its release-snapshot part from there when a second release makes a stable and a development site worth having.
 
-The limits of the package are documented where a user meets them: in the `Notes` section of the docstring of the entry, and in those of `BlackJAXKernel`, `VI`, `keyed_minibatch` and `prior_and_likelihood` for what a family shares. A new limit goes there, not in the README.
+The limits of the package are documented where a user meets them: in the `Notes` section of the docstring of the entry, and in those of `BlackJAXKernel`, `VI`, `keyed_minibatch` and `prior_and_likelihood` for what a family shares. A new limit goes there, not in the README. State the limit and what to do about it, in one or two sentences: no bold lead, and no log of the benchmark that found it.
 
 ### Developing example notebooks
 
@@ -110,7 +114,7 @@ New example notebooks go in `docs/examples/`. The `.qmd` wrapper pages are gener
 
 Author notebooks with [jupytext](https://jupytext.readthedocs.io/) as a `py:percent` script, not by editing the `.ipynb` JSON: write `docs/examples/<name>.py` with `# %%` cell markers, then convert and execute it in one step with `uv run jupytext --to notebook --execute docs/examples/<name>.py`. Only the `.ipynb` is committed: delete the `.py` afterward. The committed notebook stores its outputs, so the docs build never re-executes it.
 
-Each notebook feeds the card grid on the Examples index page: set a short plain-text `description` in the notebook-level metadata (no Markdown, LaTeX or HTML special characters), and tag the code cell whose figure is the card thumbnail with a `thumbnail` cell tag. A jupytext round trip keeps the `description` only when the notebook metadata carries `jupytext.notebook_metadata_filter: description`, and keeps cell tags unless `cell_metadata_filter: -all` is set. **The thumbnail is a single landscape panel, about twice as wide as tall** (`figsize=(12, 6)`); `tests/test_build_docs.py` checks the description, the tag and the aspect ratio of every committed notebook.
+Each notebook feeds the card grid on the Examples index page: set a short plain-text `description` in the notebook-level metadata (no Markdown, LaTeX or HTML special characters), and tag the code cell whose figure is the card thumbnail with a `thumbnail` cell tag. A jupytext round trip keeps the `description` only when the notebook metadata carries `jupytext.notebook_metadata_filter: description`, and keeps cell tags unless `cell_metadata_filter: -all` is set. **The thumbnail is a single landscape panel, about twice as wide as tall** (`figsize=(12, 6)`). The docs build fails for a notebook without a description or without a tagged figure.
 
 In a notebook, call `numpyro.set_host_device_count(n)` before `import blackjax` and `import blackro`: BlackJAX starts the JAX backend at import, and the call has no effect after that.
 

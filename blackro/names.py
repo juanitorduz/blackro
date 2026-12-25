@@ -1,27 +1,6 @@
-"""Names and constants of the package, in one place.
+"""Names that blackro shares with NumPyro and BlackJAX, and the fixed numbers it uses.
 
-blackro connects two libraries, so most of its fixed values are names that one side defines and
-the other side reads: the NumPyro names that `~~blackro.mcmc.KernelState` answers to, the
-BlackJAX attributes that the kernel reads by name, and the NumPyro site types that the model
-checks match. They live here, so the names that the package reads through `getattr` and
-compares against change in one place when BlackJAX or NumPyro renames them.
-
-Each name is a `Final` string attribute of a plain class, never a `StrEnum` member: NumPyro and
-BlackJAX pass these values on as plain strings (`getattr`, trace keys, `extra_fields`), a `Final`
-attribute is a plain `str` at runtime, and `ty` still reports a typo such as `Field.DIVERGINGG`.
-The values are public API: users spell them in `extra_fields`, so they never change.
-
-Package code imports these constants instead of spelling the literals (also inside `==`, `in`,
-`hasattr` and `getattr`; `tests/test_names.py` enforces it). Tests, notebooks, docstrings and the
-README keep the literals on purpose: they pin the values. This module imports nothing from the
-package, so every module can import it without a cycle.
-
-What stays a literal:
-
-- a key of NumPyro's message protocol (`site["type"]`, `site["fn"]`),
-- the default of a public parameter (`target_acceptance_rate=0.8`),
-- a parameter name or a value inside an error message,
-- a number that follows from the line it is on (the three keys of a three-way split).
+Users type some of these names, for example in `extra_fields`, so the values do not change.
 """
 
 from typing import Final
@@ -124,6 +103,12 @@ class SiteType:
     MUTABLE: Final = "mutable"
 
 
+ADAPTATION_NUM_STEPS: Final = 1_000
+"""Default budget of `run` in the tuners of `blackro.adaptation`, as in BlackJAX's own tuners."""
+
+SMC_MIN_PARTICLES: Final = 2
+"""Smallest number of particles whose weights can be compared."""
+
 SAME_MATRIX_TOLERANCE: Final = 1e-3
 """Largest relative difference at which `covariance` and `cov_svd` of `mgrad_gaussian` agree."""
 
@@ -140,26 +125,17 @@ NS_VOLUME_PATHS: Final = 100
 """Simulated sequences of prior volumes per nested sampling run, BlackJAX's default of `shape`."""
 
 MCLMC_PRECONDITIONER_DIVISOR: Final = 3
-"""Divisor of the extra steps that BlackJAX's MCLMC tuner takes for the preconditioner.
-
-With `diagonal_preconditioning` the tuner adds one step for every three of its second stage.
-`~~blackro.adaptation.mclmc_adaptation()` counts them in its budget.
-"""
+"""With a preconditioner, BlackJAX's MCLMC tuner adds one step per three of its second stage."""
 
 ADJUSTED_MCLMC_MIN_STEPS: Final = 1.1
-"""Smallest `target_num_integration_steps` that BlackJAX's adjusted MCLMC tuner can reach.
+"""Smallest `target_num_integration_steps` of the adjusted MCLMC tuner, BlackJAX's `_AVG_FLOOR`.
 
-It is BlackJAX's `_AVG_FLOOR`: the tuner keeps the step size below the trajectory length
-divided by it, so below it the step size goes to zero.
+Below it, the step size of the tuner goes to zero.
 """
 
 
 class Parameter:
     """BlackJAX parameter names that the MCMC entries route, set or read by name.
-
-    An entry passes most keywords on without naming them. These are the ones with a place of
-    their own: a tuner returns them, BlackJAX takes them outside the constructor, or the entry
-    needs their value.
 
     Attributes
     ----------

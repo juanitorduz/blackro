@@ -1,41 +1,7 @@
-"""The NumPyro kernel that runs any BlackJAX sampler, and one entry per BlackJAX sampler.
+"""A NumPyro kernel for any BlackJAX sampler, and one entry per BlackJAX MCMC sampler.
 
-`blackro.<name>(model, ...)` stands for `blackjax.<name>(logdensity_fn, ...)` and returns a
-`BlackJAXKernel` for `numpyro.infer.MCMC`. The rules of every entry:
-
-- **BlackJAX's arguments keep BlackJAX's names,** and everything after the model is a keyword.
-- **`adaptation` is `"default"`, `None` or a function.** `nuts`, `hmc`, `mclmc`,
-  `adjusted_mclmc` and `adjusted_mclmc_dynamic` have a default tuner. Every other entry starts
-  with `adaptation=None` and takes fixed parameters. A function `logdensity_fn ->
-  AdaptationAlgorithm` is any adaptation, as for `BlackJAXKernel`.
-- **With the default tuner, a keyword goes to every place that names it.** The options of the
-  tuner go to the tuner, the parameters of the sampler to the sampler, and a keyword that both
-  take, such as `integrator`, to both. A parameter that the tuner sets cannot be given.
-- **A wrong call fails when the entry is built:** a keyword that BlackJAX does not have, a
-  required parameter that is missing, a parameter that the tuner sets, an unknown `adaptation`.
-
-The contract of the kernel, in the order a run meets it:
-
-- **Samplers and adaptations are BlackJAX's own.** A sampler is called as
-  `algorithm(logdensity_fn, **parameters)` and returns a `blackjax.base.SamplingAlgorithm`. An
-  adaptation is called as `adaptation(logdensity_fn)` and returns a
-  `blackjax.base.AdaptationAlgorithm`. Parameters keep BlackJAX's names.
-- **`num_warmup` is the budget of the adaptation.** The adaptation runs inside `init`, and the
-  loop of `numpyro.infer.MCMC` then skips `num_warmup` iterations. Without an adaptation,
-  `num_warmup` is ordinary burn-in.
-- **A parameter is given once.** A parameter that the user fixes and the adaptation also returns
-  raises `TypeError`. A setting that the adaptation does not return, such as `integrator`, goes to
-  both the sampler and the adaptation.
-- **Tuned arrays live in the state, one set per chain,** or one set that all chains share with
-  `cross_chain=True`. Everything else that an adaptation returns is a static setting and stays
-  on the kernel.
-- **NumPyro names outside, BlackJAX names inside.** `MCMC`, `Predictive` and ArviZ read `z`,
-  `diverging` and the other NumPyro names of `KernelState`; the BlackJAX objects are in `state`,
-  `info` and `parameters`.
-- **One density per kernel.** `MCMC` compiles the sampling loop once, so every chain and every
-  later run uses the log density that the first `init` built, with its values of `param` sites.
-  What follows from the model arguments of a run, such as the bounds of a support or a
-  subsampled plate, is read again in every `init`.
+`blackro.<name>(model, ...)` returns a `~~blackro.mcmc.BlackJAXKernel` that runs `blackjax.<name>`
+in `numpyro.infer.MCMC`.
 """
 
 import inspect
@@ -48,7 +14,7 @@ import blackjax
 import jax
 import jax.numpy as jnp
 import numpyro.distributions as dist
-from blackjax.base import AdaptationAlgorithm, SamplingAlgorithm
+from blackjax.base import SamplingAlgorithm
 from blackjax.mcmc.laplace_marginal import laplace_marginal_factory
 from jax import Array, lax, random, vmap
 from jax.flatten_util import ravel_pytree
@@ -75,18 +41,26 @@ from blackro.names import (
     SiteType,
     State,
 )
+from blackro.typing import (
+    Adaptation,
+    Algorithm,
+    InitStrategy,
+    LogDensityFn,
+    Model,
+    Position,
+    PyTree,
+    Sites,
+)
 from blackro.util import check_keywords, keywords, minibatch_model
 
 
 class KernelState(NamedTuple):
-    """What `numpyro.infer.MCMC` carries from step to step.
+    """State that `numpyro.infer.MCMC` carries from step to step.
 
-    The fields hold BlackJAX objects unchanged, so `extra_fields=("info.acceptance_rate",
-    "parameters.step_size")` works. The properties give the same values under the names that
-    NumPyro's own kernels use. ArviZ's NumPyro converter reads those names, so
-    `extra_fields=("num_steps", "energy")` and `arviz.from_numpyro(mcmc)` work as with
-    `numpyro.infer.NUTS`. A property raises `ValueError` when the sampler has no such
-    quantity, for example `energy` for a slice sampler.
+    The fields hold BlackJAX's objects, for example
+    `extra_fields=("info.acceptance_rate", "parameters.step_size")`. The properties give the
+    same values under NumPyro's names, which ArviZ's converter reads, for example
+    `extra_fields=("num_steps", "energy")`.
 
     Attributes
     ----------
@@ -102,24 +76,34 @@ class KernelState(NamedTuple):
         Key of the next step.
     """
 
-    state: Any
-    info: Any
+    state: PyTree
+    info: PyTree
     parameters: dict[str, Any]
     skip: Array
     rng_key: Array
 
     @property
-    def z(self) -> dict[str, Array]:
-        """Unconstrained position."""
+    def z(self) -> Position:
+        """Unconstrained position.
+
+        Returns
+        -------
+        Position
+            One unconstrained value per latent site.
+        """
         return self.state.position
 
     @property
     def diverging(self) -> Array:
         """Whether the last step diverged.
 
-        A sampler without the concept reports a state whose log density is not finite, as can
-        happen to BlackJAX's slice samplers in single precision. A lost chain shows the flag
-        in some of its later draws, not in all.
+        For a sampler without divergences, such as a slice sampler, the flag marks a state
+        whose log density is not finite.
+
+        Returns
+        -------
+        Array
+            Boolean scalar.
         """
         if hasattr(self.info, Info.NONANS):  # MCLMC reports the opposite: no failure
             return ~getattr(self.info, Info.NONANS)
@@ -132,8 +116,18 @@ class KernelState(NamedTuple):
     def potential_energy(self) -> Array:
         """Minus the log density in the sampler state; ArviZ stores its negative as `lp`.
 
-        `blackjax.elliptical_slice` and `blackjax.mgrad_gaussian` keep only the non-Gaussian
-        factor of the density in their state, so for them this is not the joint density.
+        For `blackjax.elliptical_slice` and `blackjax.mgrad_gaussian` this is not the full
+        density, because their state leaves out the reference Gaussian.
+
+        Returns
+        -------
+        Array
+            Scalar.
+
+        Raises
+        ------
+        ValueError
+            If the state of the sampler has no log density.
         """
         return -_read(self.state, State.LOGDENSITY, Field.POTENTIAL_ENERGY)
 
@@ -142,32 +136,69 @@ class KernelState(NamedTuple):
         """Hamiltonian energy that BlackJAX reports for the last transition (HMC family).
 
         For `blackjax.hmc` this is the energy of the proposal, also when the step is rejected.
-        NumPyro reports the energy of the state the chain keeps, so the energy diagnostics of a
-        badly tuned `hmc` run look worse here than with `numpyro.infer.HMC`.
+        `numpyro.infer.HMC` reports the energy of the state that the chain keeps.
+
+        Returns
+        -------
+        Array
+            Scalar.
+
+        Raises
+        ------
+        ValueError
+            If the sampler reports no energy, for example a slice sampler.
         """
         return _read(self.info, Info.ENERGY, Field.ENERGY)
 
     @property
     def num_steps(self) -> Array:
-        """Integration steps of the last transition; ArviZ derives `tree_depth` from it."""
+        """Integration steps of the last transition; ArviZ derives `tree_depth` from it.
+
+        Returns
+        -------
+        Array
+            Integer scalar.
+
+        Raises
+        ------
+        ValueError
+            If the sampler reports no integration steps.
+        """
         return _read(self.info, Info.NUM_INTEGRATION_STEPS, Field.NUM_STEPS)
 
     @property
     def accept_prob(self) -> Array:
-        """Acceptance rate of the last transition."""
+        """Acceptance rate of the last transition.
+
+        Returns
+        -------
+        Array
+            Scalar between 0 and 1.
+
+        Raises
+        ------
+        ValueError
+            If the sampler reports no acceptance rate.
+        """
         return _read(self.info, Info.ACCEPTANCE_RATE, Field.ACCEPT_PROB)
 
     @property
     def adapt_state(self) -> dict[str, Any]:
-        """The tuned parameters, so that `extra_fields=("adapt_state.step_size",)` works."""
+        """Tuned parameters under NumPyro's name, as in `extra_fields=("adapt_state.step_size",)`.
+
+        Returns
+        -------
+        dict
+            The field `parameters`.
+        """
         return self.parameters
 
 
 class BlackJAXKernel(MCMCKernel):
     """Run any BlackJAX MCMC sampler with `numpyro.infer.MCMC`.
 
-    `num_warmup` of `MCMC` is the budget of the adaptation. Without an adaptation it is
-    ordinary burn-in.
+    `num_warmup` of `MCMC` is the number of steps that the adaptation spends. Without an
+    adaptation it is burn-in.
 
     Parameters
     ----------
@@ -194,38 +225,27 @@ class BlackJAXKernel(MCMCKernel):
 
     Notes
     -----
-    - **Fixed parameters need a sensible start.** With a hand-set step size, pass `init_params`
-      near the mode to `MCMC.run`: a step size that fits the mode is too large in the tails,
-      and a chain that starts there can stay frozen.
-    - **Warmup draws are not available.** `collect_warmup=True` returns copies of the state
-      after the adaptation. NumPyro's progress bar does not show the adaptation;
-      `with blackjax.progress_bar(): mcmc.run(...)` does, and it needs the extra
-      `blackjax[progress]`.
-    - **Parallel chains on a CPU.** Call `numpyro.set_host_device_count(n)` before importing
-      `blackjax` or `blackro`: BlackJAX starts the JAX backend at import, and the call has no
-      effect after that. `chain_method="vectorized"` needs no such call.
-    - **Compilation.** The adaptation and the sampling loop are two compiled programs, so a
-      run compiles about twice as long as NumPyro's own NUTS. Chains of one run share them.
-      Every call of `MCMC.run` compiles the adaptation again, also with the same data and
-      with `jit_model_args=True`.
-    - **The whole adaptation is compiled.** A tuner that converts a traced value in Python
-      cannot run here, for example `blackjax.mclmc_lrd_warmup`.
-    - **Continuation.** To continue from `mcmc.last_state`, use the same kernel object or
-      pickle the whole `MCMC` object: static settings and the model's density are on the
-      kernel, not in the state. A fresh kernel raises with `num_warmup=0`. With
-      `num_warmup > 0` it does not raise: it runs its own adaptation and continues the saved
-      state with its own static settings.
-    - **Cross-chain adaptations need starts near the posterior.** From the default starts,
-      MEADS can fail in every chain and ChEES can leave single chains stuck. Pass `init_params`
-      that are near the posterior and differ across chains.
-    - **Chain methods agree in distribution.** Draw by draw they can differ after a long
-      warmup, as with NumPyro's own NUTS.
-    - **`param` sites keep the value of the first run** on a kernel, as in NumPyro's HMC.
-    - **`numpyro.prng_key()` in a model** gives one fixed draw for an exact sampler, as with
-      NumPyro's own kernels.
-    - **A sampler must keep one position per latent site.** `blackjax.orbital_hmc` and the
-      Laplace samplers do not, so they raise here. The Laplace samplers have entries that add
-      the missing sites, for example `~~blackro.mcmc.laplace_hmc()`.
+    - With a hand-set step size, pass `init_params` near the mode to `MCMC.run`. A step size
+      that fits the mode is too large in the tails, and a chain that starts there can freeze.
+    - `collect_warmup=True` returns copies of the state after the adaptation. NumPyro's
+      progress bar does not cover the adaptation. `with blackjax.progress_bar(): mcmc.run(...)`
+      does, and needs the extra `blackjax[progress]`.
+    - For parallel chains on a CPU, call `numpyro.set_host_device_count(n)` before you import
+      `blackjax` or `blackro`, because BlackJAX starts the JAX backend at import.
+    - The adaptation and the sampling loop are two compiled programs. The chains of a run share
+      them, and every call of `MCMC.run` compiles the adaptation again.
+    - An adaptation that converts a traced value in Python cannot run here, for example
+      `blackjax.mclmc_lrd_warmup`.
+    - To continue from `mcmc.last_state`, use the same kernel object or pickle the whole `MCMC`
+      object, because the kernel holds the static settings and the density of the model. A
+      fresh kernel raises with `num_warmup=0`. With `num_warmup > 0` it runs its own adaptation
+      and continues the saved state with its own static settings.
+    - MEADS and ChEES need `init_params` that are near the posterior and differ across chains.
+    - As in NumPyro's own kernels, `param` sites keep the value of the first run, and
+      `numpyro.prng_key()` in a model gives an exact sampler one fixed draw.
+    - The sampler must keep one position per latent site. `blackjax.orbital_hmc` does not, so
+      it raises. The Laplace samplers have entries that add the missing sites, for example
+      `~~blackro.mcmc.laplace_hmc()`.
 
     Examples
     --------
@@ -237,15 +257,15 @@ class BlackJAXKernel(MCMCKernel):
     mcmc.run(random.key(0), x, y)
     ```
 
-    Another adaptation for NUTS. BlackJAX's window, low-rank, staged and Pathfinder adaptations
-    fit through `functools.partial`:
+    NUTS with another adaptation. The window, staged and Pathfinder adaptations of BlackJAX are
+    passed the same way:
 
     ```python
     low_rank = partial(blackjax.window_adaptation_low_rank, blackjax.nuts)
     kernel = BlackJAXKernel(model, blackjax.nuts, low_rank)
     ```
 
-    MEADS fits the same way. It tunes all chains together, and their number is divisible by 4:
+    MEADS tunes all chains together. Their number must be divisible by 4:
 
     ```python
     meads = partial(blackjax.meads_adaptation, num_chains=32)
@@ -256,8 +276,7 @@ class BlackJAXKernel(MCMCKernel):
     mcmc.run(random.key(0), x, y, init_params=starts_near_the_posterior)
     ```
 
-    ChEES, another cross-chain adaptation, takes more arguments than the others, so
-    `~~blackro.adaptation.chees_adaptation()` wraps it:
+    ChEES goes through `~~blackro.adaptation.chees_adaptation()`:
 
     ```python
     chees = partial(blackro.chees_adaptation, num_chains=32, step_size=0.1, optim=optax.adam(0.02))
@@ -274,12 +293,12 @@ class BlackJAXKernel(MCMCKernel):
 
     def __init__(
         self,
-        model: Callable[..., Any],
-        algorithm: Callable[..., SamplingAlgorithm],
-        adaptation: Callable[..., AdaptationAlgorithm] | None = None,
+        model: Model,
+        algorithm: Algorithm,
+        adaptation: Adaptation | None = None,
         *,
         cross_chain: bool = False,
-        init_strategy: Callable[..., Any] = init_to_uniform,
+        init_strategy: InitStrategy = init_to_uniform,
         validate_grad: bool = True,
         **parameters: Any,
     ) -> None:
@@ -303,16 +322,16 @@ class BlackJAXKernel(MCMCKernel):
 
     def _logdensity_fn(
         self, model_args: tuple[Any, ...], model_kwargs: dict[str, Any] | None
-    ) -> Callable[..., Array]:
+    ) -> LogDensityFn:
         """Return the log density for these model arguments; with a key it is a random estimate."""
         model_kwargs = model_kwargs or {}
         potential_fn = self._potential_fn_gen(*model_args, **model_kwargs)
 
-        def logdensity_fn(z: dict[str, Array], rng_key: Array | None = None) -> Array:
+        def logdensity_fn(z: Position, rng_key: Array | None = None) -> Array:
             if rng_key is None:
                 return -potential_fn(z)
-            # `potential_fn` pins `numpyro.prng_key()` to a constant, so evaluate the model itself.
-            # Keys for subsampled plates only: a latent site that `z` lacks must stay an error.
+            # `potential_fn` pins `numpyro.prng_key()` to a constant, so evaluate the model.
+            # Seed the plates only: a latent site that `z` lacks must stay an error.
             model = seed(self._stochastic_model, rng_key, hide_types=[SiteType.SAMPLE])
             return -potential_energy(model, model_args, model_kwargs, z)
 
@@ -332,7 +351,7 @@ class BlackJAXKernel(MCMCKernel):
         self,
         rng_key: Array,
         num_warmup: int,
-        init_params: dict[str, Array] | None,
+        init_params: Position | None,
         model_args: tuple[Any, ...],
         model_kwargs: dict[str, Any] | None,
     ) -> KernelState:
@@ -361,6 +380,10 @@ class BlackJAXKernel(MCMCKernel):
         ValueError
             If `cross_chain=True`, an adaptation runs and the keys are not batched, or if the
             sampler does not keep one position per latent site.
+        TypeError
+            If a parameter is missing, or if the adaptation also returns it.
+        RuntimeError
+            If NumPyro finds no start with a finite log density and gradient.
         AttributeError
             If the state of the sampler has no `position`.
         """
@@ -381,8 +404,7 @@ class BlackJAXKernel(MCMCKernel):
             model_kwargs=model_kwargs,
             validate_grad=self._validate_grad,
         )
-        # `MCMC` compiles `sample` once, so every chain and every later run must use the density
-        # of the first `init`, which holds the values of `param` sites.
+        # `MCMC` compiles `sample` once, so chains and later runs reuse the first density.
         if self._potential_fn_gen is None:
             self._potential_fn_gen = model_info.potential_fn
             self._fixed_sites = {
@@ -390,15 +412,14 @@ class BlackJAXKernel(MCMCKernel):
                 for name, site in model_info.model_trace.items()
                 if site["type"] in (SiteType.PARAM, SiteType.MUTABLE)
             }
-        # Supports and plates follow the model arguments of this run, so the map back to the
-        # sites and the minibatch check are built again, as NumPyro's HMC does for the former.
+        # Supports and plates depend on the model arguments, so read them again in every run.
         self._postprocess_fn_gen = model_info.postprocess_fn
         trace_of_this_run = {**model_info.model_trace, **self._fixed_sites}
         self._stochastic_model = minibatch_model(self.model, trace_of_this_run)
         self._sample_fn = self.sample
         z = model_info.param_info.z if init_params is None else init_params
 
-        def warmup(key: Array, z: dict[str, Array]) -> tuple[Any, dict[str, Any]]:
+        def warmup(key: Array, z: Position) -> tuple[PyTree, dict[str, Any]]:
             if self._adaptation is None or not adapt:
                 return self._build({}, model_args, model_kwargs).init(z, key), {}
             adaptation: Any = self._adaptation(self._logdensity_fn(model_args, model_kwargs))
@@ -410,37 +431,35 @@ class BlackJAXKernel(MCMCKernel):
                 state = self._build(tuned, model_args, model_kwargs).init(state, key)
             return state, tuned
 
-        def start(state: Any, tuned: dict[str, Any], key: Array) -> KernelState:
+        def start(state: PyTree, tuned: dict[str, Any], key: Array) -> KernelState:
             step = self._build(tuned, model_args, model_kwargs).step
             stepped, info = jax.eval_shape(step, key, state)
-            # Some samplers start with Python numbers in the state: give them the step's dtypes.
+            # Some samplers start with Python numbers in the state: use the dtypes of the step.
             state = jax.tree.map(lambda leaf, new: jnp.asarray(leaf, new.dtype), state, stepped)
             info = jax.tree.map(lambda leaf: jnp.zeros(leaf.shape, leaf.dtype), info)
             if hasattr(info, Info.NONANS):  # MCLMC: zeros would read as "the step failed"
                 info = info._replace(**{Info.NONANS: ~getattr(info, Info.NONANS)})
             return KernelState(state, info, tuned, jnp.asarray(num_warmup if adapt else 0), key)
 
-        def run(key_warmup: Array, z: dict[str, Array], key_chain: Array) -> KernelState:
+        def run(key_warmup: Array, z: Position, key_chain: Array) -> KernelState:
             if not batched:
                 return start(*warmup(key_warmup, z), key_chain)
             if self._cross_chain and adapt:
                 state, tuned = warmup(key_warmup[0], z)
-                in_axes = (0, None, 0)
+                in_axes = (0, None, 0)  # one state and key per chain, shared tuned values
                 return vmap(start, in_axes, axis_size=len(key_chain))(state, tuned, key_chain)
             return vmap(lambda kw, z, kc: start(*warmup(kw, z), kc))(key_warmup, z, key_chain)
 
-        # Compiled, so that XLA drops the per-step adaptation history nobody reads, and so that
-        # a value that depends on the data can only leave the adaptation as an array.
-        # Sequential chains call `init` once each with the same argument objects: they share one
-        # compiled function. `MCMC.run` builds new objects, so a new run compiles again. The
-        # stored arguments keep their ids alive.
+        # Compiled, so a value that depends on the data can only leave as an array.
+        # Sequential chains pass the same argument objects, so they share it by their ids.
         run_id = (id(model_args), id(model_kwargs), num_warmup, batched)
         if self._warmup[0] != run_id:
             self._static = {}
+            # Storing the arguments keeps their ids unique.
             self._warmup = (run_id, jax.jit(run), model_args, model_kwargs)
         state = self._warmup[1](key_warmup, z, key_chain)
         if self._max_tree_depth is not None:
-            # An adaptation of the caller can return the depth; `_static` holds it then.
+            # An adaptation of the caller can return the depth.
             depth = self._static.get(Parameter.MAX_NUM_DOUBLINGS, self._max_tree_depth)
             self._max_tree_depth = depth
         if jax.tree.structure(state.z) != jax.tree.structure(model_info.param_info.z):
@@ -487,7 +506,7 @@ class BlackJAXKernel(MCMCKernel):
 
     def postprocess_fn(
         self, model_args: tuple[Any, ...], model_kwargs: dict[str, Any] | None
-    ) -> Callable[..., dict[str, Array]]:
+    ) -> Callable[[Position], Sites]:
         """Return the map from the unconstrained position to the sites of the model.
 
         Parameters
@@ -504,7 +523,7 @@ class BlackJAXKernel(MCMCKernel):
             deterministic sites.
         """
         constrain = self._postprocess_fn_gen(*model_args, **(model_kwargs or {}))
-        # Keys for subsampled plates only: a missing latent site must stay an error.
+        # Seed the plates only: a missing latent site must stay an error.
         return seed(constrain, POSTPROCESS_SEED, hide_types=[SiteType.SAMPLE])
 
     def __getstate__(self) -> dict[str, Any]:
@@ -513,23 +532,22 @@ class BlackJAXKernel(MCMCKernel):
 
 
 class _Tuner(NamedTuple):
-    """The default adaptation of an entry, and what follows from it for the keywords.
+    """The default adaptation of an entry.
 
-    A keyword of the entry goes to every place that names it: to the tuner, to the sampler, or
-    to both, as `integrator` does. Two groups are exceptions, and they are declared here.
+    A keyword of the entry goes to every function that names it: the tuner, the sampler or
+    both. The two fields after the tuner are the exceptions.
 
     Attributes
     ----------
     adaptation
         Called as `adaptation(logdensity_fn, **keywords)`.
     passed_on
-        Keywords of the sampler that the tuner hands to its own kernel and returns. They go to
-        the tuner only: the sampler gets them back from it.
+        Keywords of the sampler that go to the tuner only, which returns them.
     tuned
         Parameters of the sampler that the tuner sets. A call that fixes one of them raises.
     """
 
-    adaptation: Callable[..., AdaptationAlgorithm]
+    adaptation: Adaptation
     passed_on: frozenset[str]
     tuned: frozenset[str]
 
@@ -557,10 +575,10 @@ _ADJUSTED_MCLMC_DYNAMIC = _Tuner(
 
 
 def nuts(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Literal["default"] | Callable[..., AdaptationAlgorithm] | None = "default",
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Literal["default"] | Adaptation | None = "default",
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -597,18 +615,17 @@ def nuts(
     Raises
     ------
     TypeError
-        If a keyword is not one of BlackJAX's, for example NumPyro's `target_accept_prob`; if
-        the default adaptation sets it, as `step_size`; or if a required one is missing.
+        If a keyword is not one of BlackJAX's, a required one is missing, or the default
+        adaptation sets it, for example `step_size`.
     ValueError
         If `adaptation` is something else, or `cross_chain=True` with the default adaptation.
 
     Notes
     -----
-    - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the step size.
-    - **Where a keyword goes with the default adaptation.** `integrator` goes to the
-      adaptation and to the sampler, so both use the same one. `max_num_doublings` goes to the
-      adaptation, which returns it. `divergence_threshold` reaches the sampler only: the
-      window adaptation has no place for it and tunes with BlackJAX's default.
+    - `MCMC` must run with `num_warmup > 0` when an adaptation sets the step size.
+    - With the default adaptation, `integrator` goes to the adaptation and to the sampler.
+      `divergence_threshold` goes to the sampler only, and the window adaptation tunes with
+      BlackJAX's default.
 
     Examples
     --------
@@ -636,7 +653,6 @@ def nuts(
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     kernel = _entry(nuts, _NUTS, *options)
     default = inspect.signature(blackjax.nuts.differentiable).parameters
-    # ArviZ reads this attribute of a NumPyro kernel to flag saturated trees.
     kernel._max_tree_depth = parameters.get(
         Parameter.MAX_NUM_DOUBLINGS, default[Parameter.MAX_NUM_DOUBLINGS].default
     )
@@ -644,10 +660,10 @@ def nuts(
 
 
 def hmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Literal["default"] | Callable[..., AdaptationAlgorithm] | None = "default",
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Literal["default"] | Adaptation | None = "default",
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -680,29 +696,32 @@ def hmc(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, a required one is missing, or the default
+        adaptation sets it.
+    ValueError
+        If `adaptation` is something else, or `cross_chain=True` with the default adaptation.
+
     Notes
     -----
-    - **With the default adaptation the chain can stand still, with no divergence and an
-      acceptance rate near 1.** The adaptation sets the step size and the caller the number of
-      steps. Where their product is near a full period of the posterior (2 pi in the tuned
-      metric), the trajectory returns to its start. On the regression model of the tests,
-      8 steps gave an effective sample size as low as 6, and 2, 3 and 6 steps none below 300.
-      Check the effective sample size, change `num_integration_steps`, or use
-      `~~blackro.mcmc.nuts()`.
-    - **Where a keyword goes with the default adaptation.** `integrator` goes to the
-      adaptation and to the sampler. `num_integration_steps` goes to the adaptation, which
-      returns it. `divergence_threshold` and `build_proposal` reach the sampler only.
-    - `energy` is the energy of the proposal, also when the step is rejected.
+    - The chain can stand still with an acceptance rate near 1 when `num_integration_steps`
+      times the tuned step size is close to a full period of the posterior (2 pi in the tuned
+      metric), because the trajectory then ends where it started. Check the effective sample
+      size, and change `num_integration_steps` or use `~~blackro.mcmc.nuts()`.
+    - With the default adaptation, `integrator` goes to the adaptation and to the sampler, and
+      `divergence_threshold` and `build_proposal` go to the sampler only.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(hmc, _HMC, *options)
 
 
 def mclmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Literal["default"] | Callable[..., AdaptationAlgorithm] | None = "default",
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Literal["default"] | Adaptation | None = "default",
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -738,33 +757,36 @@ def mclmc(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, a required one is missing, or the default
+        adaptation sets it.
+    ValueError
+        If `adaptation` is something else, or `cross_chain=True` with the default adaptation, or
+        if the default adaptation rejects the value of an option.
+
     Notes
     -----
-    - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-    - **The adaptation is also the burn-in.** Standardize the data or start near the mode
+    - `MCMC` must run with `num_warmup > 0` when an adaptation sets the parameters.
+    - The adaptation is also the burn-in, so standardize the data or start near the mode
       (`init_strategy=init_to_value(...)`). On unstandardized data the adaptation can collapse.
-      A step size of exactly zero or NaN is reported as a divergence at every draw. A tiny
-      positive step size is not: in double precision a chain stood still at a step size of
-      1e-15 with no divergence.
-    - **Zero divergences do not mean that the chain moved or converged.** With a short
-      `num_warmup`, or with posterior scales that differ by orders of magnitude, the draws can
-      be wrong while no step fails. Check `r_hat` and the effective sample size over several
-      chains.
-    - **Where a keyword goes with the default adaptation.** `integrator` goes to the
-      adaptation and to the sampler. `desired_energy_var_max_ratio` reaches the sampler only,
-      and BlackJAX measures it against its own energy variance of 5e-4, not against the
-      `desired_energy_var` of the same call: with a ratio of 4 the sampler rejected 4% of the
-      steps at a `desired_energy_var` of 5e-4 and 48% at 5e-2, and reported no divergence.
+      A step size of zero or NaN is reported as a divergence at every draw, and a tiny one is
+      not reported. Check `r_hat` and the effective sample size over several chains.
+    - With the default adaptation, `integrator` goes to the adaptation and to the sampler.
+      `desired_energy_var_max_ratio` goes to the sampler only, where BlackJAX multiplies it by
+      its own energy variance of 5e-4 and not by the `desired_energy_var` of the call. A step
+      that it rejects repeats the last draw and is not reported as a divergence.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(mclmc, _MCLMC, *options)
 
 
 def adjusted_mclmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Literal["default"] | Callable[..., AdaptationAlgorithm] | None = "default",
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Literal["default"] | Adaptation | None = "default",
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -794,29 +816,34 @@ def adjusted_mclmc(
         `~~blackro.adaptation.adjusted_mclmc_adaptation()`, such as
         `target_num_integration_steps`; and `integrator`, `divergence_threshold` and
         `L_proposal_factor` of `blackjax.adjusted_mclmc`. Otherwise the parameters of
-        `blackjax.adjusted_mclmc`, of which `step_size` is required with `adaptation=None`.
+        `blackjax.adjusted_mclmc`, of which `step_size` and `integration_steps_params`, for
+        example `(3,)`, are required with `adaptation=None`.
 
     Returns
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, a required one is missing, or the default
+        adaptation sets it.
+    ValueError
+        If `adaptation` is something else, or `cross_chain=True` with the default adaptation, or
+        if the default adaptation rejects the value of an option.
+
     Notes
     -----
-    - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-    - **Standardize the data.** On a regression whose covariate had mean 50, the adaptation
-      spent 45,323 integration steps per transition where the target was 2, and a compiled
-      loop cannot be interrupted.
-    - **Zero divergences do not mean that the chain moved.** A failed adaptation is reported
-      as a divergence at every draw only when its step size is zero or NaN. With 10 warmup
-      steps some chains kept one value for the whole run with no divergence. Check `r_hat`
-      and the effective sample size over several chains.
-    - **Where a keyword goes with the default adaptation.** `integrator` and
-      `L_proposal_factor` go to the adaptation and to the sampler, so both run the same
-      kernel. `divergence_threshold` reaches the sampler only: BlackJAX's tuner does not read
-      the flag. The adaptation sets the number of integration steps, so
-      `integration_steps_params` and `num_integration_steps` cannot be given.
-    - **`target_num_integration_steps` must be a whole number** for this sampler. For another
+    - `MCMC` must run with `num_warmup > 0` when an adaptation sets the parameters.
+    - Standardize the data. Without it, the adaptation can take tens of thousands of
+      integration steps per transition, and a compiled loop cannot be interrupted.
+    - A failed adaptation is reported as a divergence at every draw when its step size is zero
+      or NaN. A tiny step size is not reported, so check `r_hat` and the effective sample size
+      over several chains.
+    - With the default adaptation, `integrator` and `L_proposal_factor` go to the adaptation and
+      to the sampler, and `divergence_threshold` goes to the sampler only.
+    - `target_num_integration_steps` must be a whole number for this sampler. For another
       value use `~~blackro.mcmc.adjusted_mclmc_dynamic()`.
 
     Examples
@@ -836,10 +863,10 @@ def adjusted_mclmc(
 
 
 def adjusted_mclmc_dynamic(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Literal["default"] | Callable[..., AdaptationAlgorithm] | None = "default",
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Literal["default"] | Adaptation | None = "default",
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -877,26 +904,32 @@ def adjusted_mclmc_dynamic(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, a required one is missing, or the default
+        adaptation sets it.
+    ValueError
+        If `adaptation` is something else, or `cross_chain=True` with the default adaptation, or
+        if the default adaptation rejects the value of an option.
+
     Notes
     -----
-    - **`MCMC` must run with `num_warmup > 0`** when an adaptation sets the parameters.
-    - **Standardize the data, and check that the chain moved,** as for
+    - `MCMC` must run with `num_warmup > 0` when an adaptation sets the parameters.
+    - Standardize the data and check the effective sample size, as for
       `~~blackro.mcmc.adjusted_mclmc()`.
-    - **Where a keyword goes with the default adaptation.** `integrator` and
-      `L_proposal_factor` go to the adaptation and to the sampler. The adaptation sets how the
-      number of integration steps is drawn, so `integration_steps_fn` and
-      `integration_steps_params` cannot be given. `divergence_threshold` and
-      `next_random_arg_fn` reach the sampler only.
+    - With the default adaptation, `integrator` and `L_proposal_factor` go to the adaptation and
+      to the sampler. `divergence_threshold` and `next_random_arg_fn` go to the sampler only.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(adjusted_mclmc_dynamic, _ADJUSTED_MCLMC_DYNAMIC, *options)
 
 
 def mhmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -924,16 +957,23 @@ def mhmc(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(mhmc, None, *options)
 
 
 def dhmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -962,20 +1002,27 @@ def dhmc(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
+
     Notes
     -----
-    `~~blackro.adaptation.chees_adaptation()` tunes this sampler over many chains: pass it
-    as `adaptation` with `cross_chain=True`.
+    `~~blackro.adaptation.chees_adaptation()` tunes this sampler over many chains. Pass it as
+    `adaptation` with `cross_chain=True`.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(dhmc, None, *options)
 
 
 def dmhmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1004,16 +1051,23 @@ def dmhmc(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(dmhmc, None, *options)
 
 
 def rmhmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1040,16 +1094,23 @@ def rmhmc(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(rmhmc, None, *options)
 
 
 def ghmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1078,20 +1139,27 @@ def ghmc(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
+
     Notes
     -----
-    `blackjax.meads_adaptation` tunes this sampler over many chains: pass it as `adaptation`
-    with `cross_chain=True`, as the examples of `~~blackro.mcmc.BlackJAXKernel` show.
+    `blackjax.meads_adaptation` tunes this sampler over many chains. Pass it as `adaptation`
+    with `cross_chain=True`, as in the examples of `~~blackro.mcmc.BlackJAXKernel`.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(ghmc, None, *options)
 
 
 def mala(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1117,16 +1185,23 @@ def mala(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(mala, None, *options)
 
 
 def barker(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1153,16 +1228,23 @@ def barker(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(barker, None, *options)
 
 
 def rmh(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1189,16 +1271,23 @@ def rmh(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(rmh, None, *options)
 
 
 def irmh(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1225,16 +1314,23 @@ def irmh(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(irmh, None, *options)
 
 
 def additive_step_random_walk(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1263,16 +1359,23 @@ def additive_step_random_walk(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(additive_step_random_walk, None, *options)
 
 
 def slice_sampling(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1300,26 +1403,31 @@ def slice_sampling(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
+
     Notes
     -----
     - The sampler needs no gradient. On a model that JAX cannot differentiate in reverse mode,
       pass `validate_grad=False`.
-    - **A chain can be lost in single precision.** In one run of 20,000 draws the log density
-      of the state became minus infinity at draw 18,862 and the chain never came back; the
-      same key in double precision was fine. A draw whose state has no finite log density is
-      reported as `diverging`: 15 of the 1,138 draws after the loss were.
-    - **A negative `width` did not return in 90 seconds:** BlackJAX does not check it, and a
-      compiled loop cannot be interrupted.
+    - In single precision a chain can get stuck at a point without a finite log density. Some of
+      its later draws are then reported as `diverging`.
+    - `width` must be positive. BlackJAX does not check it, and a negative value can loop
+      without end.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(slice_sampling, None, *options)
 
 
 def coordinate_slice(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1349,20 +1457,26 @@ def coordinate_slice(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
+
     Notes
     -----
-    A chain can be lost in single precision, as for `~~blackro.mcmc.slice_sampling()`. A draw
-    whose state has no finite log density is reported as `diverging`.
+    In single precision a chain can get stuck, as for `~~blackro.mcmc.slice_sampling()`.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(coordinate_slice, None, *options)
 
 
 def gist_step_size(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1390,16 +1504,23 @@ def gist_step_size(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(gist_step_size, None, *options)
 
 
 def gist_trajectory_length(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1429,27 +1550,33 @@ def gist_trajectory_length(
     -------
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(gist_trajectory_length, None, *options)
 
 
 def laplace_hmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
     latent: str | Sequence[str],
-    theta_init: dict[str, Array] | None = None,
+    theta_init: Position | None = None,
     optimizer_kwargs: dict[str, Any] | None = None,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
 ) -> BlackJAXKernel:
     """Run `blackjax.laplace_hmc` on a NumPyro model.
 
-    HMC runs on some latent sites, and a Laplace approximation
-    marginalizes the others.
+    HMC runs on some latent sites, and a Laplace approximation marginalizes the others.
 
     Parameters
     ----------
@@ -1482,23 +1609,27 @@ def laplace_hmc(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function, `latent` is empty, or `theta_init` does
+        not have one start per site in `latent`.
+
     Notes
     -----
-    - **The chain holds the other sites only.** `inverse_mass_matrix` has one entry per
-      unconstrained value of the sites that are not in `latent`.
-    - **The draws of the sites in `latent` come from a Gaussian approximation,** one draw per
-      step from BlackJAX's `sample_theta`. Each site matches the posterior where its
-      conditional is close to Gaussian. A quantity computed from many of them can still be
-      off: on a model with 30 Poisson counts their mean was 0.5 posterior standard deviations
-      off. With a Gaussian likelihood the approximation is exact.
-    - **Do not use `Predictive` to get the sites in `latent`.** It would draw them from the
-      prior. They are in `mcmc.get_samples()`.
-    - **`info.lbfgs_converged` reads 0 on ordinary models.** BlackJAX sets it when the gradient
-      norm is at most `gtol`, 1e-8 by default, which the inner optimizer rarely reaches.
-      `info.lbfgs_hit_maxiter` shows whether it ran out of iterations.
-    - **A misspelled key inside `optimizer_kwargs` gives no error:** BlackJAX takes any key
-      there.
-    - `potential_energy` is not available: the state has no log density of all sites.
+    - `inverse_mass_matrix` has one entry per unconstrained value of the sites that are not in
+      `latent`.
+    - The draws of the sites in `latent` come from the Laplace approximation, one per step, and
+      are in `mcmc.get_samples()`. Each site matches the posterior where its conditional is
+      close to Gaussian. A quantity computed from many of them, such as their mean, can still
+      be biased. With a Gaussian likelihood the approximation is exact.
+    - `info.lbfgs_hit_maxiter` shows whether the inner optimizer ran out of iterations.
+      `info.lbfgs_converged` is usually 0, because the optimizer rarely reaches BlackJAX's
+      default gradient tolerance of 1e-8.
+    - BlackJAX ignores an unknown key in `optimizer_kwargs`.
+    - `potential_energy` is not available, because the state has no log density of all sites.
 
     Examples
     --------
@@ -1519,21 +1650,21 @@ def laplace_hmc(
 
 
 def laplace_mhmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
     latent: str | Sequence[str],
-    theta_init: dict[str, Array] | None = None,
+    theta_init: Position | None = None,
     optimizer_kwargs: dict[str, Any] | None = None,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
 ) -> BlackJAXKernel:
     """Run `blackjax.laplace_mhmc` on a NumPyro model.
 
-    Multinomial HMC runs on some latent sites, and a Laplace approximation
-    marginalizes the others.
+    Multinomial HMC runs on some latent sites, and a Laplace approximation marginalizes the
+    others.
 
     Parameters
     ----------
@@ -1566,6 +1697,14 @@ def laplace_mhmc(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function, `latent` is empty, or `theta_init` does
+        not have one start per site in `latent`.
+
     Notes
     -----
     The limits are those of `~~blackro.mcmc.laplace_hmc()`.
@@ -1575,21 +1714,20 @@ def laplace_mhmc(
 
 
 def laplace_dhmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
     latent: str | Sequence[str],
-    theta_init: dict[str, Array] | None = None,
+    theta_init: Position | None = None,
     optimizer_kwargs: dict[str, Any] | None = None,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
 ) -> BlackJAXKernel:
     """Run `blackjax.laplace_dhmc` on a NumPyro model.
 
-    Dynamic HMC runs on some latent sites, and a Laplace approximation
-    marginalizes the others.
+    Dynamic HMC runs on some latent sites, and a Laplace approximation marginalizes the others.
 
     Parameters
     ----------
@@ -1623,6 +1761,14 @@ def laplace_dhmc(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function, `latent` is empty, or `theta_init` does
+        not have one start per site in `latent`.
+
     Notes
     -----
     The limits are those of `~~blackro.mcmc.laplace_hmc()`.
@@ -1632,21 +1778,21 @@ def laplace_dhmc(
 
 
 def laplace_dmhmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
     latent: str | Sequence[str],
-    theta_init: dict[str, Array] | None = None,
+    theta_init: Position | None = None,
     optimizer_kwargs: dict[str, Any] | None = None,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
 ) -> BlackJAXKernel:
     """Run `blackjax.laplace_dmhmc` on a NumPyro model.
 
-    Dynamic multinomial HMC runs on some latent sites, and a Laplace approximation
-    marginalizes the others.
+    Dynamic multinomial HMC runs on some latent sites, and a Laplace approximation marginalizes
+    the others.
 
     Parameters
     ----------
@@ -1680,6 +1826,14 @@ def laplace_dmhmc(
     BlackJAXKernel
         A kernel for `numpyro.infer.MCMC`.
 
+    Raises
+    ------
+    TypeError
+        If a keyword is not one of BlackJAX's, or a required one is missing.
+    ValueError
+        If `adaptation` is neither `None` nor a function, `latent` is empty, or `theta_init` does
+        not have one start per site in `latent`.
+
     Notes
     -----
     The limits are those of `~~blackro.mcmc.laplace_hmc()`.
@@ -1689,10 +1843,10 @@ def laplace_dmhmc(
 
 
 def elliptical_slice(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -1700,10 +1854,9 @@ def elliptical_slice(
     """Run `blackjax.elliptical_slice` on a NumPyro model. Needs double precision.
 
     Elliptical slice sampling moves on ellipses of a reference Gaussian and has no parameter to
-    tune. BlackJAX takes the Gaussian and the factor of the density that is not Gaussian. The
-    entry builds that factor: the log density of the model minus the log density of the
-    Gaussian. So any Gaussian gives the posterior, and a Gaussian near the posterior mixes
-    fastest.
+    tune. BlackJAX takes the Gaussian and the rest of the log density, which the entry computes
+    as the log density of the model minus that of the Gaussian. Any Gaussian gives the
+    posterior, and one near the posterior mixes fastest.
 
     Parameters
     ----------
@@ -1734,25 +1887,20 @@ def elliptical_slice(
     ------
     TypeError
         If a keyword is not `mean` or `cov`, or only one of the two is given.
+    ValueError
+        If `adaptation` is neither `None` nor a function.
 
     Notes
     -----
-    - **The run raises `ValueError` in single precision.** BlackJAX's slice loop compares the
-      log density with a sum that rounds back to it when the log density is large, and then
-      never ends. A compiled loop cannot be interrupted. With the prior as the Gaussian the
-      log density that counts is the log likelihood, which grows with the data. On a linear
-      model with three covariates and four group intercepts, started at the prior mean, the
-      loop stopped returning in 1 of 16 chains on 2,000 rows and in 6 of 8 on 20,000, and in
-      none in double precision; on a regression with three sites every chain returned. Call
+    - The run raises `ValueError` in single precision, where BlackJAX's slice loop can run
+      without end: a large log density absorbs the small term that the loop compares with. Call
       `jax.config.update("jax_enable_x64", True)` first.
-    - **An adaptation must return the Gaussian that it built its state with.** BlackJAX keeps
-      the log density of the state, and with another Gaussian the slice loop did not return
-      in 150 seconds.
-    - **Reading the prior needs fixed normal priors.** Every latent site must have a `Normal`
-      or `MultivariateNormal` prior whose parameters do not depend on another latent site.
-      Any other model raises in the first run and needs `mean` and `cov`.
-    - **A narrow Gaussian needs a start inside it.** Pass `init_params`.
-    - `potential_energy` is minus the factor that is not Gaussian, not the joint density.
+    - An adaptation must return the Gaussian that it built its state with. With another one the
+      slice loop can also run without end.
+    - Without `mean` and `cov`, every latent site must have a `Normal` or `MultivariateNormal`
+      prior whose parameters do not depend on another latent site. Any other model raises in
+      the first run.
+    - A narrow Gaussian needs a start inside it. Pass `init_params`.
     """
     name = elliptical_slice.__name__
     declared = keywords(blackjax.elliptical_slice.differentiable)
@@ -1770,19 +1918,19 @@ def elliptical_slice(
 
 
 def mgrad_gaussian(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
 ) -> BlackJAXKernel:
     """Run `blackjax.mgrad_gaussian` on a NumPyro model.
 
-    The marginal sampler for latent Gaussian models proposes with the gradient of the factor
-    of the density that is not Gaussian. The entry builds that factor as
-    `~~blackro.mcmc.elliptical_slice()` does.
+    The marginal sampler for latent Gaussian models splits the log density into a reference
+    Gaussian and the rest, as in `~~blackro.mcmc.elliptical_slice()`, and proposes with the
+    gradient of the rest.
 
     Parameters
     ----------
@@ -1814,25 +1962,20 @@ def mgrad_gaussian(
     TypeError
         If a keyword is not one of BlackJAX's, or `mean` comes without `covariance`.
     ValueError
-        If `covariance` and `cov_svd` are both given and their difference is more than a
-        thousandth of the norm of `covariance`.
+        If `covariance` and `cov_svd` differ by more than a thousandth of the norm of
+        `covariance`, or if `adaptation` is neither `None` nor a function.
 
     Notes
     -----
-    - **`covariance` and `cov_svd` must be the same matrix.** BlackJAX samples with `cov_svd`
-      and the entry subtracts the Gaussian of `covariance`, so two matrices give a wrong
-      posterior. The check when the entry is built compares norms: it does not see a
-      difference in a direction of small variance, and it does not see what an adaptation
-      returns.
-    - **The step size is found by hand.** BlackJAX's default of 1 fits a density on the scale
-      of its Gaussian. On the regression model of the tests the sampler matched at 0.003 to
-      0.005 and accepted less than 1% of the proposals a decade above. Aim for an acceptance
-      rate near one half.
-    - **The chain needs a start near the mode.** Pass `init_params`.
-    - **The covariance is dense:** BlackJAX decomposes it, at a cost cubic in the dimension.
-    - **Reading the prior needs fixed normal priors,** as for
+    - `covariance` and `cov_svd` must be the same matrix, or the posterior is wrong. The check
+      compares norms, so it can miss a difference in a direction of small variance, and it does
+      not see what an adaptation returns.
+    - Tune `step_size` by hand to an acceptance rate near one half. BlackJAX's default of 1
+      fits a density on the scale of its Gaussian and is often far too large.
+    - The chain needs a start near the mode. Pass `init_params`.
+    - The covariance is dense, and BlackJAX decomposes it at a cost cubic in the dimension.
+    - Without a covariance the priors must be fixed normal priors, as for
       `~~blackro.mcmc.elliptical_slice()`.
-    - `potential_energy` is minus the factor that is not Gaussian, not the joint density.
     """
     name = mgrad_gaussian.__name__
     check_keywords(name, parameters, keywords(blackjax.mgrad_gaussian.differentiable))
@@ -1842,7 +1985,7 @@ def mgrad_gaussian(
         raise TypeError(msg)
     covariance, svd = parameters.get(Parameter.COVARIANCE), parameters.get(Parameter.COV_SVD)
     if covariance is not None and svd is not None:
-        # BlackJAX samples with `cov_svd`, and the entry subtracts the Gaussian of `covariance`.
+        # BlackJAX samples with `cov_svd`, and `_remainder` subtracts `covariance`.
         u, gamma, u_t = svd
         covariance = jnp.asarray(covariance)
         difference = jnp.linalg.norm((u * gamma) @ u_t - covariance)
@@ -1864,15 +2007,14 @@ def mgrad_gaussian(
 class _GaussianKernel(BlackJAXKernel):
     """Kernel of the two samplers that take a reference Gaussian.
 
-    Without a Gaussian from the caller, the first `init` reads the prior from the model. Later
-    runs keep it, as they keep the density: any fixed Gaussian gives the posterior.
+    Without a Gaussian from the caller, the first `init` reads the prior from the model.
     """
 
     def init(
         self,
         rng_key: Array,
         num_warmup: int,
-        init_params: dict[str, Array] | None,
+        init_params: Position | None,
         model_args: tuple[Any, ...],
         model_kwargs: dict[str, Any] | None,
     ) -> KernelState:
@@ -1902,16 +2044,16 @@ class _LaplaceState(NamedTuple):
         BlackJAX's state, whose position holds the sampled sites only.
     """
 
-    position: dict[str, Array]
-    chain: Any
+    position: Position
+    chain: PyTree
 
 
 def _entry(
     entry: FunctionType,
     tuner: _Tuner | None,
-    model: Callable[..., Any],
-    adaptation: Any,
-    init_strategy: Callable[..., Any],
+    model: Model,
+    adaptation: Literal["default"] | Adaptation | None,
+    init_strategy: InitStrategy,
     cross_chain: bool,
     validate_grad: bool,
     parameters: dict[str, Any],
@@ -1925,7 +2067,7 @@ def _entry(
     sampler = keywords(algorithm.differentiable)
     options: dict[str, Any] = dict(init_strategy=init_strategy, validate_grad=validate_grad)
     if tuner is None or adaptation != DEFAULT:
-        _fixed_or_function(name, adaptation, default=tuner is not None)
+        adaptation = _fixed_or_function(name, adaptation, default=tuner is not None)
         required = [k for k, needed in sampler.items() if needed and adaptation is None]
         check_keywords(name, parameters, sampler, required)
         return BlackJAXKernel(
@@ -1953,15 +2095,17 @@ def _entry(
     tuning = {k: v for k, v in parameters.items() if k in to_tuner}
     sampling = {k: v for k, v in parameters.items() if k in sampler and k not in tuner.passed_on}
     tune = partial(tuner.adaptation, **tuning)
-    # The tuner checks its options when it is built: a wrong value fails here, not in the run.
+    # The tuner checks its options when it is built, so build it once here.
     tune(lambda position: jnp.zeros(()))
     return BlackJAXKernel(model, algorithm, tune, **options, **sampling)
 
 
-def _fixed_or_function(name: str, adaptation: Any, default: bool = False) -> None:
-    """Raise `ValueError` unless `adaptation` is `None` or a function."""
+def _fixed_or_function(
+    name: str, adaptation: Literal["default"] | Adaptation | None, default: bool = False
+) -> Adaptation | None:
+    """Return `adaptation`, or raise `ValueError` when it is neither `None` nor a function."""
     if adaptation is None or callable(adaptation):
-        return
+        return adaptation
     if default:
         msg = f'{name}(): adaptation must be "default", None or a function, got {adaptation!r}'
     else:
@@ -1972,11 +2116,11 @@ def _fixed_or_function(name: str, adaptation: Any, default: bool = False) -> Non
 def _laplace_entry(
     entry: FunctionType,
     latent: str | Sequence[str],
-    theta_init: dict[str, Array] | None,
+    theta_init: Position | None,
     optimizer_kwargs: dict[str, Any] | None,
-    model: Callable[..., Any],
-    adaptation: Callable[..., AdaptationAlgorithm] | None,
-    init_strategy: Callable[..., Any],
+    model: Model,
+    adaptation: Adaptation | None,
+    init_strategy: InitStrategy,
     cross_chain: bool,
     validate_grad: bool,
     parameters: dict[str, Any],
@@ -2016,11 +2160,11 @@ def _laplace_entry(
 
 
 def _laplace(
-    constructor: Callable[..., SamplingAlgorithm],
+    constructor: Algorithm,
     latent: tuple[str, ...],
-    theta_init: dict[str, Array] | None,
+    theta_init: Position | None,
     optimizer_kwargs: dict[str, Any],
-    logdensity_fn: Callable[..., Array],
+    logdensity_fn: LogDensityFn,
     **parameters: Any,
 ) -> SamplingAlgorithm:
     """Build a Laplace sampler whose state has one position per latent site.
@@ -2029,12 +2173,13 @@ def _laplace(
     sites in `latent` from BlackJAX's `sample_theta`.
     """
 
-    def log_joint_fn(theta: dict[str, Array], phi: dict[str, Array]) -> Array:
+    def log_joint_fn(theta: Position, phi: Position) -> Array:
         return logdensity_fn({**theta, **phi})
 
     def build(
-        position: dict[str, Array],
-    ) -> tuple[SamplingAlgorithm, Callable[..., Any]]:
+        position: Position,
+    ) -> tuple[SamplingAlgorithm, Callable[..., Position]]:
+        # HMC needs at least one site of its own.
         if set(latent) - set(position) or len(latent) == len(position):
             sites = sorted(position)
             msg = f"latent={list(latent)} must name some, not all, of the latent sites {sites}"
@@ -2046,14 +2191,14 @@ def _laplace(
         sample_theta = laplace_marginal_factory(log_joint_fn, start).sample_theta
         return constructor(log_joint_fn, start, **parameters, **optimizer_kwargs), sample_theta
 
-    def init(position: dict[str, Array], rng_key: Array) -> _LaplaceState:
+    def init(position: Position, rng_key: Array) -> _LaplaceState:
         sampler, _ = build(position)
         phi = {name: value for name, value in position.items() if name not in latent}
         # The dynamic samplers need the key, and the static ones ignore it.
         chain: Any = sampler.init(phi, rng_key)
         return _LaplaceState({**chain.position, **chain.theta_star}, chain)
 
-    def step(rng_key: Array, state: _LaplaceState) -> tuple[_LaplaceState, Any]:
+    def step(rng_key: Array, state: _LaplaceState) -> tuple[_LaplaceState, PyTree]:
         key_step, key_theta = random.split(rng_key)
         sampler, sample_theta = build(state.position)
         stepped: tuple[Any, Any] = sampler.step(key_step, state.chain)
@@ -2065,14 +2210,11 @@ def _laplace(
 
 
 def _gaussian_prior(
-    model: Callable[..., Any], model_args: tuple[Any, ...], model_kwargs: dict[str, Any]
+    model: Model, model_args: tuple[Any, ...], model_kwargs: dict[str, Any]
 ) -> tuple[Array, Array]:
     """Read the mean and the covariance of a Gaussian prior from a model.
 
-    Every latent site must have a `Normal` or `MultivariateNormal` prior whose parameters do
-    not depend on another latent site. The prior is then one Gaussian, and its support is the
-    real line, so the unconstrained position has the same Gaussian. The order is that of
-    `ravel_pytree` on the position.
+    The order is that of `ravel_pytree` on the position: the sites sorted by name.
     """
     model_trace = trace(seed(model, POSTPROCESS_SEED)).get_trace(*model_args, **model_kwargs)
     parents: Any = get_dependencies(model, model_args, model_kwargs)["prior_dependencies"]
@@ -2108,20 +2250,18 @@ def _gaussian_prior(
     return ravel_pytree(means)[0], block_diag(*(blocks[name] for name in sorted(blocks)))
 
 
-def _remainder(
-    logdensity_fn: Callable[..., Array], mean: Array, covariance: Array
-) -> Callable[..., Array]:
-    """Return the log density minus the log density of the Gaussian: what BlackJAX asks for."""
+def _remainder(logdensity_fn: LogDensityFn, mean: Array, covariance: Array) -> LogDensityFn:
+    """Return the log density minus the log density of the Gaussian."""
     reference = dist.MultivariateNormal(mean, covariance_matrix=covariance)
     return lambda z: logdensity_fn(z) - reference.log_prob(ravel_pytree(z)[0])
 
 
 def _elliptical_slice(
-    logdensity_fn: Callable[..., Array],
+    logdensity_fn: LogDensityFn,
     *,
     prior: tuple[Array, Array] | None = None,
-    mean: Any = None,
-    cov: Any = None,
+    mean: Array | None = None,
+    cov: Array | None = None,
 ) -> SamplingAlgorithm:
     """Build `blackjax.elliptical_slice` on the full log density; it raises in single precision."""
     # The Gaussian of the caller or of the adaptation comes before the prior.
@@ -2132,7 +2272,7 @@ def _elliptical_slice(
         raise ValueError(msg)
     algorithm = blackjax.elliptical_slice(_remainder(logdensity_fn, mean, cov), mean=mean, cov=cov)
 
-    def double(state: Any) -> Any:
+    def double(state: PyTree) -> PyTree:
         if jnp.finfo(state.logdensity.dtype).bits < jnp.finfo(jnp.float64).bits:
             msg = (
                 "elliptical_slice needs double precision: in single precision the slice loop of "
@@ -2142,17 +2282,17 @@ def _elliptical_slice(
             raise ValueError(msg)
         return state
 
-    def init(position: dict[str, Array], rng_key: Array | None = None) -> Any:
+    def init(position: Position, rng_key: Array | None = None) -> PyTree:
         return double(algorithm.init(position))
 
-    def step(rng_key: Array, state: Any) -> tuple[Any, Any]:
+    def step(rng_key: Array, state: PyTree) -> tuple[PyTree, PyTree]:
         return algorithm.step(rng_key, double(state))
 
     return SamplingAlgorithm(init, step)  # ty: ignore[invalid-argument-type]
 
 
 def _mgrad_gaussian(
-    logdensity_fn: Callable[..., Array],
+    logdensity_fn: LogDensityFn,
     *,
     prior: tuple[Array, Array] | None = None,
     **parameters: Any,
@@ -2176,11 +2316,11 @@ def _mgrad_gaussian(
     return blackjax.mgrad_gaussian(_remainder(logdensity_fn, mean, covariance), **parameters)
 
 
-def _read(source: Any, name: str, field: str) -> Any:
+def _read(source: PyTree, name: str, field: str) -> Array:
     """Read a BlackJAX attribute for a NumPyro field.
 
-    NumPyro's field collection turns an `AttributeError` into an unrelated `TypeError`, so a
-    quantity that the sampler does not have raises `ValueError` with the name of the field.
+    A missing one raises `ValueError`, because NumPyro turns an `AttributeError` into an
+    unrelated `TypeError`.
     """
     try:
         return getattr(source, name)
@@ -2189,5 +2329,6 @@ def _read(source: Any, name: str, field: str) -> Any:
         raise ValueError(msg) from None
 
 
-def _is_array(value: Any) -> bool:
+def _is_array(value: object) -> bool:
+    """Tell whether every leaf of a tuned value is a JAX array."""
     return all(isinstance(leaf, jax.Array) for leaf in jax.tree.leaves(value))

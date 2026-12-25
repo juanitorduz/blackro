@@ -1,31 +1,33 @@
-"""Stochastic gradient samplers whose minibatch is picked by the model.
+"""Stochastic gradient samplers on NumPyro models that pick their own minibatch.
 
-BlackJAX passes an opaque `minibatch` on to the gradient estimator and never looks at it. Here
-the minibatch is a PRNG key: `~~blackro.mcmc.BlackJAXKernel` seeds the model with it, and the
-model's own `numpyro.plate(..., subsample_size=...)` or `numpyro.prng_key()` picks the rows.
-
-`sgld`, `sghmc`, `sgnht` and `csgld` are the entries for BlackJAX's four samplers. Each
-returns a kernel for `numpyro.infer.MCMC` and takes the gradient of the model's log density
-itself. BlackJAX takes the step sizes and the temperature in `step`; here they are keywords
-of the entry, under BlackJAX's names. `keyed_minibatch` is the piece they share, for a
-stochastic gradient sampler that has no entry.
+The minibatch that BlackJAX passes on is a PRNG key here, and the model's subsampled plate or
+`numpyro.prng_key()` picks the rows with it.
 """
 
-from collections.abc import Callable
 from functools import partial
 from types import FunctionType
 from typing import Any, NamedTuple
 
 import blackjax
 import jax
-from blackjax.base import AdaptationAlgorithm, SamplingAlgorithm
+from blackjax.base import SamplingAlgorithm
 from jax import Array, random
 from numpyro.infer import init_to_uniform
 
 from blackro.mcmc import BlackJAXKernel
 from blackro.names import Parameter, State
+from blackro.typing import (
+    Adaptation,
+    Algorithm,
+    InitStrategy,
+    LogDensityFn,
+    Model,
+    Position,
+    PyTree,
+)
 from blackro.util import check_keywords, keywords
 
+# Keywords that BlackJAX takes in `step` or `init`, and whether they are required.
 _STEP = {Parameter.STEP_SIZE: True, Parameter.TEMPERATURE: False}
 _CSGLD_STEP = {
     Parameter.STEP_SIZE_DIFF: True,
@@ -36,7 +38,9 @@ _SGNHT_INIT = {Parameter.INIT_XI: False}
 
 
 class _Position(NamedTuple):
-    position: Any
+    """State of `sgld` and `sghmc`, whose BlackJAX state is the bare position."""
+
+    position: Position
 
 
 def keyed_minibatch(algorithm: SamplingAlgorithm, **step_parameters: Any) -> SamplingAlgorithm:
@@ -56,13 +60,10 @@ def keyed_minibatch(algorithm: SamplingAlgorithm, **step_parameters: Any) -> Sam
 
     Notes
     -----
-    - **Constant step size.** The draws are more spread out than the posterior by an amount
-      that shrinks with the step size. Start near the mode (`init_params`).
-    - **Large data.** `numpyro.plate(..., subsample_size=B)` builds an index over all rows at
-      every step, so a step costs time proportional to the number of rows. With millions of
-      rows, pick the rows in the model instead, as in the second example.
-    - **`blackjax.csgld` with `zeta > 0`** samples a flattened density on purpose. Its draws
-      are not posterior draws, and `MCMC` has no place for the weights that correct them.
+    - With a constant step size the draws are wider than the posterior, by an amount that shrinks
+      with the step size. Start near the mode (`init_params`).
+    - `numpyro.plate(..., subsample_size=B)` builds an index over all rows at every step. With
+      millions of rows, pick the rows in the model instead, as in the second example.
 
     Examples
     --------
@@ -80,8 +81,7 @@ def keyed_minibatch(algorithm: SamplingAlgorithm, **step_parameters: Any) -> Sam
     mcmc.run(random.key(0), x, y, init_params=near_the_mode)
     ```
 
-    For large data, the model draws the rows itself, at a cost that does not depend on the
-    number of rows:
+    The model draws the rows itself, at a cost that does not depend on the number of rows:
 
     ```python
     def model(x, y):
@@ -92,13 +92,13 @@ def keyed_minibatch(algorithm: SamplingAlgorithm, **step_parameters: Any) -> Sam
     ```
     """
 
-    def wrap(state: Any) -> Any:
+    def wrap(state: PyTree) -> PyTree:
         return state if hasattr(state, State.POSITION) else _Position(state)
 
-    def init(position: Any, rng_key: Array | None = None) -> Any:
+    def init(position: Position, rng_key: Array | None = None) -> PyTree:
         return wrap(algorithm.init(position, rng_key))
 
-    def step(rng_key: Array, state: Any) -> tuple[Any, None]:
+    def step(rng_key: Array, state: PyTree) -> tuple[PyTree, None]:
         key_minibatch, key_step = random.split(rng_key)
         state = state.position if isinstance(state, _Position) else state
         # BlackJAX types `step` without the minibatch.
@@ -109,10 +109,10 @@ def keyed_minibatch(algorithm: SamplingAlgorithm, **step_parameters: Any) -> Sam
 
 
 def sgld(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -149,8 +149,7 @@ def sgld(
 
     Notes
     -----
-    The limits are those of `~~blackro.sgmcmc.keyed_minibatch()`: a constant step size
-    widens the draws, and the chain needs a start near the mode.
+    The notes of `~~blackro.sgmcmc.keyed_minibatch()` on the step size and the start apply.
 
     Examples
     --------
@@ -164,10 +163,10 @@ def sgld(
 
 
 def sghmc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -208,10 +207,10 @@ def sghmc(
 
 
 def sgnht(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -253,10 +252,10 @@ def sgnht(
 
 
 def csgld(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    adaptation: Callable[..., AdaptationAlgorithm] | None = None,
-    init_strategy: Callable[..., Any] = init_to_uniform,
+    adaptation: Adaptation | None = None,
+    init_strategy: InitStrategy = init_to_uniform,
     cross_chain: bool = False,
     validate_grad: bool = True,
     **parameters: Any,
@@ -295,11 +294,10 @@ def csgld(
 
     Notes
     -----
-    - **With `zeta > 0`, BlackJAX's default, the draws are not posterior draws.** The sampler
-      flattens the density on purpose, and `MCMC` has no place for the weights that correct
-      it. Pass `zeta=0.0` for posterior draws.
-    - **The partition of the energy must fit the model.** `min_energy` and `energy_gap` are
-      on the scale of minus the log density, which grows with the number of rows.
+    - With `zeta > 0`, BlackJAX's default, the sampler flattens the density, and `MCMC` has no
+      place for the weights that correct it. Pass `zeta=0.0` for posterior draws.
+    - `min_energy` and `energy_gap` are on the scale of minus the log density, which grows with
+      the number of rows.
     """
     options = (model, adaptation, init_strategy, cross_chain, validate_grad, parameters)
     return _entry(csgld, 2, _CSGLD_STEP, {}, *options)
@@ -310,9 +308,9 @@ def _entry(
     estimators: int,
     step: dict[str, bool],
     init: dict[str, bool],
-    model: Callable[..., Any],
-    adaptation: Callable[..., AdaptationAlgorithm] | None,
-    init_strategy: Callable[..., Any],
+    model: Model,
+    adaptation: Adaptation | None,
+    init_strategy: InitStrategy,
     cross_chain: bool,
     validate_grad: bool,
     parameters: dict[str, Any],
@@ -338,16 +336,17 @@ def _entry(
 
 
 def _algorithm(
-    constructor: Callable[..., SamplingAlgorithm],
+    constructor: Algorithm,
     estimators: int,
     step: tuple[str, ...],
     init: tuple[str, ...],
-    logdensity_fn: Callable[..., Array],
+    logdensity_fn: LogDensityFn,
     **parameters: Any,
 ) -> SamplingAlgorithm:
     """Build the BlackJAX sampler and give each keyword to the place where BlackJAX takes it."""
     in_step = {k: parameters.pop(k) for k in step if k in parameters}
     in_init = {k: parameters.pop(k) for k in init if k in parameters}
+    # One estimator is the gradient alone, two are the log density and the gradient.
     algorithm = constructor(*(logdensity_fn, jax.grad(logdensity_fn))[-estimators:], **parameters)
     algorithm = algorithm._replace(init=partial(algorithm.init, **in_init))
     return keyed_minibatch(algorithm, **in_step)

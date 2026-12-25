@@ -163,6 +163,21 @@ reference:
       - util.keywords
       - util.check_keywords
 
+  - title: Types
+    desc: Type aliases of the signatures.
+    contents:
+      - typing.Model
+      - typing.InitStrategy
+      - typing.Position
+      - typing.Sites
+      - typing.LogDensityFn
+      # `typing.PyTree` is `Any`, which great-docs would show as a class.
+      - typing.Algorithm
+      - typing.Adaptation
+      - typing.ResamplingFn
+      - typing.StepFn
+      - typing.InitFn
+
   - title: Names
     desc: Names and constants shared with NumPyro and BlackJAX.
     contents:
@@ -175,6 +190,8 @@ reference:
       - names.DEFAULT
       - names.SAMPLE_DIM
       - names.POSTPROCESS_SEED
+      - names.ADAPTATION_NUM_STEPS
+      - names.SMC_MIN_PARTICLES
       - names.SAME_MATRIX_TOLERANCE
       - names.NS_LIVE_PER_DELETE
       - names.NS_MIN_INNER_STEPS

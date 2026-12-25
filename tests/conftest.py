@@ -1,5 +1,6 @@
 import os
 
+# Four devices on one CPU, for `chain_method="parallel"`. JAX reads this at import.
 os.environ.setdefault("XLA_FLAGS", "--xla_force_host_platform_device_count=4")
 
 import jax.numpy as jnp
@@ -9,9 +10,14 @@ import pytest
 from jax import random
 from numpyro.infer import MCMC
 
-METHODS = ("sequential", "vectorized", "parallel")
+# Posterior mean and standard deviation of `regression` on `data`, from a long NumPyro NUTS run.
 REFERENCE = {"a": (1.0075, 0.0524), "b": (2.0323, 0.0483), "sigma": (0.5177, 0.0372)}
+# Unconstrained position near the mode of the same posterior.
 NEAR_MODE = {"a": jnp.array(1.0), "b": jnp.array(0.7), "sigma": jnp.array(-0.66)}
+# Log evidence of `normal_with_batch` on `few_rows`: `mu` in closed form, `tau` by quadrature.
+LOG_EVIDENCE = -29.5415
+# Largest error of a mean, in standard deviations, and largest relative error of a deviation.
+BIAS, SPREAD = 0.25, 0.15
 
 
 def regression(x, y=None):
@@ -26,7 +32,6 @@ def regression(x, y=None):
 def normal_with_batch(obs, batch=None):
     mu = numpyro.sample("mu", dist.Normal(0.0, 2.0))
     tau = numpyro.sample("tau", dist.Exponential(1.0))
-    numpyro.deterministic("tau_squared", tau**2)
     with numpyro.plate("n", len(obs), subsample_size=batch):
         numpyro.sample("obs", dist.Normal(mu, tau), obs=numpyro.subsample(obs, event_dim=0))
 
@@ -38,7 +43,7 @@ def mixture(obs):
         numpyro.sample("obs", dist.Normal(m[c], 1.0), obs=obs)
 
 
-def run(kernel, *args, warmup=500, samples=1_000, chains=1, method="sequential", seed=0, **kwargs):
+def run(kernel, *args, warmup=500, samples=1_000, chains=1, method="sequential", **kwargs):
     options = {k: kwargs.pop(k) for k in ("jit_model_args", "thinning") if k in kwargs}
     mcmc = MCMC(
         kernel,
@@ -49,14 +54,18 @@ def run(kernel, *args, warmup=500, samples=1_000, chains=1, method="sequential",
         progress_bar=False,
         **options,
     )
-    mcmc.run(random.key(seed), *args, **kwargs)
+    mcmc.run(random.key(0), *args, **kwargs)
     return mcmc
 
 
-def assert_matches_reference(samples, bias=0.25, spread=0.15):
-    for name, (mean, sd) in REFERENCE.items():
-        assert abs(float(samples[name].mean()) - mean) < bias * sd, name
-        assert abs(float(samples[name].std()) / sd - 1) < spread, name
+def moments(samples):
+    return {name: (draws.mean(0), draws.std(0)) for name, draws in samples.items()}
+
+
+def assert_matches(samples, reference=REFERENCE):
+    for name, (mean, sd) in reference.items():
+        assert jnp.max(jnp.abs(samples[name].mean(0) - mean) / sd) < BIAS, name
+        assert jnp.max(jnp.abs(samples[name].std(0) / sd - 1)) < SPREAD, name
 
 
 @pytest.fixture(scope="session")

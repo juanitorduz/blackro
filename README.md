@@ -3,14 +3,12 @@
 [![ci](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml/badge.svg)](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml)
 [![docs](https://github.com/juanitorduz/blackro/actions/workflows/docs.yml/badge.svg)](https://juanitorduz.github.io/blackro/)
 
-Run [BlackJAX](https://github.com/blackjax-devs/blackjax) algorithms on [NumPyro](https://github.com/pyro-ppl/numpyro) models: `blackro.<name>(model, ...)` stands for `blackjax.<name>(logdensity_fn, ...)`.
+Run [BlackJAX](https://github.com/blackjax-devs/blackjax) algorithms on [NumPyro](https://github.com/pyro-ppl/numpyro) models. `blackro.<name>(model, ...)` runs `blackjax.<name>` with BlackJAX's argument names.
 
-You write the model in NumPyro and pick the algorithm from BlackJAX, with BlackJAX's argument names. blackro builds what BlackJAX needs from the model and returns what NumPyro and ArviZ read:
+- MCMC samplers are kernels for `numpyro.infer.MCMC`.
+- Variational inference, sequential Monte Carlo and nested sampling have a `run(rng_key, *model_args)` method that returns draws of the sites of the model.
 
-- **MCMC and stochastic gradient samplers** return a kernel for `numpyro.infer.MCMC`, so chain methods, `Predictive`, `print_summary` and the ArviZ converter work as with `numpyro.infer.NUTS`.
-- **Variational inference, sequential Monte Carlo and nested sampling** return an object with `run(rng_key, *model_args)`. The result holds the draws on the sites of the model, and `run` can be wrapped in `jax.jit` and `jax.vmap`.
-
-The package depends on `blackjax` and `numpyro` only.
+See the [documentation](https://juanitorduz.github.io/blackro/) for the API reference and an example notebook.
 
 ## Installation
 
@@ -20,15 +18,12 @@ pip install blackro
 
 ## Quickstart
 
-A NumPyro model and some data:
+Write a NumPyro model:
 
 ```python
 >>> import numpyro
 >>> import numpyro.distributions as dist
 >>> from jax import random
->>> from numpyro.infer import MCMC
->>>
->>> import blackro
 >>>
 >>> def model(x, y=None):
 ...     a = numpyro.sample("a", dist.Normal(0.0, 2.0))
@@ -37,35 +32,28 @@ A NumPyro model and some data:
 ...     with numpyro.plate("obs_id", len(x)):
 ...         numpyro.sample("obs", dist.Normal(a + b * x, sigma), obs=y)
 >>>
->>> x = random.normal(random.key(0), (100,))
->>> y = 1.0 + 2.0 * x + 0.5 * random.normal(random.key(1), (100,))
+>>> x = random.normal(random.key(0), (1_000,))
+>>> y = 1.0 + 2.0 * x + 0.5 * random.normal(random.key(1), (1_000,))
 
 ```
 
 ### MCMC
 
-BlackJAX's NUTS with its window adaptation. `num_warmup` is the budget of the adaptation:
+Run NUTS with BlackJAX's window adaptation:
 
 ```python
->>> mcmc = MCMC(blackro.nuts(model), num_warmup=500, num_samples=500, progress_bar=False)
->>> mcmc.run(random.key(2), x, y, extra_fields=("num_steps", "energy"))
->>> sorted(mcmc.get_samples())
-['a', 'b', 'sigma']
+>>> import blackro
+>>> from numpyro.infer import MCMC
+>>>
+>>> kernel = blackro.nuts(model, target_acceptance_rate=0.9)
+>>> mcmc = MCMC(kernel, num_warmup=500, num_samples=1_000, progress_bar=False)
+>>> mcmc.run(random.key(2), x, y)
+>>> {name: round(float(draws.mean()), 1) for name, draws in mcmc.get_samples().items()}
+{'a': 1.0, 'b': 2.0, 'sigma': 0.5}
 
 ```
 
-Options of the sampler and of its adaptation are keywords of the entry, under BlackJAX's names. A name that BlackJAX does not have fails when the entry is built:
-
-```python
->>> kernel = blackro.nuts(model, target_acceptance_rate=0.9, max_num_doublings=8)
->>> blackro.nuts(model, target_accept_prob=0.9)
-Traceback (most recent call last):
-    ...
-TypeError: nuts() got unexpected keyword arguments ['target_accept_prob']; it takes [...]
-
-```
-
-A sampler without a tuner takes fixed parameters, and any BlackJAX adaptation can be passed as `adaptation`:
+Use another sampler, or another adaptation:
 
 ```python
 >>> import blackjax
@@ -73,70 +61,66 @@ A sampler without a tuner takes fixed parameters, and any BlackJAX adaptation ca
 >>>
 >>> kernel = blackro.slice_sampling(model, width=0.2)
 >>> low_rank = partial(blackjax.window_adaptation_low_rank, blackjax.nuts)
->>> mcmc = MCMC(
-...     blackro.nuts(model, adaptation=low_rank), num_warmup=500, num_samples=500, progress_bar=False
-... )
->>> mcmc.run(random.key(3), x, y)
+>>> kernel = blackro.nuts(model, adaptation=low_rank)
 
 ```
 
-For parallel chains on a CPU, call `numpyro.set_host_device_count(n)` before you import `blackjax` or `blackro`: BlackJAX starts the JAX backend when it is imported, and the call has no effect after that. `chain_method="vectorized"` needs no such call.
+### Sequential Monte Carlo
 
-### Sequential Monte Carlo, nested sampling and variational inference
-
-Adaptive tempered SMC returns posterior draws and the log evidence. `converged` says whether the run reached the posterior:
+Get posterior draws and the log evidence:
 
 ```python
->>> smc = blackro.adaptive_tempered_smc(model, num_particles=500)
->>> result = smc.run(random.key(4), x, y)
->>> bool(result.converged), result.samples["a"].shape, result.log_evidence.shape
-(True, (500,), ())
+>>> smc = blackro.adaptive_tempered_smc(model, num_particles=1_000)
+>>> result = smc.run(random.key(3), x, y)
+>>> bool(result.converged)
+True
+>>> samples, log_evidence = result.samples, result.log_evidence
 
 ```
 
-A variational entry also has a NumPyro guide, for `Predictive` and for `arviz.from_numpyro_svi`:
+### Variational inference
+
+Fit an approximation, and predict with its NumPyro guide:
 
 ```python
 >>> import optax
 >>> from numpyro.infer import Predictive
 >>>
 >>> vi = blackro.meanfield_vi(model, optimizer=optax.adam(1e-2), num_steps=2_000)
->>> fit = vi.run(random.key(5), x, y)
+>>> fit = vi.run(random.key(4), x, y)
 >>> predictive = Predictive(model, guide=vi.guide, params=fit.params, num_samples=200)
->>> predictive(random.key(6), x)["obs"].shape
-(200, 100)
+>>> predictive(random.key(5), x)["obs"].shape
+(200, 1000)
 
 ```
 
 ### ArviZ
 
-An MCMC run converts like any NumPyro run, and the draws of every other run convert through an adapter (`pip install arviz`):
+Convert an MCMC run directly, and the draws of any other run with `inference_adapter`. This needs `pip install arviz`:
 
 ```python
 >>> import arviz as az
 >>>
->>> sorted(az.from_numpyro(mcmc).children)
-['observed_data', 'posterior', 'sample_stats']
+>>> idata = az.from_numpyro(mcmc)
 >>> adapter = blackro.inference_adapter(model, result.samples, model_args=(x, y))
 >>> idata = az.from_numpyro(adapter, log_likelihood=True)
->>> idata["posterior"]["a"].dims
-('sample',)
 
 ```
 
-## What is covered
+## Algorithms
 
-| BlackJAX family | Entries |
+| Family | Entries |
 |---|---|
-| MCMC | `nuts`, `hmc`, `mclmc`, `adjusted_mclmc`, `adjusted_mclmc_dynamic` (each with a default tuner), `mhmc`, `dhmc`, `dmhmc`, `rmhmc`, `ghmc`, `mala`, `barker`, `rmh`, `irmh`, `additive_step_random_walk`, `slice_sampling`, `coordinate_slice`, `gist_step_size`, `gist_trajectory_length`, `elliptical_slice`, `mgrad_gaussian`, `laplace_hmc`, `laplace_mhmc`, `laplace_dhmc`, `laplace_dmhmc` |
+| MCMC with a default tuner | `nuts`, `hmc`, `mclmc`, `adjusted_mclmc`, `adjusted_mclmc_dynamic` |
+| MCMC | `mhmc`, `dhmc`, `dmhmc`, `rmhmc`, `ghmc`, `mala`, `barker`, `rmh`, `irmh`, `additive_step_random_walk`, `slice_sampling`, `coordinate_slice`, `gist_step_size`, `gist_trajectory_length`, `elliptical_slice`, `mgrad_gaussian`, `laplace_hmc`, `laplace_mhmc`, `laplace_dhmc`, `laplace_dmhmc` |
 | Stochastic gradient MCMC | `sgld`, `sghmc`, `sgnht`, `csgld` |
 | Variational inference | `meanfield_vi`, `fullrank_vi`, `pathfinder`, `multipathfinder`, `svgd` |
 | Sequential Monte Carlo | `tempered_smc`, `adaptive_tempered_smc`, `persistent_sampling_smc`, `adaptive_persistent_sampling_smc`, `inner_kernel_tuning`, `pretuning` |
 | Nested sampling | `nss`, `nsswig` |
 
-Three BlackJAX algorithms have no entry, because BlackJAX's own result is wrong or limited for them and blackro never replaces BlackJAX's arithmetic: `orbital_hmc`, `schrodinger_follmer` and `partial_posteriors_smc`. A sampler of your own runs through `blackro.BlackJAXKernel`, an approximation of your own through `blackro.VI`, and a particle sampler of your own on the inputs that `blackro.prior_and_likelihood` builds.
+`orbital_hmc`, `schrodinger_follmer` and `partial_posteriors_smc` have no entry.
 
-The [documentation](https://juanitorduz.github.io/blackro/) has the API reference and one example notebook. The limits of each algorithm are in the `Notes` of its docstring.
+For an algorithm of your own, use `blackro.BlackJAXKernel` (an MCMC sampler), `blackro.VI` (an approximation) or `blackro.prior_and_likelihood` (the inputs of a particle sampler).
 
 ## License
 

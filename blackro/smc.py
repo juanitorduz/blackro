@@ -1,34 +1,7 @@
-"""Sequential Monte Carlo: BlackJAX's tempering algorithms on a NumPyro model.
+"""Sequential Monte Carlo with BlackJAX's tempering algorithms on NumPyro models.
 
-Every entry is called as `blackro.<name>(model, ...)` where BlackJAX is called as
-`blackjax.<name>(logprior_fn, loglikelihood_fn, ...)`, and returns a `~~blackro.smc.SMC`. Its
-`run` draws the particles from the prior, steps the algorithm until the tempering parameter is
-1, and maps posterior draws back to the sites of the model:
-
-```python
-smc = blackro.adaptive_tempered_smc(model, num_particles=2_000)
-result = smc.run(random.key(0), x, y)
-result.samples, result.log_evidence, result.converged
-```
-
-The contract of the entries:
-
-- **BlackJAX's arguments keep their names** and go to BlackJAX unchanged. blackro adds
-  `num_particles`, `schedule` for an algorithm with a fixed schedule, and `max_iterations` for
-  one that sets its own. Everything after the model is keyword-only.
-- **A wrong call fails when the entry is built:** a keyword that the BlackJAX algorithm does
-  not take, a required argument that is missing, and a schedule that does not end at 1.
-- **The inner kernel is BlackJAX's** `mcmc_step_fn`, `mcmc_init_fn` and `mcmc_parameters`.
-  Without them, an entry uses HMC inside `blackjax.inner_kernel_tuning`: after every iteration
-  the inverse mass matrix is the diagonal of the variances of the particles, the step size is
-  0.25 and a transition has 4 integration steps.
-- **`samples` are equally weighted posterior draws.** The tempered algorithms end with weighted
-  particles, so the entry resamples them with BlackJAX's weights. The persistent ones end with
-  particles that BlackJAX resampled and moved at tempering parameter 1.
-- **A run that stops below tempering parameter 1 is not a result:** `converged` is false, and
-  `samples` and `log_evidence` are marked.
-- **`run` can be traced.** It compiles nothing itself: wrap it in `jax.jit` to reuse the
-  compiled program, and in `jax.vmap` to batch over keys.
+`blackro.<name>(model, ...)` returns a `~~blackro.smc.SMC`. Its `run` moves draws from the prior to
+the posterior and returns them with the log evidence.
 """
 
 import operator
@@ -39,12 +12,29 @@ import blackjax
 import jax
 import jax.numpy as jnp
 import numpy as np
+from blackjax import GenerateSamplingAPI
 from blackjax.smc import extend_params, resampling, tempered
 from blackjax.smc.tuning.from_particles import inverse_mass_matrix_from_particles
 from jax import Array, lax, random
+from jax.typing import ArrayLike
 
-from blackro.names import Info, Tempering
+from blackro.names import SMC_MIN_PARTICLES, Info, Tempering
+from blackro.typing import (
+    InitFn,
+    LogDensityFn,
+    Model,
+    Position,
+    PyTree,
+    ResamplingFn,
+    Sites,
+    StepFn,
+)
 from blackro.util import check_keywords, keywords, mark_unconverged, prior_and_likelihood
+
+# State of the algorithm, iteration, log evidence, info buffers.
+_Carry = tuple[PyTree, Array, Array, dict[str, Array]]
+# Builds the algorithm from the prior draws, the log prior and the log likelihood.
+_Build = Callable[[Position, LogDensityFn, LogDensityFn], Any]
 
 
 class SMCResult(NamedTuple):
@@ -79,23 +69,25 @@ class SMCResult(NamedTuple):
         the last iteration.
     """
 
-    samples: dict[str, Array]
+    samples: Sites
     log_evidence: Array
     converged: Array
     tempering_param: Array
     num_iterations: Array
-    state: Any
+    state: PyTree
     parameters: dict[str, Any]
     info: dict[str, Array]
 
 
 class _Row(NamedTuple):
-    algorithm: Any
+    """How one BlackJAX algorithm takes its schedule and its sizes."""
+
+    algorithm: GenerateSamplingAPI
     # Whether the algorithm sets its own schedule; otherwise the caller gives one.
     adaptive: bool
     persistent: bool
     # How `step` takes the next value of the caller's schedule.
-    step: Callable[..., Any]
+    step: Callable[..., tuple[PyTree, PyTree]]
     # BlackJAX's argument that sizes the memory of the algorithm, from the number of iterations.
     sizes: Callable[[int], dict[str, int]]
     # The BlackJAX function that receives the `**extra_parameters` of the algorithm.
@@ -138,10 +130,28 @@ _TABLE = (
 class SMC:
     """A tempering algorithm of BlackJAX on a NumPyro model, ready to run.
 
-    The entries of this module return it, for example
-    `~~blackro.smc.adaptive_tempered_smc()`. Its constructor is not public and can change: an
-    SMC algorithm without an entry runs on the inputs that
-    `~~blackro.util.prior_and_likelihood()` builds.
+    Build it with an entry of this module, for example `~~blackro.smc.adaptive_tempered_smc()`.
+    The constructor can change. For an algorithm without an entry, use
+    `~~blackro.util.prior_and_likelihood()`.
+
+    Parameters
+    ----------
+    model
+        NumPyro model.
+    num_particles
+        Number of particles.
+    row
+        How the BlackJAX algorithm takes its schedule and its sizes.
+    build
+        Called as `build(particles, logprior_fn, loglikelihood_fn)`, returns the algorithm.
+    schedule
+        Tempering parameters of the iterations, or `None` for an adaptive algorithm.
+    num_iterations
+        Length of the schedule, or the cap on the iterations.
+    resampling_fn
+        Resamples the final particles by their weights.
+    mcmc_parameters
+        Parameters of the inner kernel, or `None` under a wrapper, whose state holds them.
 
     Attributes
     ----------
@@ -149,25 +159,18 @@ class SMC:
         The NumPyro model.
     num_particles
         Number of particles.
-
-    Notes
-    -----
-    - **The model needs a proper prior and continuous latent sites,** because the particles
-      start as draws from the prior. See `~~blackro.util.prior_and_likelihood()`.
-    - **No progress bar, and no continuation** of a run that did not converge: run again with
-      a larger `max_iterations`.
     """
 
     def __init__(
         self,
-        model: Callable[..., Any],
+        model: Model,
         num_particles: int,
         row: _Row,
-        build: Callable[..., Any],
+        build: _Build,
         *,
         schedule: np.ndarray | None,
         num_iterations: int,
-        resampling_fn: Callable[..., Array],
+        resampling_fn: ResamplingFn,
         mcmc_parameters: dict[str, Any] | None,
     ) -> None:
         self.model = model
@@ -177,7 +180,6 @@ class SMC:
         self._schedule = schedule
         self._num_iterations = num_iterations
         self._resampling_fn = resampling_fn
-        # `None` under a wrapper, whose state holds the parameters.
         self._mcmc_parameters = mcmc_parameters
 
     def run(self, rng_key: Array, *model_args: Any, **model_kwargs: Any) -> SMCResult:
@@ -198,11 +200,15 @@ class SMC:
             The posterior draws on the sites of the model, the log evidence, whether the run
             converged, and what BlackJAX ended with.
 
+        Raises
+        ------
+        ValueError
+            If `~~blackro.util.prior_and_likelihood()` rejects the model.
+
         Notes
         -----
-        The loop is one `jax.lax.while_loop`, so a compiled function cannot stop with an
-        error: read `converged`. Under `jax.vmap` over keys, every run continues until the
-        slowest one ends, and a run that ended keeps its state.
+        `run` can be wrapped in `jax.jit`, and in `jax.vmap` over keys, where every run continues
+        until the slowest one ends. A compiled function cannot raise, so check `converged`.
         """
         key_prior, key_loop, key_samples = random.split(rng_key, 3)
         particles, logprior_fn, loglikelihood_fn, postprocess_fn = prior_and_likelihood(
@@ -212,18 +218,18 @@ class SMC:
         row, wrapped = self._row, self._mcmc_parameters is None
         schedule = None if self._schedule is None else jnp.asarray(self._schedule)
 
-        def tempering(state: Any) -> Any:
+        def tempering(state: PyTree) -> PyTree:
             return state.sampler_state if wrapped else state
 
-        def unfinished(carry: tuple[Any, Array, Array, dict[str, Array]]) -> Array:
+        def unfinished(carry: _Carry) -> Array:
             state, i, _, _ = carry
             if schedule is not None:
                 return i < self._num_iterations
             return (i < self._num_iterations) & (tempering(state).tempering_param < 1)
 
         def body(
-            carry: tuple[Any, Array, Array, dict[str, Array]],
-        ) -> tuple[Any, Array, Array, dict[str, Array]]:
+            carry: _Carry,
+        ) -> _Carry:
             state, i, log_evidence, info = carry
             key_step = random.fold_in(key_loop, i)
             value = None if schedule is None else schedule[i]
@@ -253,11 +259,10 @@ class SMC:
         tempering_param = jnp.asarray(inner.tempering_param)
         converged = tempering_param >= 1
         if row.persistent:
-            # The last iteration was resampled and then moved at its own tempering parameter.
+            # BlackJAX already resampled and moved these particles at tempering parameter 1.
             draws, log_evidence = inner.particles, inner.log_Z
         else:
-            # A tempered step moves at the old tempering parameter and then weights for the
-            # new one, so the last correction is still in the weights.
+            # BlackJAX weights after it moves, so the last correction is still in the weights.
             index = self._resampling_fn(key_samples, inner.weights, self.num_particles)
             draws = jax.tree.map(lambda leaf: leaf[index], inner.particles)
         samples = jax.vmap(postprocess_fn)(draws)
@@ -275,14 +280,14 @@ class SMC:
 
 
 def tempered_smc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    schedule: Any,
+    schedule: ArrayLike,
     num_particles: int,
-    mcmc_step_fn: Callable[..., Any] | None = None,
-    mcmc_init_fn: Callable[..., Any] | None = None,
+    mcmc_step_fn: StepFn | None = None,
+    mcmc_init_fn: InitFn | None = None,
     mcmc_parameters: dict[str, Any] | None = None,
-    resampling_fn: Callable[..., Array] = resampling.systematic,
+    resampling_fn: ResamplingFn = resampling.systematic,
     **parameters: Any,
 ) -> SMC:
     """Run `blackjax.tempered_smc` on a NumPyro model: tempered SMC with a fixed schedule.
@@ -322,26 +327,21 @@ def tempered_smc(
     Raises
     ------
     TypeError
-        For a keyword that `blackjax.tempered_smc` does not take, and for an inner kernel
-        that is given in part.
+        For a keyword that `blackjax.tempered_smc` does not take, for an inner kernel that is
+        given in part, and for a size that is not an integer.
     ValueError
         If the schedule decreases, has a negative or `NaN` value, or does not end at exactly 1,
         and for fewer than 2 particles.
 
     Notes
     -----
-    - **There is no safe default schedule.** A poor schedule shows in the log evidence before
-      it shows in the posterior moments. On a regression with wide priors and 1,000 particles,
-      the standard deviation of the log evidence over 16 keys was 0.6 to 0.9 for 10 linear
-      steps, and below 0.1 for 50 linear steps and for 12 geometric steps from 0.001. The
-      posterior moments were right in all of these runs.
-      `~~blackro.smc.adaptive_tempered_smc()` finds the schedule itself: below 0.1 in 10 or
-      11 iterations.
-    - **A large last step leaves few distinct draws,** because the draws are the particles
-      resampled by their last weights: a schedule that jumped from 0.1 to 1 left an effective
-      sample size of 4 of 1,000. `result.state.weights` shows it.
-    - **The last value is compared with 1 as it is given.** `jnp.linspace(0, 1, n + 1)[1:]` and
-      `jnp.geomspace(1e-3, 1, n)` end at 1; a cumulative sum of equal steps often does not.
+    - A poor schedule shows in the log evidence before it shows in the posterior. Geometric steps
+      from a small value usually work better than linear ones, and
+      `~~blackro.smc.adaptive_tempered_smc()` finds the schedule itself.
+    - A large last step leaves few distinct draws, because the draws are the particles resampled
+      by their last weights, `result.state.weights`.
+    - `jnp.linspace(0, 1, n + 1)[1:]` and `jnp.geomspace(1e-3, 1, n)` end at exactly 1. A
+      cumulative sum of equal steps often does not.
 
     Examples
     --------
@@ -365,15 +365,15 @@ def tempered_smc(
 
 
 def adaptive_tempered_smc(
-    model: Callable[..., Any],
+    model: Model,
     *,
     num_particles: int,
     max_iterations: int = 200,
     target_ess: float = 0.5,
-    mcmc_step_fn: Callable[..., Any] | None = None,
-    mcmc_init_fn: Callable[..., Any] | None = None,
+    mcmc_step_fn: StepFn | None = None,
+    mcmc_init_fn: InitFn | None = None,
     mcmc_parameters: dict[str, Any] | None = None,
-    resampling_fn: Callable[..., Array] = resampling.systematic,
+    resampling_fn: ResamplingFn = resampling.systematic,
     **parameters: Any,
 ) -> SMC:
     """Run `blackjax.adaptive_tempered_smc` on a NumPyro model: the schedule follows the ESS.
@@ -418,8 +418,10 @@ def adaptive_tempered_smc(
     Raises
     ------
     TypeError
-        For a keyword that `blackjax.adaptive_tempered_smc` does not take, and for an inner
-        kernel that is given in part.
+        For a keyword that `blackjax.adaptive_tempered_smc` does not take, for an inner kernel
+        that is given in part, and for a size that is not an integer.
+    ValueError
+        For fewer than 2 particles, and for `max_iterations` below 1.
 
     Examples
     --------
@@ -444,14 +446,14 @@ def adaptive_tempered_smc(
 
 
 def persistent_sampling_smc(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    schedule: Any,
+    schedule: ArrayLike,
     num_particles: int,
-    mcmc_step_fn: Callable[..., Any] | None = None,
-    mcmc_init_fn: Callable[..., Any] | None = None,
+    mcmc_step_fn: StepFn | None = None,
+    mcmc_init_fn: InitFn | None = None,
     mcmc_parameters: dict[str, Any] | None = None,
-    resampling_fn: Callable[..., Array] = resampling.systematic,
+    resampling_fn: ResamplingFn = resampling.systematic,
     **parameters: Any,
 ) -> SMC:
     """Run `blackjax.persistent_sampling_smc` on a NumPyro model, with a fixed schedule.
@@ -494,20 +496,19 @@ def persistent_sampling_smc(
     ------
     TypeError
         For a keyword that `blackjax.persistent_sampling_smc` does not take, `n_schedule`
-        included, and for an inner kernel that is given in part.
+        included, for an inner kernel that is given in part, and for a size that is not an
+        integer.
     ValueError
-        If the schedule does not end at exactly 1.
+        If the schedule decreases, has a negative or `NaN` value, or does not end at exactly 1,
+        and for fewer than 2 particles.
 
     Notes
     -----
-    - **The memory grows with the schedule.** The state holds `len(schedule) + 1` copies of
-      the particles.
-    - **`samples` are the particles of the last iteration,** which BlackJAX resampled and
-      moved at tempering parameter 1. `result.state.persistent_particles` and
+    - The state holds `len(schedule) + 1` copies of the particles.
+    - `samples` are the particles of the last iteration, which BlackJAX resampled and moved at
+      tempering parameter 1. `result.state.persistent_particles` and
       `result.state.persistent_weights` hold the larger weighted sample of all iterations.
-    - **There is no safe default schedule,** as for `~~blackro.smc.tempered_smc()`. With 10
-      linear steps on the regression of that note, the log evidence was 0.7 to 0.9 too low on
-      average over 16 keys, with a standard deviation of about 1.
+    - A poor schedule shows in the log evidence first, as for `~~blackro.smc.tempered_smc()`.
 
     Examples
     --------
@@ -532,14 +533,14 @@ def persistent_sampling_smc(
 
 
 def adaptive_persistent_sampling_smc(
-    model: Callable[..., Any],
+    model: Model,
     *,
     num_particles: int,
     max_iterations: int,
-    mcmc_step_fn: Callable[..., Any] | None = None,
-    mcmc_init_fn: Callable[..., Any] | None = None,
+    mcmc_step_fn: StepFn | None = None,
+    mcmc_init_fn: InitFn | None = None,
     mcmc_parameters: dict[str, Any] | None = None,
-    resampling_fn: Callable[..., Array] = resampling.systematic,
+    resampling_fn: ResamplingFn = resampling.systematic,
     **parameters: Any,
 ) -> SMC:
     """Run `blackjax.adaptive_persistent_sampling_smc` on a NumPyro model.
@@ -581,18 +582,18 @@ def adaptive_persistent_sampling_smc(
     Raises
     ------
     TypeError
-        For a keyword that `blackjax.adaptive_persistent_sampling_smc` does not take, and for
-        an inner kernel that is given in part.
+        For a keyword that `blackjax.adaptive_persistent_sampling_smc` does not take, for an
+        inner kernel that is given in part, and for a size that is not an integer.
+    ValueError
+        For fewer than 2 particles, and for `max_iterations` below 1.
 
     Notes
     -----
-    - **The memory is `max_iterations + 1` copies of the particles,** whatever the number of
-      iterations that the run takes.
-    - **`target_ess` is in units of `num_particles` and may exceed 1,** because the effective
-      sample size counts the particles of all iterations. With BlackJAX's default of 3 the
-      first three iterations stay at tempering parameter 0 while the ensemble grows, so
-      `max_iterations` must be well above `target_ess`.
-    - **`samples` are the particles of the last iteration,** as for
+    - The state holds `max_iterations + 1` copies of the particles, also when the run stops early.
+    - `target_ess` is in units of `num_particles` and may exceed 1, because the effective sample
+      size counts the particles of all iterations. With BlackJAX's default of 3 the first three
+      iterations stay at tempering parameter 0, so set `max_iterations` well above `target_ess`.
+    - `samples` are the particles of the last iteration, as for
       `~~blackro.smc.persistent_sampling_smc()`.
 
     Examples
@@ -617,17 +618,17 @@ def adaptive_persistent_sampling_smc(
 
 
 def inner_kernel_tuning(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    smc_algorithm: Any,
+    smc_algorithm: GenerateSamplingAPI,
     num_particles: int,
-    schedule: Any = None,
+    schedule: ArrayLike | None = None,
     max_iterations: int | None = None,
-    mcmc_step_fn: Callable[..., Any] | None = None,
-    mcmc_init_fn: Callable[..., Any] | None = None,
+    mcmc_step_fn: StepFn | None = None,
+    mcmc_init_fn: InitFn | None = None,
     mcmc_parameter_update_fn: Callable[..., dict[str, Any]] | None = None,
     initial_parameter_value: dict[str, Any] | None = None,
-    resampling_fn: Callable[..., Array] = resampling.systematic,
+    resampling_fn: ResamplingFn = resampling.systematic,
     **parameters: Any,
 ) -> SMC:
     """Run `blackjax.inner_kernel_tuning` on a NumPyro model.
@@ -682,25 +683,21 @@ def inner_kernel_tuning(
     TypeError
         For a keyword that neither `blackjax.inner_kernel_tuning` nor `smc_algorithm` takes,
         a required argument of `smc_algorithm` that is missing, an inner kernel that is given
-        in part, and a `schedule` or `max_iterations` that `smc_algorithm` does not use.
+        in part, a `schedule` or `max_iterations` that `smc_algorithm` does not use, and a size
+        that is not an integer.
     ValueError
-        If `smc_algorithm` is not one of the four algorithms, or the schedule does not end at
-        exactly 1.
+        If `smc_algorithm` is not one of the four algorithms, for fewer than 2 particles, for
+        `max_iterations` below 1, and if the schedule decreases, has a negative or `NaN` value,
+        or does not end at exactly 1.
 
     Notes
     -----
-    - **The default inner kernel is HMC with the mass matrix of the particles.** After every
-      iteration the inverse mass matrix is
-      `blackjax.smc.tuning.from_particles.inverse_mass_matrix_from_particles(particles)`, the
-      diagonal of their variances. The step size of 0.25 is then in units of the standard
-      deviation of the particles, and a transition has 4 integration steps. On posteriors
-      with 10, 30 and 60 parameters whose scales were 33 times apart, the acceptance rate
-      stayed at 0.95 or more, and the mean error of the log evidence over 32 keys was at
-      most 0.05 with 2,000 particles.
-    - **The update function does not see the previous parameters,** so it can compute them
-      from the particles and cannot adapt a step size from the acceptance rate.
-    - **Wrappers are not nested.** `smc_returns_state_with_parameter_override` is not an
-      argument of this entry.
+    - The default inner kernel is HMC with 4 integration steps. After every iteration its inverse
+      mass matrix is the diagonal of the variances of the particles, so the step size of 0.25 is
+      in units of their standard deviation.
+    - The update function does not see the previous parameters, so it cannot adapt a step size
+      from the acceptance rate.
+    - Wrappers cannot be nested: `smc_returns_state_with_parameter_override` is not an argument.
 
     Examples
     --------
@@ -741,13 +738,13 @@ def inner_kernel_tuning(
 
 
 def pretuning(
-    model: Callable[..., Any],
+    model: Model,
     *,
-    smc_algorithm: Any,
+    smc_algorithm: GenerateSamplingAPI,
     num_particles: int,
-    schedule: Any = None,
+    schedule: ArrayLike | None = None,
     max_iterations: int | None = None,
-    resampling_fn: Callable[..., Array] = resampling.systematic,
+    resampling_fn: ResamplingFn = resampling.systematic,
     **parameters: Any,
 ) -> SMC:
     """Run `blackjax.pretuning` on a NumPyro model.
@@ -790,25 +787,21 @@ def pretuning(
     ------
     TypeError
         For a keyword that neither `blackjax.pretuning` nor `smc_algorithm` takes, a required
-        argument that is missing, and a `schedule` or `max_iterations` that `smc_algorithm`
-        does not use.
+        argument that is missing, a `schedule` or `max_iterations` that `smc_algorithm` does not
+        use, and a size that is not an integer.
     ValueError
-        If `smc_algorithm` is not one of the two tempered algorithms, or the schedule does not
-        end at exactly 1.
+        If `smc_algorithm` is not one of the two tempered algorithms, for fewer than 2
+        particles, for `max_iterations` below 1, and if the schedule decreases, has a negative
+        or `NaN` value, or does not end at exactly 1.
 
     Notes
     -----
-    - **There is no default inner kernel and no default setting.** `pretune_fn` comes from
-      `blackjax.smc.pretuning.build_pretune`. Its `alpha` is added to a squared jumping
-      distance and its `sigma_parameters` to the tuned values, so both depend on the scale of
-      the posterior.
-    - **`initial_parameter_value` needs the size of the model.** A tuned parameter has one
-      value per particle, with a leading axis of `num_particles`. BlackJAX's default measure
-      needs a shared dense inverse mass matrix of shape `(1, d, d)`, where `d` is the number
-      of unconstrained parameters of the model.
-    - **The persistent samplers cannot be wrapped:** `blackjax.pretuning` builds the state
-      and replaces the update of the particles in a way that only the two tempered algorithms
-      take.
+    - `pretune_fn` comes from `blackjax.smc.pretuning.build_pretune`. Its `alpha` and
+      `sigma_parameters` depend on the scale of the posterior, so they have no default.
+    - In `initial_parameter_value` a tuned parameter has a leading axis of `num_particles`.
+      BlackJAX's default measure needs a shared dense inverse mass matrix of shape `(1, d, d)`
+      for a model with `d` unconstrained parameters.
+    - The persistent samplers cannot be wrapped.
 
     Examples
     --------
@@ -864,16 +857,16 @@ def pretuning(
 
 def _tempering(
     entry: str,
-    model: Callable[..., Any],
-    algorithm: Any,
+    model: Model,
+    algorithm: GenerateSamplingAPI,
     *,
     num_particles: int,
-    schedule: Any = None,
+    schedule: ArrayLike | None = None,
     max_iterations: int | None = None,
-    mcmc_step_fn: Callable[..., Any] | None,
-    mcmc_init_fn: Callable[..., Any] | None,
+    mcmc_step_fn: StepFn | None,
+    mcmc_init_fn: InitFn | None,
     mcmc_parameters: dict[str, Any] | None,
-    resampling_fn: Callable[..., Array],
+    resampling_fn: ResamplingFn,
     parameters: dict[str, Any],
 ) -> SMC:
     """Build one of the four tempering algorithms, with the caller's inner kernel or without."""
@@ -907,7 +900,9 @@ def _tempering(
             wrapper_sets=(Tempering.MCMC_PARAMETERS, Tempering.NESTED),
         )
 
-    def build(particles: Any, logprior_fn: Callable, loglikelihood_fn: Callable) -> Any:
+    def build(
+        particles: Position, logprior_fn: LogDensityFn, loglikelihood_fn: LogDensityFn
+    ) -> Any:
         return algorithm(logprior_fn, loglikelihood_fn, **fixed, **parameters, **sizes)
 
     return SMC(
@@ -924,15 +919,15 @@ def _tempering(
 
 def _wrapped(
     entry: str,
-    model: Callable[..., Any],
-    wrapper: Any,
-    algorithm: Any,
+    model: Model,
+    wrapper: GenerateSamplingAPI,
+    algorithm: GenerateSamplingAPI,
     *,
     num_particles: int,
-    schedule: Any,
+    schedule: ArrayLike | None,
     max_iterations: int | None,
     kernel: dict[str, Any] | None,
-    resampling_fn: Callable[..., Array],
+    resampling_fn: ResamplingFn,
     parameters: dict[str, Any],
     wrapper_sets: tuple[str, ...],
 ) -> SMC:
@@ -959,7 +954,9 @@ def _wrapped(
         [name for name, required in declared.items() if required and name not in taken],
     )
 
-    def build(particles: Any, logprior_fn: Callable, loglikelihood_fn: Callable) -> Any:
+    def build(
+        particles: Position, logprior_fn: LogDensityFn, loglikelihood_fn: LogDensityFn
+    ) -> Any:
         initial = dict(initial_parameter_value=_hmc_parameters(particles)) if default else {}
         arguments = {**fixed, **initial, **parameters, **sizes}
         return wrapper(algorithm, logprior_fn, loglikelihood_fn, **arguments)
@@ -976,7 +973,8 @@ def _wrapped(
     )
 
 
-def _row(entry: str, algorithm: Any) -> _Row:
+def _row(entry: str, algorithm: GenerateSamplingAPI) -> _Row:
+    """Find the row of an algorithm, or raise `ValueError`."""
     for row in _TABLE:
         if row.algorithm is algorithm:
             return row
@@ -995,12 +993,16 @@ def _declared(row: _Row) -> dict[str, bool]:
 
 
 def _iterations(
-    entry: str, row: _Row, schedule: Any, max_iterations: int | None, num_particles: int
+    entry: str,
+    row: _Row,
+    schedule: ArrayLike | None,
+    max_iterations: int | None,
+    num_particles: int,
 ) -> tuple[int, np.ndarray | None]:
     """Size the loop: the length of a fixed schedule, or the cap of an adaptive one."""
     # One particle has no weights to compare, and returns a wrong evidence.
-    if operator.index(num_particles) < 2:
-        msg = f"{entry}() needs at least 2 particles, got {num_particles}"
+    if operator.index(num_particles) < SMC_MIN_PARTICLES:
+        msg = f"{entry}() needs at least {SMC_MIN_PARTICLES} particles, got {num_particles}"
         raise ValueError(msg)
     if row.adaptive:
         if schedule is not None or max_iterations is None:
@@ -1036,13 +1038,12 @@ def _together(entry: str, kernel: dict[str, Any]) -> bool:
     return bool(given)
 
 
-def _hmc_parameters(particles: Any) -> Any:
-    # With the variances of the particles as inverse mass matrix, the step size is in units of
-    # their standard deviation.
+def _hmc_parameters(particles: Position) -> dict[str, Any]:
+    """Tune the default inner kernel to the variances of the particles."""
     parameters = dict(
         step_size=Tempering.STEP_SIZE,
         inverse_mass_matrix=inverse_mass_matrix_from_particles(particles),
         num_integration_steps=Tempering.NUM_INTEGRATION_STEPS,
     )
     # BlackJAX types the dictionary of parameters as one array.
-    return extend_params(parameters)  # ty: ignore[invalid-argument-type]
+    return extend_params(parameters)  # ty: ignore[invalid-argument-type, invalid-explicit-return]
