@@ -4,7 +4,7 @@ Result of [run](../reference/ns.NS.md#blackro.ns.NS.run); every leaf is an array
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/ns.py#L38-L81)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L38-L81)
 
 ``` python
 ns.NSResult()

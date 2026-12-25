@@ -4,7 +4,7 @@ Run `blackjax.adaptive_tempered_smc` on a NumPyro model: the schedule follows th
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/smc.py#L367-L445)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L367-L445)
 
 ``` python
 smc.adaptive_tempered_smc(

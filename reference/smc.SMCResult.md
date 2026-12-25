@@ -4,7 +4,7 @@ Result of [run](../reference/smc.SMC.md#blackro.smc.SMC.run); every leaf is an a
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/smc.py#L40-L79)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L40-L79)
 
 ``` python
 smc.SMCResult()

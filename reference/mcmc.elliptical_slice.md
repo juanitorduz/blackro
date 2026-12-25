@@ -4,7 +4,7 @@ Run `blackjax.elliptical_slice` on a NumPyro model. Needs double precision.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/mcmc.py#L1845-L1917)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1845-L1917)
 
 ``` python
 mcmc.elliptical_slice(

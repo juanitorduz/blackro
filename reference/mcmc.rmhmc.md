@@ -4,7 +4,7 @@ Run `blackjax.rmhmc`, Riemannian manifold HMC, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/mcmc.py#L1066-L1106)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1066-L1106)
 
 ``` python
 mcmc.rmhmc(

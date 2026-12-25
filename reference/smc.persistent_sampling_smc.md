@@ -4,7 +4,7 @@ Run `blackjax.persistent_sampling_smc` on a NumPyro model, with a fixed schedule
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/smc.py#L448-L532)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L448-L532)
 
 ``` python
 smc.persistent_sampling_smc(

@@ -4,7 +4,7 @@ Result of [run](../reference/vi.VI.md#blackro.vi.VI.run); every leaf is an array
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.1.0/blackro/vi.py#L33-L56)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L33-L56)
 
 ``` python
 vi.VIResult()
