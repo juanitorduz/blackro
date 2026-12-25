@@ -10,4 +10,4 @@ Fit a linear regression with BlackJAX NUTS, MCLMC and HMC through the MCMC class
 
 Spline regression: MCMC and variational inference
 
-Fit a Bayesian spline regression with BlackJAX NUTS, MCLMC, Pathfinder and stochastic variational inference, and compare the four posteriors with ArviZ.
+Fit a Bayesian spline regression with BlackJAX NUTS, MCLMC, Pathfinder, multi-path Pathfinder and stochastic variational inference, and compare the five posteriors with ArviZ.

@@ -38,6 +38,10 @@ plt.rcParams["figure.facecolor"] = "white"
 az.rcParams["stats.ci_kind"] = "hdi"
 az.rcParams["stats.ci_prob"] = 0.94
 
+%load_ext autoreload
+%autoreload 2
+%config InlineBackend.figure_format = "retina"
+
 rng_key = random.key(seed=42)
 ```
 
@@ -69,7 +73,7 @@ ax.scatter(x, y, color="C0", alpha=0.6, label="observations")
 ax.axline((0.0, a_true), slope=b_true, color="black", linestyle="--", label="true mean")
 ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))
 ax.set(xlabel="x", ylabel="y")
-ax.set_title("Simulated data", fontweight="bold")
+ax.set_title("Simulated data", fontweight="bold");
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-4-output-1.png)
@@ -177,7 +181,7 @@ Group: /
 │           mu       (chain, draw, obs_id) float32 3MB 2.696 3.126 ... 2.0 0.2981
 │           sigma    (chain, draw) float32 16kB 0.5234 0.4626 0.5029 ... 0.5229 0.4867
 │       Attributes:
-│           created_at:                 2026-12-25T15:00:52.706034+00:00
+│           created_at:                 2026-12-25T15:21:52.432170+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -196,7 +200,7 @@ Group: /
 │           tree_depth              (chain, draw) int64 32kB 3 2 2 3 3 2 ... 2 2 2 2 3 3
 │           reached_max_tree_depth  (chain, draw) bool 4kB False False ... False False
 │       Attributes:
-│           created_at:                 2026-12-25T15:00:52.717866+00:00
+│           created_at:                 2026-12-25T15:21:52.445521+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -212,7 +216,7 @@ Group: /
 │       Data variables:
 │           obs      (chain, draw, obs_id) float32 3MB ...
 │       Attributes:
-│           created_at:                 2026-12-25T15:00:52.748186+00:00
+│           created_at:                 2026-12-25T15:21:52.478792+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -229,7 +233,7 @@ Group: /
 │           mu       (chain, draw, obs_id) float32 3MB 2.696 3.126 ... 2.0 0.2981
 │           obs      (chain, draw, obs_id) float32 3MB 1.632 2.864 ... 2.69 0.1573
 │       Attributes:
-│           created_at:                 2026-12-25T15:00:52.749077+00:00
+│           created_at:                 2026-12-25T15:21:52.479737+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -243,7 +247,7 @@ Group: /
 │       Data variables:
 │           obs      (obs_id) float32 800B ...
 │       Attributes:
-│           created_at:                 2026-12-25T15:00:52.749609+00:00
+│           created_at:                 2026-12-25T15:21:52.480350+00:00
 │           creation_library:           ArviZ
 │           creation_library_version:   1.4.0
 │           creation_library_language:  Python
@@ -257,7 +261,7 @@ Group: /
         Data variables:
             x        (obs_id) float32 800B 0.7633 0.9652 -0.8188 ... 0.473 -0.3588
         Attributes:
-            created_at:                 2026-12-25T15:00:52.749981+00:00
+            created_at:                 2026-12-25T15:21:52.480769+00:00
             creation_library:           ArviZ
             creation_library_version:   1.4.0
             creation_library_language:  Python
@@ -367,7 +371,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T15:00:52.706034+00:00
+2026-12-25T15:21:52.432170+00:00
 
 creation_library  
 ArviZ
@@ -485,7 +489,7 @@ False False False ... False False
 Attributes: (7)
 
 created_at  
-2026-12-25T15:00:52.717866+00:00
+2026-12-25T15:21:52.445521+00:00
 
 creation_library  
 ArviZ
@@ -568,7 +572,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T15:00:52.748186+00:00
+2026-12-25T15:21:52.478792+00:00
 
 creation_library  
 ArviZ
@@ -663,7 +667,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T15:00:52.749077+00:00
+2026-12-25T15:21:52.479737+00:00
 
 creation_library  
 ArviZ
@@ -720,7 +724,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T15:00:52.749609+00:00
+2026-12-25T15:21:52.480350+00:00
 
 creation_library  
 ArviZ
@@ -777,7 +781,7 @@ float32
 Attributes: (7)
 
 created_at  
-2026-12-25T15:00:52.749981+00:00
+2026-12-25T15:21:52.480769+00:00
 
 creation_library  
 ArviZ
@@ -810,7 +814,7 @@ pc = az.plot_trace_dist(
 )
 pc.viz["figure"].item().suptitle(
     f"BlackRo NUTS trace ({nuts_divergences} divergences)", fontweight="bold"
-)
+);
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-8-output-1.png)
@@ -905,7 +909,7 @@ pc.viz["plot"].sel(column="labels").item().set(xlabel="", xticks=[])
 pc.add_legend("model", title="sampler", loc="outside right upper", fontsize=10)
 pc.viz["figure"].item().suptitle(
     "Posteriors of the four samplers (dashed line: true value)", fontweight="bold"
-)
+);
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-12-output-1.png)
@@ -971,7 +975,7 @@ ax.set(xlabel="x", ylabel="y")
 ax.set_title(
     rf"{100 * float(inside.mean()):.1f}$\%$ of the observations are inside the $94\%$ HDI",
     fontweight="bold",
-)
+);
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-14-output-1.png)
@@ -1017,14 +1021,14 @@ pc = az.plot_dist(
     figure_kwargs={"figsize": (12, 5)},
 )
 
-az.add_lines(pc, values=true_values, visuals={"ref_line": {"color": "black"}})
+az.add_lines(pc, values=true_values, visuals={"ref_line": {"color": "black", "zorder": 3}})
 pc.add_legend("model", title="algorithm", loc="outside right upper", fontsize=10)
 pc.viz["figure"].item().suptitle(
     "SMC and NUTS posteriors (dashed line: true value)\n"
     f"log evidence {float(smc_result.log_evidence):.2f}, "
     f"{int(smc_result.num_iterations)} tempering steps",
     fontweight="bold",
-)
+);
 ```
 
 ![](getting_started_files/figure-html/_src-getting_started-cell-16-output-1.png)
@@ -1034,7 +1038,7 @@ The run reached the posterior in $`13`$ tempering steps, and the log evidence is
 ## Next steps
 
 - The [API reference](../../reference/index.md) lists the entries by family. The limits of an algorithm are in the `Notes` of its entry.
-- [Spline regression](spline_regression.md) compares NUTS, MCLMC, Pathfinder and stochastic variational inference on a larger model.
+- [Spline regression](spline_regression.md) compares NUTS, MCLMC, Pathfinder, multi-path Pathfinder and stochastic variational inference on a larger model.
 - [`BlackJAXKernel`](../../reference/mcmc.BlackJAXKernel.md) documents the contract of the kernel behind every MCMC entry, with examples of other adaptations and of cross-chain adaptations.
 - [`sgld`](../../reference/sgmcmc.sgld.md) and the other stochastic gradient samplers run on a model with a subsampled plate.
 - [`meanfield_vi`](../../reference/vi.meanfield_vi.md) and the other variational entries also give a NumPyro guide, for `Predictive` and `az.from_numpyro_svi`.
