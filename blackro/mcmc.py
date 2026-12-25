@@ -12,8 +12,9 @@ The contract of the kernel, in the order a run meets it:
 - **A parameter is given once.** A parameter that the user fixes and the adaptation also returns
   raises `TypeError`. A setting that the adaptation does not return, such as `integrator`, goes to
   both the sampler and the adaptation.
-- **Tuned arrays live in the state, one set per chain.** Everything else that an adaptation
-  returns is a static setting and stays on the kernel.
+- **Tuned arrays live in the state, one set per chain,** or one set that all chains share with
+  `cross_chain=True`. Everything else that an adaptation returns is a static setting and stays
+  on the kernel.
 - **NumPyro names outside, BlackJAX names inside.** `MCMC`, `Predictive` and ArviZ read `z`,
   `diverging` and the other NumPyro names of `KernelState`; the BlackJAX objects are in `state`,
   `info` and `parameters`.
@@ -96,7 +97,12 @@ class KernelState(NamedTuple):
 
     @property
     def energy(self) -> Array:
-        """Hamiltonian energy of the last transition (HMC family)."""
+        """Hamiltonian energy that BlackJAX reports for the last transition (HMC family).
+
+        For `blackjax.hmc` this is the energy of the proposal, also when the step is rejected.
+        NumPyro reports the energy of the state the chain keeps, so the energy diagnostics of a
+        badly tuned `hmc` run look worse here than with `numpyro.infer.HMC`.
+        """
         return _read(self.info, Info.ENERGY, Field.ENERGY)
 
     @property
@@ -133,6 +139,7 @@ class BlackJAXKernel(MCMCKernel):
         example `partial(blackjax.window_adaptation, blackjax.nuts)`.
     cross_chain
         Hand all chains to one adaptation (MEADS, ChEES). Needs `chain_method="vectorized"`.
+        All chains then share the tuned values.
     init_strategy
         NumPyro initialization strategy.
     validate_grad
@@ -150,18 +157,30 @@ class BlackJAXKernel(MCMCKernel):
       and a chain that starts there can stay frozen.
     - **Warmup draws are not available.** `collect_warmup=True` returns copies of the state
       after the adaptation. NumPyro's progress bar does not show the adaptation;
-      `with blackjax.progress_bar(): mcmc.run(...)` does.
+      `with blackjax.progress_bar(): mcmc.run(...)` does, and it needs the extra
+      `blackjax[progress]`.
     - **Parallel chains on a CPU.** Call `numpyro.set_host_device_count(n)` before importing
       `blackjax` or `blackro`: BlackJAX starts the JAX backend at import, and the call has no
       effect after that. `chain_method="vectorized"` needs no such call.
     - **Compilation.** The adaptation and the sampling loop are two compiled programs, so a
       run compiles about twice as long as NumPyro's own NUTS. Chains of one run share them.
-      A second run with new data compiles the adaptation again, also with
-      `jit_model_args=True`.
+      Every call of `MCMC.run` compiles the adaptation again, also with the same data and
+      with `jit_model_args=True`.
+    - **The whole adaptation is compiled.** A tuner that converts a traced value in Python
+      cannot run here, for example `blackjax.mclmc_lrd_warmup`.
     - **Continuation.** To continue from `mcmc.last_state`, use the same kernel object or
       pickle the whole `MCMC` object: static settings and the model's density are on the
-      kernel, not in the state.
+      kernel, not in the state. A fresh kernel raises with `num_warmup=0`. With
+      `num_warmup > 0` it does not raise: it runs its own adaptation and continues the saved
+      state with its own static settings.
+    - **Cross-chain adaptations need starts near the posterior.** From the default starts,
+      MEADS can fail in every chain and ChEES can leave single chains stuck. Pass `init_params`
+      that are near the posterior and differ across chains.
+    - **Chain methods agree in distribution.** Draw by draw they can differ after a long
+      warmup, as with NumPyro's own NUTS.
     - **`param` sites keep the value of the first run** on a kernel, as in NumPyro's HMC.
+    - **`numpyro.prng_key()` in a model** gives one fixed draw for an exact sampler, as with
+      NumPyro's own kernels.
     - `blackjax.orbital_hmc` and the Laplace samplers do not return one position per latent
       site, so they raise.
 
@@ -175,11 +194,23 @@ class BlackJAXKernel(MCMCKernel):
     mcmc.run(random.key(0), x, y)
     ```
 
-    Another adaptation for NUTS. Any BlackJAX adaptation fits through `functools.partial`:
+    Another adaptation for NUTS. BlackJAX's window, low-rank, staged and Pathfinder adaptations
+    fit through `functools.partial`:
 
     ```python
     low_rank = partial(blackjax.window_adaptation_low_rank, blackjax.nuts)
     kernel = BlackJAXKernel(model, blackjax.nuts, low_rank)
+    ```
+
+    MEADS fits the same way. It tunes all chains together, and their number is divisible by 4:
+
+    ```python
+    meads = partial(blackjax.meads_adaptation, num_chains=32)
+    kernel = BlackJAXKernel(model, blackjax.ghmc, meads, cross_chain=True)
+    mcmc = MCMC(
+        kernel, num_warmup=1_000, num_samples=500, num_chains=32, chain_method="vectorized"
+    )
+    mcmc.run(random.key(0), x, y, init_params=starts_near_the_posterior)
     ```
 
     A cross-chain adaptation. ChEES takes more arguments than the other adaptations, so it
@@ -291,6 +322,8 @@ class BlackJAXKernel(MCMCKernel):
         ValueError
             If `cross_chain=True`, an adaptation runs and the keys are not batched, or if the
             sampler does not keep one position per latent site.
+        AttributeError
+            If the state of the sampler has no `position`.
         """
         batched = not is_prng_key(rng_key)
         adapt = self._adaptation is not None and num_warmup > 0

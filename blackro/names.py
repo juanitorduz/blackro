@@ -3,13 +3,13 @@
 blackro connects two libraries, so most of its fixed values are names that one side defines and
 the other side reads: the NumPyro names that `~~blackro.mcmc.KernelState` answers to, the
 BlackJAX attributes that the kernel reads by name, and the NumPyro site types that the model
-checks match. They live here, so a rename in BlackJAX or NumPyro is a one-line change.
+checks match. They live here, so the names that the package reads through `getattr` and
+compares against change in one place when BlackJAX or NumPyro renames them.
 
 Each name is a `Final` string attribute of a plain class, never a `StrEnum` member: NumPyro and
 BlackJAX pass these values on as plain strings (`getattr`, trace keys, `extra_fields`), a `Final`
-attribute is a plain `str` at runtime, and `ty` still reports a typo such as `Field.DIVERGINGG` as
-`unresolved-attribute`. The values are public API: users spell them in `extra_fields`, so they
-never change.
+attribute is a plain `str` at runtime, and `ty` still reports a typo such as `Field.DIVERGINGG`.
+The values are public API: users spell them in `extra_fields`, so they never change.
 
 Package code imports these constants instead of spelling the literals (also inside `==`, `in`,
 `hasattr` and `getattr`; `tests/test_names.py` enforces it). Tests, notebooks, docstrings and the

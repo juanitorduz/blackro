@@ -1,9 +1,10 @@
 """BlackJAX adaptations that do not already have the `AdaptationAlgorithm` shape.
 
-BlackJAX's window, low-rank, staged, Pathfinder and MEADS adaptations are called as
-`adaptation(algorithm, logdensity_fn)` and need nothing from this module: pass them to
-`~~blackro.mcmc.BlackJAXKernel` through `functools.partial`. The MCLMC tuner is a plain function
-with another signature, so it gets a wrapper here.
+BlackJAX's window, low-rank, staged and Pathfinder adaptations are called as
+`adaptation(algorithm, logdensity_fn)`, and MEADS as `meads_adaptation(logdensity_fn, num_chains)`.
+They need nothing from this module: pass them to `~~blackro.mcmc.BlackJAXKernel` through
+`functools.partial`, as its examples show. The MCLMC tuner is a plain function with another
+signature, so it gets a wrapper here.
 """
 
 from collections.abc import Callable

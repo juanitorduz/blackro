@@ -89,12 +89,22 @@ def test_conversion_guide_event_dims():
     assert idata["posterior"]["eta"].dims == ("chain", "draw", "J")
 
 
+def test_dims_and_coords_name_a_deterministic_site(data):
+    mcmc = run(NUTS(regression), *data, samples=50, chains=2)
+    rows = np.arange(len(data[0])) + 1_000
+    idata = az.from_numpyro(mcmc, dims={"mu": ["row"]}, coords={"row": rows})
+    assert idata["posterior"]["mu"].dims == ("chain", "draw", "row")
+    np.testing.assert_array_equal(idata["posterior"]["row"], rows)
+
+
 def test_numpyro_stat_names_become_arviz_names(data):
-    fields = ("potential_energy", "accept_prob", "adapt_state.step_size", "state.logdensity")
+    fields = ("potential_energy", "energy", "accept_prob", "adapt_state.step_size")
+    fields = (*fields, "state.logdensity")
     mcmc = run(NUTS(regression), *data, samples=100, chains=2, extra_fields=fields)
     stats = az.from_numpyro(mcmc)["sample_stats"]
     assert {"lp", "acceptance_rate", "step_size", "diverging"} <= set(stats.data_vars)
     np.testing.assert_array_equal(stats["lp"], stats["state.logdensity"])
+    assert (stats["energy"] + stats["lp"] > -1e-3).all()
     assert ((stats["acceptance_rate"] >= 0) & (stats["acceptance_rate"] <= 1 + 1e-6)).all()
     step_sizes = mcmc.last_state.parameters["step_size"]
     np.testing.assert_allclose(stats["step_size"].isel(draw=-1), step_sizes)

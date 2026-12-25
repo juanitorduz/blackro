@@ -436,6 +436,20 @@ def test_gradient_free_sampler_on_a_model_without_reverse_mode():
     assert abs(float(theta.std()) - 0.302) < 0.03
 
 
+def test_meads_adaptation_from_starts_near_the_posterior(data):
+    chains = 32
+    start = {
+        name: value + 0.1 * random.normal(random.key(index), (chains,))
+        for index, (name, value) in enumerate(NEAR_MODE.items())
+    }
+    meads = partial(blackjax.meads_adaptation, num_chains=chains)
+    kernel = BlackJAXKernel(regression, blackjax.ghmc, meads, cross_chain=True)
+    options = dict(warmup=1_000, samples=500, chains=chains, method="vectorized")
+    mcmc = run(kernel, *data, init_params=start, **options)
+    assert_matches_reference(mcmc.get_samples())
+    assert not mcmc.get_extra_fields()["diverging"].any()
+
+
 @pytest.mark.parametrize("chains", [1, 2])
 def test_cross_chain_without_a_running_adaptation_needs_no_vectorized_chains(data, chains):
     kernel = BlackJAXKernel(regression, blackjax.mala, cross_chain=True, step_size=3e-4)
