@@ -10,8 +10,8 @@
 
 <meta name="description" content="Run BlackJAX algorithms on NumPyro models.">
 
-<title>blackro</title>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "blackro", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}</script>
+<title>BlackRo</title>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "BlackRo", "description": "Run BlackJAX algorithms on NumPyro models.", "codeRepository": "https://github.com/juanitorduz/blackro", "license": "https://opensource.org/licenses/Apache-2.0", "url": "https://juanitorduz.github.io/blackro", "documentation": "https://juanitorduz.github.io/blackro", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}</script>
 <meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
@@ -133,10 +133,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link rel="alternate" type="text/markdown" href="index.md">
 
 
-<meta property="og:title" content="blackro">
+<meta property="og:title" content="BlackRo">
 <meta property="og:description" content="Run BlackJAX algorithms on NumPyro models.">
-<meta property="og:site_name" content="blackro">
-<meta name="twitter:title" content="blackro">
+<meta property="og:site_name" content="BlackRo">
+<meta name="twitter:title" content="BlackRo">
 <meta name="twitter:description" content="Run BlackJAX algorithms on NumPyro models.">
 <meta name="twitter:card" content="summary">
 </head>
@@ -149,7 +149,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="./index.html">
-    <span class="navbar-title">blackro</span>
+    <span class="navbar-title">BlackRo</span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -232,14 +232,18 @@ section.level2:first-of-type > h2:first-child,
 <p><strong>Requires:</strong> Python <code>&gt;=3.12</code><br> <strong>Provides-Extra:</strong> <code>dev</code>, <code>docs</code>, <code>all</code><br> <a href="package-info.html">Package Info</a></p>
 </section>
 </div></div><section id="blackro" class="level1">
-<h1>blackro</h1>
+<h1>BlackRo</h1>
 <p><a href="https://github.com/juanitorduz/blackro/actions/workflows/ci.yml"><img src="https://github.com/juanitorduz/blackro/actions/workflows/ci.yml/badge.svg" class="img-fluid" alt="ci"></a> <a href="https://juanitorduz.github.io/blackro/"><img src="https://github.com/juanitorduz/blackro/actions/workflows/docs.yml/badge.svg" class="img-fluid" alt="docs"></a></p>
-<p>Run <a href="https://github.com/blackjax-devs/blackjax">BlackJAX</a> algorithms on <a href="https://github.com/pyro-ppl/numpyro">NumPyro</a> models. <code>blackro.&lt;name&gt;(model, ...)</code> runs <code>blackjax.&lt;name&gt;</code> with BlackJAX’s argument names.</p>
+<p><strong>BlackRo</strong> is a lean <a href="https://github.com/blackjax-devs/blackjax">BlackJAX</a> sampling algorithms wrapper for <a href="https://github.com/pyro-ppl/numpyro">NumPyro</a><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>. Note that NumPyro provides tooling for this integration: see <a href="https://num.pyro.ai/en/stable/tutorials/other_samplers.html">NumPyro Integration with Other Libraries</a>. BlackRo just takes some common boilerplate out of the way. BlackRo’s integration lets you run <code>blackjax.&lt;name&gt;</code> as <code>blackro.&lt;name&gt;(model, ...)</code> with BlackJAX’s argument names. We aim to keep this layer consistent. For example:</p>
 <ul>
 <li>MCMC samplers are kernels for <code>numpyro.infer.MCMC</code>.</li>
 <li>Variational inference, sequential Monte Carlo and nested sampling have a <code>run(rng_key, *model_args)</code> method that returns draws of the sites of the model.</li>
+<li>Consistent integration with <a href="https://github.com/arviz-devs/arviz">ArviZ</a>.</li>
 </ul>
 <p>See the <a href="https://juanitorduz.github.io/blackro/">documentation</a> for the API reference and an example notebook.</p>
+<blockquote class="blockquote">
+<p>[!WARNING] 🚧 This is an early development version. Feedback on the API is welcome (as a GitHub issue).</p>
+</blockquote>
 <section id="installation" class="level2">
 <h2 class="anchored" data-anchor-id="installation">Installation</h2>
 <div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install blackro</span></code></pre></div>
@@ -357,7 +361,17 @@ section.level2:first-of-type > h2:first-child,
 </section>
 </section>
 
-</main> <!-- /main -->
+
+<div id="quarto-appendix" class="default"><section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes"><h2 class="anchored quarto-appendix-heading">Footnotes</h2>
+
+<ol>
+<li id="fn1"><p>The name and motivation for this package come from the pull request <a href="https://github.com/pyro-ppl/numpyro/pull/2124">feat: Add Microcanonical Langevin Monte Carlo (MCLMC) kernel #2124</a>. From <span class="citation" data-cites="fehiepsi">@fehiepsi</span>:</p>
+<blockquote class="blockquote">
+<p>It’s great to have the flexibility to use any package while building a probabilistic program. But it is unclear to me why NumPyro needs to depend on BlackJAX though. If the end goal is to have a familiar api for new algorithms, we can build a package like <strong>BlackRo</strong> or something.</p>
+</blockquote>
+<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></li>
+</ol>
+</section></div></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";

@@ -40,7 +40,7 @@ license: Apache-2.0
 compatibility: Requires Python >=3.12.
 ---
 
-# blackro
+# BlackRo
 
 Run BlackJAX algorithms on NumPyro models.
 

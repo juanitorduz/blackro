@@ -121,7 +121,7 @@
 - [names.State](https://juanitorduz.github.io/blackro/reference/names.State.html): BlackJAX names of the sampler state that the package reads by name
 - [names.SiteType](https://juanitorduz.github.io/blackro/reference/names.SiteType.html): NumPyro site types that the package matches in a model trace
 - [names.Parameter](https://juanitorduz.github.io/blackro/reference/names.Parameter.html): BlackJAX parameter names that the MCMC entries route, set or read by name
-- [names.Tempering](https://juanitorduz.github.io/blackro/reference/names.Tempering.html): BlackJAX names and blackro defaults of the entries of `blackro.smc`
+- [names.Tempering](https://juanitorduz.github.io/blackro/reference/names.Tempering.html): BlackJAX names and BlackRo defaults of the entries of `blackro.smc`
 - [names.DEFAULT](https://juanitorduz.github.io/blackro/reference/names.DEFAULT.html): Value of `adaptation` that selects the default tuner of an MCMC entry
 - [names.SAMPLE_DIM](https://juanitorduz.github.io/blackro/reference/names.SAMPLE_DIM.html): Name of the one sample dimension of a run that is not MCMC, as ArviZ names it for SVI
 - [names.POSTPROCESS_SEED](https://juanitorduz.github.io/blackro/reference/names.POSTPROCESS_SEED.html): Seed of the subsampled plates when a position is mapped back to the sites of the model

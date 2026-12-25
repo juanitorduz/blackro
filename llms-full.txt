@@ -4916,7 +4916,7 @@ BlackJAX parameter names that the MCMC entries route, set or read by name.
 
 Tempering()
 
-BlackJAX names and blackro defaults of the entries of `blackro.smc`.
+BlackJAX names and BlackRo defaults of the entries of `blackro.smc`.
 
 ## Attributes {.doc-attributes}
 
