@@ -1728,7 +1728,14 @@
     "href": "index.html#license",
     "title": "BlackRo",
     "section": "License",
-    "text": "License\nApache-2.0\n[^1] The name and motivation for this package comes from the pull request feat: Add Microcanonical Langevin Monte Carlo (MCLMC) kernel- #2124. From @fehiepsi\n\nIt’s great to have the flexibility to use any package while building a propbabilistic program. But it is unclear why NumPyro needs to depend on BlackJAX though. If the end goal is to have a familiar api for new algorithms, we can build a package like BlackRo or something."
+    "text": "License\nApache-2.0"
+  },
+  {
+    "objectID": "index.html#footnotes",
+    "href": "index.html#footnotes",
+    "title": "BlackRo",
+    "section": "Footnotes",
+    "text": "Footnotes\n\n\nThe name and motivation for this package comes from the pull request feat: Add Microcanonical Langevin Monte Carlo (MCLMC) kernel #2124. From @fehiepsi:\n\nIt’s great to have the flexibility to use any package while building a propbabilistic program. But it is unclear why NumPyro needs to depend on BlackJAX though. If the end goal is to have a familiar api for new algorithms, we can build a package like BlackRo or something.\n\n↩︎"
   },
   {
     "objectID": "package-info.html",
