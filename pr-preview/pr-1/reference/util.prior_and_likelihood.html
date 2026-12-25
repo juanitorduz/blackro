@@ -215,6 +215,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#parameters" id="toc-parameters" class="nav-link active" data-scroll-target="#parameters">Parameters</a></li>
   <li><a href="#returns" id="toc-returns" class="nav-link" data-scroll-target="#returns">Returns</a></li>
   <li><a href="#raises" id="toc-raises" class="nav-link" data-scroll-target="#raises">Raises</a></li>
+  <li><a href="#notes" id="toc-notes" class="nav-link" data-scroll-target="#notes">Notes</a></li>
   <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">Examples</a></li>
   </ul>
 </nav>
@@ -249,7 +250,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L25-L114" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L26-L133" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">util</span><span class="op">.</span><span class="fu">prior_and_likelihood</span>(</span>
@@ -273,7 +274,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">model</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[…, Any]</span></code></dt>
 <dd>
-<p>NumPyro model with continuous latent sites and proper priors.</p>
+<p>NumPyro model with continuous latent sites and a proper prior for each.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">num_particles</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span></code></dt>
 <dd>
@@ -307,10 +308,17 @@ Keyword arguments of the model.
 <dl>
 <dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
 <dd>
-If the model has discrete latent sites, or a prior that cannot be sampled.
+If the model has discrete latent sites, a prior that cannot be sampled, or a masked latent site.
 </dd>
 </dl>
 </div>
+</section>
+<section id="notes" class="level2 doc-notes">
+<h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
+<ul>
+<li><strong>Every latent site needs a prior density.</strong> A site written as <code>dist.Normal(0.0, 1.0).mask(False)</code>, or inside <code>numpyro.handlers.mask</code>, is drawn from the normal distribution and scored as flat, so the particles would not be draws from the prior that weights them. Such a site raises.</li>
+<li><strong><code>param</code> and <code>mutable</code> sites keep the value that <code>rng_key</code> gives them,</strong> as in <a href="../reference/mcmc.BlackJAXKernel.html#blackro.mcmc.BlackJAXKernel" class="gdls-link gdls-code">BlackJAXKernel</a>.</li>
+</ul>
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>

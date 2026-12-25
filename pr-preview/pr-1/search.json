@@ -522,7 +522,7 @@
     "href": "reference/util.prior_and_likelihood.html#parameters",
     "title": "util.prior_and_likelihood()",
     "section": "Parameters",
-    "text": "Parameters\n\n\nrng_key: Array\n\nPRNG key for the particles.\n\nmodel: Callable[…, Any]\n\nNumPyro model with continuous latent sites and proper priors.\n\nnum_particles: int\n\nNumber of prior draws.\n\nmodel_args: tuple[Any, …] = ()\n\nPositional arguments of the model.\n\nmodel_kwargs: dict[str, Any] | None = None\n\nKeyword arguments of the model.",
+    "text": "Parameters\n\n\nrng_key: Array\n\nPRNG key for the particles.\n\nmodel: Callable[…, Any]\n\nNumPyro model with continuous latent sites and a proper prior for each.\n\nnum_particles: int\n\nNumber of prior draws.\n\nmodel_args: tuple[Any, …] = ()\n\nPositional arguments of the model.\n\nmodel_kwargs: dict[str, Any] | None = None\n\nKeyword arguments of the model.",
     "crumbs": [
       "Reference",
       "SMC and nested sampling",
@@ -546,7 +546,19 @@
     "href": "reference/util.prior_and_likelihood.html#raises",
     "title": "util.prior_and_likelihood()",
     "section": "Raises",
-    "text": "Raises\n\n\n ValueError\n\nIf the model has discrete latent sites, or a prior that cannot be sampled.",
+    "text": "Raises\n\n\n ValueError\n\nIf the model has discrete latent sites, a prior that cannot be sampled, or a masked latent site.",
+    "crumbs": [
+      "Reference",
+      "SMC and nested sampling",
+      "util.prior_and_likelihood"
+    ]
+  },
+  {
+    "objectID": "reference/util.prior_and_likelihood.html#notes",
+    "href": "reference/util.prior_and_likelihood.html#notes",
+    "title": "util.prior_and_likelihood()",
+    "section": "Notes",
+    "text": "Notes\n\nEvery latent site needs a prior density. A site written as dist.Normal(0.0, 1.0).mask(False), or inside numpyro.handlers.mask, is drawn from the normal distribution and scored as flat, so the particles would not be draws from the prior that weights them. Such a site raises.\nparam and mutable sites keep the value that rng_key gives them, as in BlackJAXKernel.",
     "crumbs": [
       "Reference",
       "SMC and nested sampling",

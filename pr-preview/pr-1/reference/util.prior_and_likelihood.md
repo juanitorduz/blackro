@@ -4,7 +4,7 @@ Split a model into what BlackJAX's SMC and nested samplers consume.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L25-L114)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L26-L133)
 
 ``` python
 util.prior_and_likelihood(
@@ -24,7 +24,7 @@ Everything lives in the unconstrained space. Observed sites and `numpyro.factor`
 PRNG key for the particles.
 
 `model: Callable[…, Any]`  
-NumPyro model with continuous latent sites and proper priors.
+NumPyro model with continuous latent sites and a proper prior for each.
 
 `num_particles: int`  
 Number of prior draws.
@@ -43,7 +43,12 @@ Keyword arguments of the model.
 ## Raises
 
 `ValueError`  
-If the model has discrete latent sites, or a prior that cannot be sampled.
+If the model has discrete latent sites, a prior that cannot be sampled, or a masked latent site.
+
+## Notes
+
+- **Every latent site needs a prior density.** A site written as `dist.Normal(0.0, 1.0).mask(False)`, or inside `numpyro.handlers.mask`, is drawn from the normal distribution and scored as flat, so the particles would not be draws from the prior that weights them. Such a site raises.
+- **`param` and `mutable` sites keep the value that `rng_key` gives them,** as in [BlackJAXKernel](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel).
 
 ## Examples
 
