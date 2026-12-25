@@ -1,0 +1,309 @@
+# Great Docs Configuration
+# See https://posit-dev.github.io/great-docs/user-guide/configuration.html
+
+# Module Name (optional)
+# ----------------------
+# Set this if your importable module name differs from the project name.
+# Example: project 'py-yaml12' with module name 'yaml12'
+# module: yaml12
+
+# Docstring Parser
+# ----------------
+# The docstring format used in your package (numpy, google, or sphinx)
+parser: numpy
+
+# Dynamic Introspection
+# ---------------------
+# Use runtime introspection for more accurate documentation (default: true)
+# Set to false if your package has cyclic alias issues (e.g., PyO3/Rust bindings)
+dynamic: true
+
+# API Discovery Settings
+# ----------------------
+# Exclude items from auto-documentation
+exclude:
+  - __version__
+
+# Logo & Favicon
+# ---------------
+# Point to a single logo file (replaces the text title in the navbar):
+# logo: assets/logo.svg
+#
+# For light/dark variants:
+# logo:
+#   light: assets/logo-light.svg
+#   dark: assets/logo-dark.svg
+#
+# To show the text title alongside the logo, add: show_title: true
+
+# Author Information
+# ------------------
+# Author metadata for display in the landing page sidebar
+# You can add additional fields: github, orcid, affiliation, homepage
+authors:
+  - name: Juan Orduz
+    role: Author
+    # affiliation:
+    email: juanitorduz@gmail.com
+    # github:
+    # orcid:
+    # homepage:
+
+# Funding / Copyright Holder
+# --------------------------
+# Credit the organization that funds or holds copyright for this package.
+# Displays in sidebar and footer. Homepage and ROR provide links.
+# funding:
+#   name: "Posit Software, PBC"
+#   roles:
+#     - Copyright holder
+#     - funder
+#   homepage: https://posit.co
+#   ror: https://ror.org/03wc8by49
+
+# API Reference Structure
+# -----------------------
+# Customize the sections below to organize your API documentation.
+# - Reorder items within a section to change their display order
+# - Move items between sections or create new sections
+# - Use 'members: false' to exclude methods from documentation
+# - Add 'desc:' to sections for descriptions
+
+reference:
+  - title: MCMC
+    desc: One entry per BlackJAX sampler. Each returns a kernel for numpyro.infer.MCMC.
+    contents:
+      - mcmc.nuts
+      - mcmc.hmc
+      - mcmc.mclmc
+      - mcmc.adjusted_mclmc
+      - mcmc.adjusted_mclmc_dynamic
+      - mcmc.mhmc
+      - mcmc.dhmc
+      - mcmc.dmhmc
+      - mcmc.rmhmc
+      - mcmc.ghmc
+      - mcmc.mala
+      - mcmc.barker
+      - mcmc.rmh
+      - mcmc.irmh
+      - mcmc.additive_step_random_walk
+      - mcmc.slice_sampling
+      - mcmc.coordinate_slice
+      - mcmc.gist_step_size
+      - mcmc.gist_trajectory_length
+      - mcmc.elliptical_slice
+      - mcmc.mgrad_gaussian
+      - mcmc.laplace_hmc
+      - mcmc.laplace_mhmc
+      - mcmc.laplace_dhmc
+      - mcmc.laplace_dmhmc
+
+  - title: The kernel
+    desc: The NumPyro kernel behind every MCMC entry, for a sampler or an adaptation without one.
+    contents:
+      - mcmc.BlackJAXKernel
+      - mcmc.KernelState
+
+  - title: Adaptation
+    desc: BlackJAX tuners whose call shape does not fit the kernel as they are.
+    contents:
+      - adaptation.mclmc_adaptation
+      - adaptation.adjusted_mclmc_adaptation
+      - adaptation.adjusted_mclmc_dynamic_adaptation
+      - adaptation.chees_adaptation
+
+  - title: Stochastic gradient MCMC
+    desc: BlackJAX's stochastic gradient samplers, with the minibatch picked by the model.
+    contents:
+      - sgmcmc.sgld
+      - sgmcmc.sghmc
+      - sgmcmc.sgnht
+      - sgmcmc.csgld
+      - sgmcmc.keyed_minibatch
+
+  - title: Variational inference
+    desc: BlackJAX's approximations behind an object with run, a NumPyro guide and a result.
+    contents:
+      - vi.meanfield_vi
+      - vi.fullrank_vi
+      - vi.pathfinder
+      - vi.multipathfinder
+      - vi.svgd
+      - vi.VI
+      - vi.VIResult
+
+  - title: Sequential Monte Carlo
+    desc: BlackJAX's tempering algorithms, with posterior draws and the log evidence.
+    contents:
+      - smc.tempered_smc
+      - smc.adaptive_tempered_smc
+      - smc.persistent_sampling_smc
+      - smc.adaptive_persistent_sampling_smc
+      - smc.inner_kernel_tuning
+      - smc.pretuning
+      - smc.SMC
+      - smc.SMCResult
+
+  - title: Nested sampling
+    desc: BlackJAX's nested samplers, with posterior draws and the log evidence.
+    contents:
+      - ns.nss
+      - ns.nsswig
+      - ns.NS
+      - ns.NSResult
+
+  - title: Utilities
+    desc: The way to ArviZ, the inputs of the particle samplers, and the checks the entries share.
+    contents:
+      - util.inference_adapter
+      - util.prior_and_likelihood
+      - util.minibatch_model
+      - util.mark_unconverged
+      - util.keywords
+      - util.check_keywords
+
+  - title: Types
+    desc: Type aliases of the signatures.
+    contents:
+      - typing.Model
+      - typing.InitStrategy
+      - typing.Position
+      - typing.Sites
+      - typing.LogDensityFn
+      # `typing.PyTree` is `Any`, which great-docs would show as a class.
+      - typing.Algorithm
+      - typing.Adaptation
+      - typing.ResamplingFn
+      - typing.StepFn
+      - typing.InitFn
+
+  - title: Names
+    desc: Names and constants shared with NumPyro and BlackJAX.
+    contents:
+      - names.Field
+      - names.Info
+      - names.State
+      - names.SiteType
+      - names.Parameter
+      - names.Tempering
+      - names.DEFAULT
+      - names.SAMPLE_DIM
+      - names.POSTPROCESS_SEED
+      - names.ADAPTATION_NUM_STEPS
+      - names.SMC_MIN_PARTICLES
+      - names.SAME_MATRIX_TOLERANCE
+      - names.NS_LIVE_PER_DELETE
+      - names.NS_MIN_INNER_STEPS
+      - names.NS_INNER_STEPS_PER_DIMENSION
+      - names.NS_VOLUME_PATHS
+      - names.MCLMC_PRECONDITIONER_DIVISOR
+      - names.ADJUSTED_MCLMC_MIN_STEPS
+
+# Example notebooks live in docs/examples/. The .qmd wrapper pages that embed
+# their stored outputs are generated at build time by scripts/build_docs.py
+# (no re-execution), so only the notebooks themselves are committed. The script
+# generates the gitignored docs/example_pages/ (the wrappers, their _src/
+# notebook copies and the card thumbnails) and removes it after the build;
+# `output` keeps the published URLs at docs/examples/. Never point the section
+# at docs/examples/: great-docs 0.18.0 publishes every notebook in a section's
+# dir, so each example would get a second page.
+sections:
+  - title: Examples
+    dir: docs/example_pages
+    output: docs/examples
+    index: true
+    index_columns: 2
+
+# GitHub Integration
+# ------------------
+# Repository URL is auto-detected from the git remote / pyproject URLs.
+github_style: widget
+
+# Site URL
+# --------
+# Canonical address of the deployed documentation site.
+# Required for subdirectory deployments, skills page install commands,
+# .well-known/ discovery, and sitemaps.
+site_url: "https://juanitorduz.github.io/blackro/"
+
+# Agent Skills (skill.md)
+# -----------------------
+# great-docs auto-generates skill.md (served at /skill.md and under
+# /.well-known/agent-skills/) from pyproject.toml and the reference: sections
+# above. The API overview stays generated; the entries below are the
+# hand-maintained part and hold what cannot be inferred from docstrings. Keep
+# them in sync with the README.
+skill:
+  decision_table:
+    - need: "A BlackJAX algorithm on a NumPyro model"
+      use: "blackro.<name>(model, ...) for blackjax.<name>(logdensity_fn, ...), with BlackJAX's argument names as keywords"
+    - need: "NUTS with window adaptation"
+      use: "MCMC(blackro.nuts(model), num_warmup=..., num_samples=...)"
+    - need: "An MCMC sampler with fixed parameters"
+      use: "MCMC(blackro.mala(model, step_size=...), ...); for a sampler with a default tuner pass adaptation=None"
+    - need: "Another BlackJAX adaptation"
+      use: "blackro.nuts(model, adaptation=functools.partial(blackjax.window_adaptation_low_rank, blackjax.nuts))"
+    - need: "Stochastic gradient MCMC with minibatches"
+      use: "MCMC(blackro.sgld(model, step_size=...), ...) with a model that has a subsampled plate"
+    - need: "Variational inference"
+      use: "vi = blackro.meanfield_vi(model, optimizer=optax.adam(1e-2), num_steps=...); result = vi.run(rng_key, *model_args)"
+    - need: "Posterior draws and the log evidence"
+      use: "blackro.adaptive_tempered_smc(model, num_particles=...).run(rng_key, *model_args), or blackro.nss(model).run(...)"
+    - need: "ArviZ DataTree of an MCMC run"
+      use: "arviz.from_numpyro(mcmc), with extra_fields=(\"num_steps\", \"energy\") for the sample stats"
+    - need: "ArviZ DataTree of a run that is not MCMC"
+      use: "arviz.from_numpyro(blackro.inference_adapter(model, result.samples, model_args=...)), then arviz.summary(idata, sample_dims=[\"sample\"], kind=\"stats\")"
+    - need: "A sampler or an approximation of your own"
+      use: "blackro.BlackJAXKernel(model, algorithm, adaptation, **parameters) for MCMC, blackro.VI(model, fit, draw) for an approximation, blackro.prior_and_likelihood(...) for the inputs of a particle sampler"
+  gotchas:
+    - "num_warmup of MCMC is the budget of the adaptation: the adaptation runs inside the kernel's init and the loop then skips num_warmup iterations. Without an adaptation it is ordinary burn-in."
+    - "Parameters keep BlackJAX's names (target_acceptance_rate, max_num_doublings, is_mass_matrix_diagonal). With the default tuner of an entry, a keyword goes to every place that names it: integrator reaches the tuner and the sampler, and a parameter that the tuner sets raises TypeError. With BlackJAXKernel and an adaptation of your own, give such a setting to both yourself."
+    - "A wrong call fails when the entry is built: a keyword BlackJAX does not have (NumPyro's target_accept_prob), a missing required parameter, a parameter the default tuner sets (step_size), an unknown adaptation."
+    - "An entry with a default tuner needs num_warmup > 0. For fixed parameters pass adaptation=None with the parameters of the sampler, and init_params near the mode."
+    - "hmc needs num_integration_steps, and adjusted_mclmc needs target (the acceptance rate to tune for; BlackJAX's own callers use 0.9)."
+    - "hmc with the default tuner can stand still at an acceptance rate near 1 when num_integration_steps times the tuned step size is near a full period. Check the effective sample size."
+    - "mclmc, adjusted_mclmc and adjusted_mclmc_dynamic need standardized data or a start near the mode, and zero divergences do not mean that the chain moved or converged: check r_hat and the effective sample size."
+    - "mgrad_gaussian with covariance and cov_svd needs both of the same matrix. A schedule of tempered_smc must not decrease and must end at exactly 1."
+    - "elliptical_slice raises in single precision: call jax.config.update(\"jax_enable_x64\", True) first."
+    - "The result of an SMC or nested sampling run has converged. When it is False, the draws are marked (NaN for floating-point sites) and are not a posterior."
+    - "The guide of a variational entry (vi.guide) exists after the first run and takes result.params of one run. svgd has no guide. A compiled run on a model without a valid start returns NaN draws and NaN params."
+    - "blackjax.orbital_hmc, blackjax.schrodinger_follmer and blackjax.partial_posteriors_smc have no entry, because BlackJAX's own result is wrong or limited for them."
+    - "To continue from mcmc.last_state use the same kernel object or pickle the whole MCMC object."
+    - "Stochastic gradient samplers reject discrete latent sites and latent sites inside a subsampled plate with ValueError."
+    - "blackjax.csgld with zeta > 0 samples a flattened density: its draws are not posterior draws."
+  best_practices:
+    - "Run several chains with chain_method=\"vectorized\", or call numpyro.set_host_device_count(n) for parallel chains before importing blackjax or blackro (BlackJAX starts the JAX backend at import, and the call has no effect after that)."
+    - "Write integers with four or more digits with underscores (1_000) and thread PRNG keys explicitly with jax.random.split."
+
+# Make embedded notebook output images responsive so wide matplotlib figures
+# fit the content column instead of overflowing (they carry explicit
+# width/height attributes and lack Bootstrap's .img-fluid class).
+include_in_header:
+  - text: |
+      <style>
+      .cell-output-display img { max-width: 100%; height: auto; }
+      </style>
+
+# Site Settings
+# -------------
+# site:
+#   theme: flatly              # Quarto theme (default: flatly)
+#   toc: true                  # Show table of contents (default: true)
+#   toc-depth: 2               # TOC heading depth (default: 2)
+#   toc-title: On this page    # TOC title (default: "On this page")
+
+# Jupyter Kernel
+# --------------
+# Jupyter kernel to use for executing code cells in .qmd files.
+# This is set at the project level so it applies to all pages, including
+# auto-generated API reference pages. Can be overridden in individual .qmd
+# file frontmatter if needed for special cases.
+jupyter: python3
+
+# CLI Documentation
+# -----------------
+# cli:
+#   enabled: true              # Enable CLI documentation
+#   module: my_package.cli     # Module containing Click commands
+#   name: cli                  # Name of the Click command object

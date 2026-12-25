@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# uv
+.venv/
+uv.lock
+
+**/.quarto/
+**/*.quarto_ipynb
+
+# great-docs build output
+/great-docs/
+# Example pages are generated at build time by scripts/build_docs.py
+/docs/example_pages/
+.DS_Store
+/.great-docs-cache/

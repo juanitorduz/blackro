@@ -1,0 +1,20 @@
+name: upstream
+
+# BlackJAX and NumPyro change often, this run finds breaks before a release does.
+
+on:
+  schedule:
+    - cron: "0 5 * * 1" # weekly, Monday 05:00 UTC
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+      - run: uv sync --extra dev
+      - run: uv pip install "blackjax @ git+https://github.com/blackjax-devs/blackjax" "numpyro @ git+https://github.com/pyro-ppl/numpyro"
+      - run: uv run --no-sync pytest -n auto
