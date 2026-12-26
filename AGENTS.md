@@ -119,6 +119,8 @@ Each notebook feeds the card grid on the Examples index page: set a short plain-
 
 In a notebook, call `numpyro.set_host_device_count(n)` before `import blackjax` and `import blackro`: BlackJAX starts the JAX backend at import, and the call has no effect after that.
 
+`numpyro.render_model` needs the `graphviz` package of the `dev` extra and the Graphviz system binary (`dot`), which is a separate install like Quarto. The `notebooks` job of CI installs it.
+
 ### Example notebook style
 
 These conventions apply to every example notebook under `docs/examples/`; `getting_started.ipynb` is the reference implementation. The [Writing](#writing) rules below apply to every markdown cell.

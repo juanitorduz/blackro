@@ -93,4 +93,6 @@ jobs:
         with:
           python-version: "3.14"
       - run: make setup
+      # `numpyro.render_model` draws the graph of a model with the `dot` binary of Graphviz.
+      - run: sudo apt-get update && sudo apt-get install --yes graphviz
       - run: make notebooks
