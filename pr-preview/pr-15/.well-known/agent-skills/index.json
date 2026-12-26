@@ -1,0 +1,11 @@
+{
+  "skills": [
+    {
+      "name": "blackro",
+      "description": "Run BlackJAX algorithms on NumPyro models. Use when writing Python code that uses the blackro package.",
+      "files": [
+        "SKILL.md"
+      ]
+    }
+  ]
+}
