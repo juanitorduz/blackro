@@ -1798,7 +1798,7 @@
     "href": "index.html",
     "title": "\nBlackRo\n",
     "section": "",
-    "text": "View on PyPI Browse source code Issues\n\n\n\nSkills llms.txt llms-full.txt\n\n\n\n\n\n\nJuan Orduz\n\n\n\nAuthor\n\n \n\n\n\n\nFull license Apache-2.0\n\n\n\nRequires: Python &gt;=3.12 Provides-Extra: dev, docs, all Package Info\nBlackRo is a lean BlackJAX sampling algorithms wrapper for NumPyro1. Note that NumPyro provides tooling for this integration: see NumPyro Integration with Other Libraries. BlackRo just takes some common boilerplate out of the way. BlackRo’s integration lets you run blackjax.&lt;name&gt; as blackro.&lt;name&gt;(model, ...) with BlackJAX’s argument names. We aim to keep this layer consistent. For example:\nSee the documentation for the API reference and the example notebooks."
+    "text": "View on PyPI Browse source code Issues\n\n\n\nSkills llms.txt llms-full.txt\n\n\n\n\n\n\nJuan Orduz\n\n\n\nAuthor\n\n \n\n\n\n\nFull license Apache-2.0\n\n\n\nRequires: Python &gt;=3.12 Provides-Extra: dev, docs, all Package Info\nBlackRo is a lean BlackJAX sampling algorithms wrapper for NumPyro1. Note that NumPyro provides tooling for this integration: see NumPyro Integration with Other Libraries. See also BlackJAX’s guide Use with Numpyro models. BlackRo just takes some common boilerplate out of the way. BlackRo’s integration lets you run blackjax.&lt;name&gt; as blackro.&lt;name&gt;(model, ...) with BlackJAX’s argument names. We aim to keep this layer consistent. For example:\nSee the documentation for the API reference and the example notebooks."
   },
   {
     "objectID": "index.html#installation",
