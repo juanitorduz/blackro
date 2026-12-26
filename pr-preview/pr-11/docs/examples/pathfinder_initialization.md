@@ -33,7 +33,7 @@ import numpyro
 import numpyro.distributions as dist
 import xarray as xr
 from jax import random
-from numpyro.handlers import do
+from numpyro.handlers import condition, do
 from numpyro.infer import MCMC, Predictive
 
 import blackro
@@ -123,7 +123,7 @@ This model is harder for NUTS than a linear regression, for two reasons:
 The first reason makes the start important, and the second one the metric.
 
 ``` python
-def model(x: jax.Array, group: jax.Array, num_groups: int, y: jax.Array | None = None) -> None:
+def model(x: jax.Array, group: jax.Array, num_groups: int) -> None:
     """Poisson regression with one intercept per group.
 
     Parameters
@@ -134,8 +134,6 @@ def model(x: jax.Array, group: jax.Array, num_groups: int, y: jax.Array | None =
         Group of every observation, shape `(n_obs,)`.
     num_groups
         Number of groups.
-    y
-        Counts, shape `(n_obs,)`, or `None` to sample them.
     """
     n_obs, num_covariates = x.shape
     a = numpyro.sample("a", dist.Normal(0, 2))
@@ -151,7 +149,7 @@ def model(x: jax.Array, group: jax.Array, num_groups: int, y: jax.Array | None =
     log_rate = alpha[group] + x @ beta
 
     with numpyro.plate("obs_id", n_obs):
-        numpyro.sample("obs", dist.Poisson(jnp.exp(log_rate)), obs=y)
+        numpyro.sample("obs", dist.Poisson(jnp.exp(log_rate)))
 ```
 
 `numpyro.render_model` draws the graph of the model. A box is a plate with its name, and an arrow goes from a site to every site that depends on it. The list on the right gives the distribution of each site.
@@ -195,6 +193,12 @@ ax.set_title(
 
 The counts have a mean of $`10.1`$ and a largest value of $`57`$, and $`0.5\%`$ of them are zero. Counts of this size hold much information about the parameters. The posterior is therefore narrow, and a random start is far from it.
 
+The model function has no argument for the counts. `condition` gives them to the model: it makes `obs` an observed site with the simulated counts as its value, so the counts enter the log density. This is the difference from `do`, which replaces a site and adds nothing to the log density. All fits below use this conditioned model.
+
+``` python
+conditioned_model = condition(model, data={"obs": y})
+```
+
 ## NUTS with a short warmup
 
 We start with the default of [`blackro.nuts`](../../reference/mcmc.nuts.md): a random start and BlackJAX's window adaptation, which tunes the step size and the metric with the draws of the warmup. `num_warmup` of `MCMC` is the budget of this adaptation. By default the metric is diagonal, with one scale per parameter. A diagonal metric cannot describe a posterior that is narrow along the sum of the coefficients.
@@ -222,14 +226,12 @@ def fit(
         chain_method="vectorized",
         progress_bar=False,
     )
-    mcmc.run(
-        rng_key, x, group, num_groups, y, init_params=init_params, extra_fields=("num_steps",)
-    )
+    mcmc.run(rng_key, x, group, num_groups, init_params=init_params, extra_fields=("num_steps",))
     return az.from_numpyro(mcmc, dims={"beta": ["covariate_id"], "alpha": ["group_id"]})
 
 
 rng_key, rng_subkey = random.split(rng_key)
-default_idata = fit(rng_subkey, blackro.nuts(model), num_warmup=50)
+default_idata = fit(rng_subkey, blackro.nuts(conditioned_model), num_warmup=50)
 ```
 
 ## The Pathfinder adaptation
@@ -252,7 +254,7 @@ pathfinder_adaptation = partial(blackjax.pathfinder_adaptation, blackjax.nuts)
 
 rng_key, rng_subkey = random.split(rng_key)
 adaptation_idata = fit(
-    rng_subkey, blackro.nuts(model, adaptation=pathfinder_adaptation), num_warmup=50
+    rng_subkey, blackro.nuts(conditioned_model, adaptation=pathfinder_adaptation), num_warmup=50
 )
 ```
 
@@ -265,17 +267,17 @@ The result holds BlackJAX's state of every path. The field `position` of the sta
 The two ways do not start a chain at the same point. The Pathfinder adaptation starts it at a draw from the Pathfinder fit, and here it starts at the best point of the path.
 
 ``` python
-pathfinder = blackro.pathfinder(model)
+pathfinder = blackro.pathfinder(conditioned_model)
 
 rng_key, rng_subkey_pathfinder, rng_subkey = random.split(rng_key, 3)
-paths = jax.jit(jax.vmap(lambda key: pathfinder.run(key, x, group, num_groups, y)))(
+paths = jax.jit(jax.vmap(lambda key: pathfinder.run(key, x, group, num_groups)))(
     random.split(rng_subkey_pathfinder, num_chains)
 )
 
 # One unconstrained position per chain: (num_chains,) for `a`, (num_chains, 30) for `alpha`
 starts = paths.state.position
 
-start_idata = fit(rng_subkey, blackro.nuts(model), num_warmup=50, init_params=starts)
+start_idata = fit(rng_subkey, blackro.nuts(conditioned_model), num_warmup=50, init_params=starts)
 ```
 
 ## Comparison at 50 warmup steps
@@ -350,7 +352,7 @@ ax.invert_yaxis()
 ax.set_title("NUTS after 50 warmup steps: every point is one chain", fontweight="bold");
 ```
 
-![](pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-10-output-1.png)
+![](pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-11-output-1.png)
 
 The legend separates the three fits:
 
@@ -385,7 +387,7 @@ for name, options in kernel_options.items():
             rng_key, rng_subkey = random.split(rng_key)
             budget_idatas[name, num_warmup] = fit(
                 rng_subkey,
-                blackro.nuts(model, **options),
+                blackro.nuts(conditioned_model, **options),
                 num_warmup=num_warmup,
                 init_params=starts if name == "Pathfinder start" else None,
             )
@@ -442,7 +444,7 @@ ax.minorticks_off()
 ax.set_title("Sampling efficiency of NUTS against the warmup budget", fontweight="bold");
 ```
 
-![](pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-13-output-1.png)
+![](pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-14-output-1.png)
 
 The order of the four configurations changes with the budget:
 
