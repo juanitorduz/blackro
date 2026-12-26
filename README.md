@@ -1,4 +1,4 @@
-# BlackRo
+<h1 align='center'>BlackRo</h1>
 
 [![PyPI version](https://img.shields.io/pypi/v/blackro.svg)](https://pypi.org/project/blackro/)
 [![ci](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/juanitorduz/blackro/actions/workflows/ci.yml?query=branch%3Amain)
