@@ -1785,42 +1785,42 @@
   {
     "objectID": "index.html",
     "href": "index.html",
-    "title": "BlackRo",
+    "title": "\nBlackRo\n",
     "section": "",
-    "text": "View on PyPI Browse source code Issues\n\n\n\nSkills llms.txt llms-full.txt\n\n\n\n\n\n\nJuan Orduz\n\n\n\nAuthor\n\n \n\n\n\n\nFull license Apache-2.0\n\n\n\nRequires: Python &gt;=3.12 Provides-Extra: dev, docs, all Package Info"
+    "text": "View on PyPI Browse source code Issues\n\n\n\nSkills llms.txt llms-full.txt\n\n\n\n\n\n\nJuan Orduz\n\n\n\nAuthor\n\n \n\n\n\n\nFull license Apache-2.0\n\n\n\nRequires: Python &gt;=3.12 Provides-Extra: dev, docs, all Package Info\nBlackRo is a lean BlackJAX sampling algorithms wrapper for NumPyro1. Note that NumPyro provides tooling for this integration: see NumPyro Integration with Other Libraries. BlackRo just takes some common boilerplate out of the way. BlackRo’s integration lets you run blackjax.&lt;name&gt; as blackro.&lt;name&gt;(model, ...) with BlackJAX’s argument names. We aim to keep this layer consistent. For example:\nSee the documentation for the API reference and the example notebooks."
   },
   {
     "objectID": "index.html#installation",
     "href": "index.html#installation",
-    "title": "BlackRo",
+    "title": "\nBlackRo\n",
     "section": "Installation",
     "text": "Installation\npip install blackro"
   },
   {
     "objectID": "index.html#quickstart",
     "href": "index.html#quickstart",
-    "title": "BlackRo",
+    "title": "\nBlackRo\n",
     "section": "Quickstart",
     "text": "Quickstart\nWrite a NumPyro model:\n&gt;&gt;&gt; import numpyro\n&gt;&gt;&gt; import numpyro.distributions as dist\n&gt;&gt;&gt; from jax import random\n&gt;&gt;&gt;\n&gt;&gt;&gt; def model(x, y=None):\n...     a = numpyro.sample(\"a\", dist.Normal(0.0, 2.0))\n...     b = numpyro.sample(\"b\", dist.Normal(0.0, 2.0))\n...     sigma = numpyro.sample(\"sigma\", dist.HalfNormal(1.0))\n...     with numpyro.plate(\"obs_id\", len(x)):\n...         numpyro.sample(\"obs\", dist.Normal(a + b * x, sigma), obs=y)\n&gt;&gt;&gt;\n&gt;&gt;&gt; x = random.normal(random.key(0), (1_000,))\n&gt;&gt;&gt; y = 1.0 + 2.0 * x + 0.5 * random.normal(random.key(1), (1_000,))\n\nMCMC\nRun NUTS with BlackJAX’s window adaptation:\n&gt;&gt;&gt; import blackro\n&gt;&gt;&gt; from numpyro.infer import MCMC\n&gt;&gt;&gt;\n&gt;&gt;&gt; kernel = blackro.nuts(model, target_acceptance_rate=0.9)\n&gt;&gt;&gt; mcmc = MCMC(kernel, num_warmup=500, num_samples=1_000, progress_bar=False)\n&gt;&gt;&gt; mcmc.run(random.key(2), x, y)\n&gt;&gt;&gt; {name: round(float(draws.mean()), 1) for name, draws in mcmc.get_samples().items()}\n{'a': 1.0, 'b': 2.0, 'sigma': 0.5}\nUse another sampler, or another adaptation:\n&gt;&gt;&gt; import blackjax\n&gt;&gt;&gt; from functools import partial\n&gt;&gt;&gt;\n&gt;&gt;&gt; kernel = blackro.slice_sampling(model, width=0.2)\n&gt;&gt;&gt; low_rank = partial(blackjax.window_adaptation_low_rank, blackjax.nuts)\n&gt;&gt;&gt; kernel = blackro.nuts(model, adaptation=low_rank)\n\n\nSequential Monte Carlo\nGet posterior draws and the log evidence:\n&gt;&gt;&gt; smc = blackro.adaptive_tempered_smc(model, num_particles=1_000)\n&gt;&gt;&gt; result = smc.run(random.key(3), x, y)\n&gt;&gt;&gt; bool(result.converged)\nTrue\n&gt;&gt;&gt; samples, log_evidence = result.samples, result.log_evidence\n\n\nVariational inference\nFit an approximation, and predict with its NumPyro guide:\n&gt;&gt;&gt; import optax\n&gt;&gt;&gt; from numpyro.infer import Predictive\n&gt;&gt;&gt;\n&gt;&gt;&gt; vi = blackro.meanfield_vi(model, optimizer=optax.adam(1e-2), num_steps=2_000)\n&gt;&gt;&gt; fit = vi.run(random.key(4), x, y)\n&gt;&gt;&gt; predictive = Predictive(model, guide=vi.guide, params=fit.params, num_samples=200)\n&gt;&gt;&gt; predictive(random.key(5), x)[\"obs\"].shape\n(200, 1000)\n\n\nArviZ\nConvert an MCMC run directly, and the draws of any other run with inference_adapter. This needs pip install arviz:\n&gt;&gt;&gt; import arviz as az\n&gt;&gt;&gt;\n&gt;&gt;&gt; idata = az.from_numpyro(mcmc)\n&gt;&gt;&gt; adapter = blackro.inference_adapter(model, result.samples, model_args=(x, y))\n&gt;&gt;&gt; idata = az.from_numpyro(adapter, log_likelihood=True)"
   },
   {
     "objectID": "index.html#algorithms",
     "href": "index.html#algorithms",
-    "title": "BlackRo",
+    "title": "\nBlackRo\n",
     "section": "Algorithms",
     "text": "Algorithms\n\n\n\nFamily\nEntries\n\n\n\n\nMCMC with a default tuner\nnuts, hmc, mclmc, adjusted_mclmc, adjusted_mclmc_dynamic\n\n\nMCMC\nmhmc, dhmc, dmhmc, rmhmc, ghmc, mala, barker, rmh, irmh, additive_step_random_walk, slice_sampling, coordinate_slice, gist_step_size, gist_trajectory_length, elliptical_slice, mgrad_gaussian, laplace_hmc, laplace_mhmc, laplace_dhmc, laplace_dmhmc\n\n\nStochastic gradient MCMC\nsgld, sghmc, sgnht, csgld\n\n\nVariational inference\nmeanfield_vi, fullrank_vi, pathfinder, multipathfinder, svgd\n\n\nSequential Monte Carlo\ntempered_smc, adaptive_tempered_smc, persistent_sampling_smc, adaptive_persistent_sampling_smc, inner_kernel_tuning, pretuning\n\n\nNested sampling\nnss, nsswig\n\n\n\norbital_hmc, schrodinger_follmer and partial_posteriors_smc have no entry.\nFor an algorithm of your own, use blackro.BlackJAXKernel (an MCMC sampler), blackro.VI (an approximation) or blackro.prior_and_likelihood (the inputs of a particle sampler)."
   },
   {
     "objectID": "index.html#license",
     "href": "index.html#license",
-    "title": "BlackRo",
+    "title": "\nBlackRo\n",
     "section": "License",
     "text": "License\nApache-2.0"
   },
   {
     "objectID": "index.html#footnotes",
     "href": "index.html#footnotes",
-    "title": "BlackRo",
+    "title": "\nBlackRo\n",
     "section": "Footnotes",
     "text": "Footnotes\n\n\nThe name and motivation for this package come from the pull request feat: Add Microcanonical Langevin Monte Carlo (MCLMC) kernel #2124. From @fehiepsi:\n\nIt’s great to have the flexibility to use any package while building a probabilistic program. But it is unclear to me why NumPyro needs to depend on BlackJAX though. If the end goal is to have a familiar api for new algorithms, we can build a package like BlackRo or something.\n\n↩︎"
   },
