@@ -12,6 +12,12 @@ Low-rank mass matrix adaptation in the style of nutpie
 
 Tune NUTS with the low-rank mass matrix adaptation of nutpie through BlackRo, on a model with crossed varying intercepts and a strongly correlated posterior, and compare it with the diagonal and the dense window adaptation.
 
+![](thumbnails/pathfinder_initialization.png)
+
+Pathfinder initialization for NUTS
+
+Start NUTS from a Pathfinder fit in two ways, and measure on a hierarchical Poisson regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.
+
 ![](thumbnails/spline_regression.png)
 
 Spline regression: MCMC and variational inference
