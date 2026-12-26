@@ -482,6 +482,14 @@ def test_tuned_values_differ_per_chain_and_static_ones_stay_on_the_kernel(data):
     assert kernel._static == {"max_num_doublings": 6}
 
 
+def test_a_fixed_dense_matrix_is_not_factored_at_every_draw(data):
+    kernel = nuts(regression, adaptation=None, step_size=0.5, inverse_mass_matrix=jnp.diag(IMM))
+    state = kernel.init(random.key(0), 0, None, data, {})
+    # The program of one draw, nested programs included.
+    step = jax.make_jaxpr(lambda state: kernel.sample(state, data, {}))(state)
+    assert "cholesky" not in str(step)
+
+
 def test_tree_depth_of_an_adaptation_is_the_depth_that_arviz_reads(data):
     shallow = partial(blackjax.window_adaptation, blackjax.nuts, max_num_doublings=2)
     kernel = nuts(regression, adaptation=shallow)

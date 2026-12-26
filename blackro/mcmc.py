@@ -236,6 +236,10 @@ class BlackJAXKernel(MCMCKernel):
       them, and every call of `MCMC.run` compiles the adaptation again.
     - An adaptation that converts a traced value in Python cannot run here, for example
       `blackjax.mclmc_lrd_warmup`.
+    - A dense inverse mass matrix from an adaptation (`is_mass_matrix_diagonal=False`,
+      `blackjax.pathfinder_adaptation`) is factored at every draw, at a cost cubic in the
+      dimension of the model. The window adaptation also factors it at every warmup step. For
+      a model of a few hundred dimensions or more, use `blackjax.window_adaptation_low_rank`.
     - To continue from `mcmc.last_state`, use the same kernel object or pickle the whole `MCMC`
       object, because the kernel holds the static settings and the density of the model. A
       fresh kernel raises with `num_warmup=0`. With `num_warmup > 0` it runs its own adaptation
@@ -345,7 +349,10 @@ class BlackJAXKernel(MCMCKernel):
     ) -> SamplingAlgorithm:
         """Build the BlackJAX sampler; a parameter given twice is a `TypeError`."""
         logdensity_fn = self._logdensity_fn(model_args, model_kwargs)
-        return self._algorithm(logdensity_fn, **self._parameters, **self._static, **tuned)
+        # `sample` builds the sampler at every draw. What the constructor computes from fixed
+        # values (the factors of a dense matrix) is evaluated once, when the step is compiled.
+        with jax.ensure_compile_time_eval():
+            return self._algorithm(logdensity_fn, **self._parameters, **self._static, **tuned)
 
     def init(
         self,
