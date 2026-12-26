@@ -128,6 +128,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<meta name="gd-version-map" content="{&quot;versions&quot;:[{&quot;tag&quot;:&quot;dev&quot;,&quot;label&quot;:&quot;dev&quot;,&quot;path_prefix&quot;:&quot;v/dev&quot;,&quot;prerelease&quot;:true},{&quot;tag&quot;:&quot;0.2.0&quot;,&quot;label&quot;:&quot;0.2.0&quot;,&quot;latest&quot;:true,&quot;path_prefix&quot;:&quot;&quot;}],&quot;pages&quot;:{}}">
 <link rel="canonical" href="https://juanitorduz.github.io/blackro/reference/smc.adaptive_persistent_sampling_smc.html">
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/reference/smc.adaptive_persistent_sampling_smc.html">
 <link rel="alternate" type="text/markdown" href="smc.adaptive_persistent_sampling_smc.md">
@@ -254,7 +255,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/smc.py#L535-L617" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L535-L617" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">smc</span><span class="op">.</span><span class="fu">adaptive_persistent_sampling_smc</span>(</span>
@@ -290,7 +291,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">mcmc_step_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">StepFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>The inner kernel, as in <a href="../reference/smc.tempered_smc.html#blackro.smc.tempered_smc" class="gdls-link gdls-code">tempered_smc()</a>. Without the three arguments of the inner kernel the entry uses the default kernel of <a href="../reference/smc.inner_kernel_tuning.html#blackro.smc.inner_kernel_tuning" class="gdls-link gdls-code">inner_kernel_tuning()</a>.</p>
+<p>The inner kernel, as in <a href="../reference/smc.tempered_smc.html" class="gdls-link gdls-code">tempered_smc()</a>. Without the three arguments of the inner kernel the entry uses the default kernel of <a href="../reference/smc.inner_kernel_tuning.html" class="gdls-link gdls-code">inner_kernel_tuning()</a>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">mcmc_init_fn</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">InitFn | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
@@ -317,7 +318,7 @@ The other arguments of <code>blackjax.adaptive_persistent_sampling_smc</code>, f
 <dl>
 <dt><code> <span class="doc-parameter-annotation">SMC</span></code></dt>
 <dd>
-An object whose <code>run(rng_key, *model_args, **model_kwargs)</code> returns an <a href="../reference/smc.SMCResult.html#blackro.smc.SMCResult" class="gdls-link gdls-code">SMCResult</a>.
+An object whose <code>run(rng_key, *model_args, **model_kwargs)</code> returns an <a href="../reference/smc.SMCResult.html" class="gdls-link gdls-code">SMCResult</a>.
 </dd>
 </dl>
 </div>
@@ -342,7 +343,7 @@ For fewer than 2 particles, and for <code>max_iterations</code> below 1.
 <ul>
 <li>The state holds <code>max_iterations + 1</code> copies of the particles, also when the run stops early.</li>
 <li><code>target_ess</code> is in units of <code>num_particles</code> and may exceed 1, because the effective sample size counts the particles of all iterations. With BlackJAX’s default of 3 the first three iterations stay at tempering parameter 0, so set <code>max_iterations</code> well above <code>target_ess</code>.</li>
-<li><code>samples</code> are the particles of the last iteration, as for <a href="../reference/smc.persistent_sampling_smc.html#blackro.smc.persistent_sampling_smc" class="gdls-link gdls-code">persistent_sampling_smc()</a>.</li>
+<li><code>samples</code> are the particles of the last iteration, as for <a href="../reference/smc.persistent_sampling_smc.html" class="gdls-link gdls-code">persistent_sampling_smc()</a>.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">
@@ -801,6 +802,7 @@ For fewer than 2 particles, and for <code>max_iterations</code> below 1.
 <script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
+<script src="../version-selector.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

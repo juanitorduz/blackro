@@ -4,7 +4,7 @@ Run `blackjax.sgld`, stochastic gradient Langevin dynamics, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/sgmcmc.py#L111-L162)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L111-L162)
 
 ``` python
 sgmcmc.sgld(
@@ -21,7 +21,7 @@ sgmcmc.sgld(
 ## Parameters
 
 `model: Model`  
-NumPyro model that picks its own minibatch, as in [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md#blackro.sgmcmc.keyed_minibatch).
+NumPyro model that picks its own minibatch, as in [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md).
 
 `adaptation: Adaptation | None = None`  
 `None`, or a function `logdensity_fn -> AdaptationAlgorithm`. BlackJAX has no tuner for this sampler.
@@ -53,7 +53,7 @@ If `adaptation` is neither `None` nor a function.
 
 ## Notes
 
-The notes of [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md#blackro.sgmcmc.keyed_minibatch) on the step size and the start apply.
+The notes of [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md) on the step size and the start apply.
 
 ## Examples
 

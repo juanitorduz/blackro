@@ -128,6 +128,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<meta name="gd-version-map" content="{&quot;versions&quot;:[{&quot;tag&quot;:&quot;dev&quot;,&quot;label&quot;:&quot;dev&quot;,&quot;path_prefix&quot;:&quot;v/dev&quot;,&quot;prerelease&quot;:true},{&quot;tag&quot;:&quot;0.2.0&quot;,&quot;label&quot;:&quot;0.2.0&quot;,&quot;latest&quot;:true,&quot;path_prefix&quot;:&quot;&quot;}],&quot;pages&quot;:{}}">
 <link rel="canonical" href="https://juanitorduz.github.io/blackro/reference/vi.VI.html">
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/reference/vi.VI.html">
 <link rel="alternate" type="text/markdown" href="vi.VI.md">
@@ -261,7 +262,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/vi.py#L59-L307" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L59-L307" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vi</span><span class="op">.</span><span class="fu">VI</span>(</span>
@@ -276,7 +277,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p><code>fit</code> and <code>draw</code> define the approximation. <a href="../reference/vi.VI.html#blackro.vi.VI" class="gdls-link gdls-code">VI</a> supplies their inputs from the model, maps the draws back to the sites, and builds the guide. The entries of this module are presets of it.</p>
+<p><code>fit</code> and <code>draw</code> define the approximation. <a href="../reference/vi.VI.html" class="gdls-link gdls-code">VI</a> supplies their inputs from the model, maps the draws back to the sites, and builds the guide. The entries of this module are presets of it.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -308,7 +309,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">has_guide</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
-<code>False</code> for an approximation whose state is not a distribution to draw from, as the particles of <a href="../reference/vi.svgd.html#blackro.vi.svgd" class="gdls-link gdls-code">svgd</a>. The attribute <a href="../reference/vi.VI.html#blackro.vi.VI.guide" class="gdls-link gdls-code">guide</a> then raises.
+<code>False</code> for an approximation whose state is not a distribution to draw from, as the particles of <a href="../reference/vi.svgd.html" class="gdls-link gdls-code">svgd</a>. The attribute <a href="../reference/vi.VI.html#blackro.vi.VI.guide" class="gdls-link gdls-code">guide</a> then raises.
 </dd>
 </dl>
 </div>
@@ -331,7 +332,7 @@ The model, under the name that <code>numpyro.infer.SVI</code> gives it.
 <li>The guide belongs to the last trace of <code>run</code>, and takes the <code>params</code> of one run. Select one from a batch with <code>jax.tree.map(lambda leaf: leaf[0], result.params)</code>.</li>
 <li>The guide draws a latent site that the fit did not have from the model, for example a site that the model samples only for predictions. A <code>param</code> site keeps the value of the fit.</li>
 <li><code>Predictive(vi.guide, ...)</code> also returns the deterministic sites.</li>
-<li><code>arviz.from_numpyro_svi</code> stores new draws from the guide. To store <code>result.samples</code>, use <a href="../reference/util.inference_adapter.html#blackro.util.inference_adapter" class="gdls-link gdls-code">inference_adapter</a>.</li>
+<li><code>arviz.from_numpyro_svi</code> stores new draws from the guide. To store <code>result.samples</code>, use <a href="../reference/util.inference_adapter.html" class="gdls-link gdls-code">inference_adapter</a>.</li>
 </ul>
 </section>
 <section id="examples" class="level2 doc-examples">
@@ -438,7 +439,7 @@ Before the first <code>run</code>, and for an approximation without a guide.
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/vi.py#L168-L235" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L168-L235" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb3"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">run</span>(</span>
@@ -945,6 +946,7 @@ If the draws of the approximation do not have the shapes of the latent sites.
 <script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
+<script src="../version-selector.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

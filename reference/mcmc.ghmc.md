@@ -4,7 +4,7 @@ Run `blackjax.ghmc`, generalized HMC, with persistent momentum, on a NumPyro mod
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L1116-L1162)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1116-L1162)
 
 ``` python
 mcmc.ghmc(
@@ -53,4 +53,4 @@ If `adaptation` is neither `None` nor a function.
 
 ## Notes
 
-`blackjax.meads_adaptation` tunes this sampler over many chains. Pass it as `adaptation` with `cross_chain=True`, as in the examples of [BlackJAXKernel](../reference/mcmc.BlackJAXKernel.md#blackro.mcmc.BlackJAXKernel).
+`blackjax.meads_adaptation` tunes this sampler over many chains. Pass it as `adaptation` with `cross_chain=True`, as in the examples of [BlackJAXKernel](../reference/mcmc.BlackJAXKernel.md).

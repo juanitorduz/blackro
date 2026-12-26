@@ -128,6 +128,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<meta name="gd-version-map" content="{&quot;versions&quot;:[{&quot;tag&quot;:&quot;dev&quot;,&quot;label&quot;:&quot;dev&quot;,&quot;path_prefix&quot;:&quot;v/dev&quot;,&quot;prerelease&quot;:true},{&quot;tag&quot;:&quot;0.2.0&quot;,&quot;label&quot;:&quot;0.2.0&quot;,&quot;latest&quot;:true,&quot;path_prefix&quot;:&quot;&quot;}],&quot;pages&quot;:{}}">
 <link rel="canonical" href="https://juanitorduz.github.io/blackro/reference/ns.nss.html">
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/reference/ns.nss.html">
 <link rel="alternate" type="text/markdown" href="ns.nss.md">
@@ -254,7 +255,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/ns.py#L238-L333" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L238-L333" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">ns</span><span class="op">.</span><span class="fu">nss</span>(</span>
@@ -317,7 +318,7 @@ Other arguments of <code>blackjax.nss</code>, for example <code>max_steps</code>
 <dl>
 <dt><code> <span class="doc-parameter-annotation">NS</span></code></dt>
 <dd>
-Call its <code>run(rng_key, *model_args, **model_kwargs)</code> for a <a href="../reference/ns.NSResult.html#blackro.ns.NSResult" class="gdls-link gdls-code">NSResult</a>.
+Call its <code>run(rng_key, *model_args, **model_kwargs)</code> for a <a href="../reference/ns.NSResult.html" class="gdls-link gdls-code">NSResult</a>.
 </dd>
 </dl>
 </div>
@@ -340,7 +341,7 @@ If <code>num_delete</code> is not between 1 and <code>num_live - 1</code>, and f
 <section id="notes" class="level2 doc-notes">
 <h2 class="doc-notes anchored" data-anchor-id="notes">Notes</h2>
 <ul>
-<li>Every latent site must be continuous and have a proper prior, because the live points start as draws from the prior. See <a href="../reference/util.prior_and_likelihood.html#blackro.util.prior_and_likelihood" class="gdls-link gdls-code">prior_and_likelihood()</a>.</li>
+<li>Every latent site must be continuous and have a proper prior, because the live points start as draws from the prior. See <a href="../reference/util.prior_and_likelihood.html" class="gdls-link gdls-code">prior_and_likelihood()</a>.</li>
 <li>Check <code>converged</code>. When <code>max_iterations</code> stops the run, <code>samples</code> are marked, and <code>log_evidence</code> and <code>ess</code> show how far it got. Run again with a larger <code>max_iterations</code>.</li>
 <li><code>log_evidence_sd</code> covers the uncertainty of the prior volumes and not the error of the inner sampler. With 30 parameters or more, increase <code>num_inner_steps</code> and compare.</li>
 <li>The run holds <code>max_iterations * num_delete + num_live</code> points in memory, and 100 simulated volumes for each, also when it stops early.</li>
@@ -808,6 +809,7 @@ If <code>num_delete</code> is not between 1 and <code>num_live - 1</code>, and f
 <script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
+<script src="../version-selector.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

@@ -128,6 +128,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<meta name="gd-version-map" content="{&quot;versions&quot;:[{&quot;tag&quot;:&quot;dev&quot;,&quot;label&quot;:&quot;dev&quot;,&quot;path_prefix&quot;:&quot;v/dev&quot;,&quot;prerelease&quot;:true},{&quot;tag&quot;:&quot;0.2.0&quot;,&quot;label&quot;:&quot;0.2.0&quot;,&quot;latest&quot;:true,&quot;path_prefix&quot;:&quot;&quot;}],&quot;pages&quot;:{}}">
 <link rel="canonical" href="https://juanitorduz.github.io/blackro/reference/mcmc.KernelState.html">
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/reference/mcmc.KernelState.html">
 <link rel="alternate" type="text/markdown" href="mcmc.KernelState.md">
@@ -217,7 +218,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul>
   <li><a href="#attributes" id="toc-attributes" class="nav-link active" data-scroll-target="#attributes">Attributes</a></li>
-  <li><a href="#attributes-1" id="toc-attributes-1" class="nav-link" data-scroll-target="#attributes-1">Attributes</a></li>
+  <li><a href="#attributes-1" id="toc-attributes-1" class="nav-link" data-scroll-target="#attributes-1">Attributes</a>
+  <ul class="collapse">
+  <li><a href="#accept_prob" id="toc-accept_prob" class="nav-link" data-scroll-target="#accept_prob"><span class="doc-object-name doc-attribute doc-label doc-label-property">accept_prob</span></a></li>
+  <li><a href="#adapt_state" id="toc-adapt_state" class="nav-link" data-scroll-target="#adapt_state"><span class="doc-object-name doc-attribute doc-label doc-label-property">adapt_state</span></a></li>
+  <li><a href="#diverging" id="toc-diverging" class="nav-link" data-scroll-target="#diverging"><span class="doc-object-name doc-attribute doc-label doc-label-property">diverging</span></a></li>
+  <li><a href="#energy" id="toc-energy" class="nav-link" data-scroll-target="#energy"><span class="doc-object-name doc-attribute doc-label doc-label-property">energy</span></a></li>
+  <li><a href="#num_steps" id="toc-num_steps" class="nav-link" data-scroll-target="#num_steps"><span class="doc-object-name doc-attribute doc-label doc-label-property">num_steps</span></a></li>
+  <li><a href="#potential_energy" id="toc-potential_energy" class="nav-link" data-scroll-target="#potential_energy"><span class="doc-object-name doc-attribute doc-label doc-label-property">potential_energy</span></a></li>
+  <li><a href="#z" id="toc-z" class="nav-link" data-scroll-target="#z"><span class="doc-object-name doc-attribute doc-label doc-label-property">z</span></a></li>
+  </ul></li>
   </ul>
 </nav>
     </div>
@@ -251,7 +261,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L57-L194" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L57-L194" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">mcmc</span><span class="op">.</span><span class="fu">KernelState</span>()</span></code></pre></div>
@@ -286,8 +296,8 @@ Key of the next step.
 </dl>
 </div>
 </section>
-<section id="attributes-1" class="level2 doc-attributes doc-pages">
-<h2 class="doc-attributes doc-pages anchored" data-anchor-id="attributes-1">Attributes</h2>
+<section id="attributes-1" class="level2 doc-attributes">
+<h2 class="doc-attributes anchored" data-anchor-id="attributes-1">Attributes</h2>
 <table class="gd-summary-table caption-top table">
 <thead>
 <tr class="header">
@@ -297,37 +307,174 @@ Key of the next step.
 </thead>
 <tbody>
 <tr class="odd">
-<td><a href="../reference/blackro.mcmc.KernelState.accept_prob.html" class="doc-attribute doc-label doc-label-property">accept_prob</a></td>
+<td><a href="#blackro.mcmc.KernelState.accept_prob" class="doc-attribute doc-label doc-label-property">accept_prob</a></td>
 <td>Acceptance rate of the last transition.</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/blackro.mcmc.KernelState.adapt_state.html" class="doc-attribute doc-label doc-label-property">adapt_state</a></td>
+<td><a href="#blackro.mcmc.KernelState.adapt_state" class="doc-attribute doc-label doc-label-property">adapt_state</a></td>
 <td>Tuned parameters under NumPyro’s name, as in <code>extra_fields=("adapt_state.step_size",)</code>.</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/blackro.mcmc.KernelState.diverging.html" class="doc-attribute doc-label doc-label-property">diverging</a></td>
+<td><a href="#blackro.mcmc.KernelState.diverging" class="doc-attribute doc-label doc-label-property">diverging</a></td>
 <td>Whether the last step diverged.</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/blackro.mcmc.KernelState.energy.html" class="doc-attribute doc-label doc-label-property">energy</a></td>
+<td><a href="#blackro.mcmc.KernelState.energy" class="doc-attribute doc-label doc-label-property">energy</a></td>
 <td>Hamiltonian energy that BlackJAX reports for the last transition (HMC family).</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/blackro.mcmc.KernelState.num_steps.html" class="doc-attribute doc-label doc-label-property">num_steps</a></td>
+<td><a href="#blackro.mcmc.KernelState.num_steps" class="doc-attribute doc-label doc-label-property">num_steps</a></td>
 <td>Integration steps of the last transition; ArviZ derives <code>tree_depth</code> from it.</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/blackro.mcmc.KernelState.potential_energy.html" class="doc-attribute doc-label doc-label-property">potential_energy</a></td>
+<td><a href="#blackro.mcmc.KernelState.potential_energy" class="doc-attribute doc-label doc-label-property">potential_energy</a></td>
 <td>Minus the log density in the sampler state; ArviZ stores its negative as <code>lp</code>.</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/blackro.mcmc.KernelState.z.html" class="doc-attribute doc-label doc-label-property">z</a></td>
+<td><a href="#blackro.mcmc.KernelState.z" class="doc-attribute doc-label doc-label-property">z</a></td>
 <td>Unconstrained position.</td>
 </tr>
 </tbody>
 </table>
+<div id="blackro.mcmc.KernelState.accept_prob">
+
+</div>
+<section id="accept_prob" class="level3">
+<h3 class="anchored" data-anchor-id="accept_prob"><span class="doc-object-name doc-attribute doc-label doc-label-property">accept_prob</span></h3>
+<div class="doc-subject">
+<p>Acceptance rate of the last transition.</p>
+</div>
+<div class="doc-signature doc-attribute">
+<p><code><span class="doc-parameter-name">accept_prob</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Array</span></code></p>
+</div>
+<section id="raises" class="level4 doc-raises">
+<h4 class="doc-raises anchored" data-anchor-id="raises">Raises</h4>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If the sampler reports no acceptance rate.
+</dd>
+</dl>
+</div>
+<div id="blackro.mcmc.KernelState.adapt_state">
+
+</div>
+</section>
+</section>
+<section id="adapt_state" class="level3">
+<h3 class="anchored" data-anchor-id="adapt_state"><span class="doc-object-name doc-attribute doc-label doc-label-property">adapt_state</span></h3>
+<div class="doc-subject">
+<p>Tuned parameters under NumPyro’s name, as in <code>extra_fields=("adapt_state.step_size",)</code>.</p>
+</div>
+<div class="doc-signature doc-attribute">
+<p><code><span class="doc-parameter-name">adapt_state</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">dict[str, Any]</span></code></p>
+</div>
+<div id="blackro.mcmc.KernelState.diverging">
+
+</div>
+</section>
+<section id="diverging" class="level3">
+<h3 class="anchored" data-anchor-id="diverging"><span class="doc-object-name doc-attribute doc-label doc-label-property">diverging</span></h3>
+<div class="doc-subject">
+<p>Whether the last step diverged.</p>
+</div>
+<div class="doc-signature doc-attribute">
+<p><code><span class="doc-parameter-name">diverging</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Array</span></code></p>
+</div>
+<div class="doc-text">
+<p>For a sampler without divergences, such as a slice sampler, the flag marks a state whose log density is not finite.</p>
+</div>
+<div id="blackro.mcmc.KernelState.energy">
+
+</div>
+</section>
+<section id="energy" class="level3">
+<h3 class="anchored" data-anchor-id="energy"><span class="doc-object-name doc-attribute doc-label doc-label-property">energy</span></h3>
+<div class="doc-subject">
+<p>Hamiltonian energy that BlackJAX reports for the last transition (HMC family).</p>
+</div>
+<div class="doc-signature doc-attribute">
+<p><code><span class="doc-parameter-name">energy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Array</span></code></p>
+</div>
+<div class="doc-text">
+<p>For <code>blackjax.hmc</code> this is the energy of the proposal, also when the step is rejected. <code>numpyro.infer.HMC</code> reports the energy of the state that the chain keeps.</p>
+</div>
+<section id="raises-1" class="level4 doc-raises">
+<h4 class="doc-raises anchored" data-anchor-id="raises-1">Raises</h4>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If the sampler reports no energy, for example a slice sampler.
+</dd>
+</dl>
+</div>
+<div id="blackro.mcmc.KernelState.num_steps">
+
+</div>
+</section>
+</section>
+<section id="num_steps" class="level3">
+<h3 class="anchored" data-anchor-id="num_steps"><span class="doc-object-name doc-attribute doc-label doc-label-property">num_steps</span></h3>
+<div class="doc-subject">
+<p>Integration steps of the last transition; ArviZ derives <code>tree_depth</code> from it.</p>
+</div>
+<div class="doc-signature doc-attribute">
+<p><code><span class="doc-parameter-name">num_steps</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Array</span></code></p>
+</div>
+<section id="raises-2" class="level4 doc-raises">
+<h4 class="doc-raises anchored" data-anchor-id="raises-2">Raises</h4>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If the sampler reports no integration steps.
+</dd>
+</dl>
+</div>
+<div id="blackro.mcmc.KernelState.potential_energy">
+
+</div>
+</section>
+</section>
+<section id="potential_energy" class="level3">
+<h3 class="anchored" data-anchor-id="potential_energy"><span class="doc-object-name doc-attribute doc-label doc-label-property">potential_energy</span></h3>
+<div class="doc-subject">
+<p>Minus the log density in the sampler state; ArviZ stores its negative as <code>lp</code>.</p>
+</div>
+<div class="doc-signature doc-attribute">
+<p><code><span class="doc-parameter-name">potential_energy</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Array</span></code></p>
+</div>
+<div class="doc-text">
+<p>For <code>blackjax.elliptical_slice</code> and <code>blackjax.mgrad_gaussian</code> this is not the full density, because their state leaves out the reference Gaussian.</p>
+</div>
+<section id="raises-3" class="level4 doc-raises">
+<h4 class="doc-raises anchored" data-anchor-id="raises-3">Raises</h4>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">ValueError</span></code></dt>
+<dd>
+If the state of the sampler has no log density.
+</dd>
+</dl>
+</div>
+<div id="blackro.mcmc.KernelState.z">
+
+</div>
+</section>
+</section>
+<section id="z" class="level3">
+<h3 class="anchored" data-anchor-id="z"><span class="doc-object-name doc-attribute doc-label doc-label-property">z</span></h3>
+<div class="doc-subject">
+<p>Unconstrained position.</p>
+</div>
+<div class="doc-signature doc-attribute">
+<p><code><span class="doc-parameter-name">z</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Position</span></code></p>
+</div>
 
 
+</section>
 </section>
 
 </main> <!-- /main -->
@@ -778,6 +925,7 @@ Key of the next step.
 <script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
+<script src="../version-selector.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

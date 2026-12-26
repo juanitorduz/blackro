@@ -4,7 +4,7 @@ Run `blackjax.dhmc`, dynamic HMC, with random trajectory lengths, on a NumPyro m
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L979-L1025)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L979-L1025)
 
 ``` python
 mcmc.dhmc(
@@ -53,4 +53,4 @@ If `adaptation` is neither `None` nor a function.
 
 ## Notes
 
-[chees_adaptation()](../reference/adaptation.chees_adaptation.md#blackro.adaptation.chees_adaptation) tunes this sampler over many chains. Pass it as `adaptation` with `cross_chain=True`.
+[chees_adaptation()](../reference/adaptation.chees_adaptation.md) tunes this sampler over many chains. Pass it as `adaptation` with `cross_chain=True`.

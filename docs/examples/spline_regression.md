@@ -578,7 +578,7 @@ pc.viz["figure"].item().suptitle(
 
 ![](spline_regression_files/figure-html/_src-spline_regression-cell-20-output-1.png)
 
-The full-rank fit agrees with NUTS, so the missing correlations are the reason. The correlation of the two coefficients is $`-0.72`$ with NUTS, $`0.00`$ with the mean-field fit and $`-0.71`$ with the full-rank fit. The average standard deviation ratio goes from $`0.61`$ to $`0.98`$ when we change [meanfield_vi](../../reference/vi.meanfield_vi.md#blackro.vi.meanfield_vi) to [fullrank_vi](../../reference/vi.fullrank_vi.md#blackro.vi.fullrank_vi).
+The full-rank fit agrees with NUTS, so the missing correlations are the reason. The correlation of the two coefficients is $`-0.72`$ with NUTS, $`0.00`$ with the mean-field fit and $`-0.71`$ with the full-rank fit. The average standard deviation ratio goes from $`0.61`$ to $`0.98`$ when we change [meanfield_vi](../../reference/vi.meanfield_vi.md) to [fullrank_vi](../../reference/vi.fullrank_vi.md).
 
 The same correlation explains why the curve of the mean-field fit is about right. The variance of the curve at $`x_i`$ is
 

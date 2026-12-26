@@ -4,7 +4,7 @@ Run `blackjax.mclmc`, microcanonical Langevin Monte Carlo, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L727-L789)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L727-L789)
 
 ``` python
 mcmc.mclmc(
@@ -26,7 +26,7 @@ MCLMC has no accept/reject step, so its draws carry a small bias that `desired_e
 NumPyro model.
 
 `adaptation: Literal["default"] | Adaptation | None = "default"`  
-`"default"` for [mclmc_adaptation()](../reference/adaptation.mclmc_adaptation.md#blackro.adaptation.mclmc_adaptation), `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
+`"default"` for [mclmc_adaptation()](../reference/adaptation.mclmc_adaptation.md), `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
 `init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
@@ -38,7 +38,7 @@ Hand all chains to one adaptation. Needs `chain_method="vectorized"` and an adap
 Whether the starting point must have finite gradients.
 
 `**parameters: Any`  
-Under BlackJAX's names. With the default adaptation: the options of [mclmc_adaptation()](../reference/adaptation.mclmc_adaptation.md#blackro.adaptation.mclmc_adaptation), such as `desired_energy_var`, and `integrator` and `desired_energy_var_max_ratio` of `blackjax.mclmc`. Otherwise the parameters of `blackjax.mclmc`, of which `L` and `step_size` are required with `adaptation=None`.
+Under BlackJAX's names. With the default adaptation: the options of [mclmc_adaptation()](../reference/adaptation.mclmc_adaptation.md), such as `desired_energy_var`, and `integrator` and `desired_energy_var_max_ratio` of `blackjax.mclmc`. Otherwise the parameters of `blackjax.mclmc`, of which `L` and `step_size` are required with `adaptation=None`.
 
 ## Returns
 

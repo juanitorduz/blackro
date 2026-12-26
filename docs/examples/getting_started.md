@@ -801,7 +801,7 @@ inference_library_version
 sample_dims  
 \[\]
 
-The tree has the groups `posterior`, `sample_stats`, `log_likelihood`, `posterior_predictive`, `observed_data` and `constant_data`, and its `sample_stats` hold [diverging](../../reference/blackro.mcmc.KernelState.diverging.md), [energy](../../reference/blackro.mcmc.KernelState.energy.md), `n_steps`, `tree_depth` and `reached_max_tree_depth`, the same variables that a fit with `numpyro.infer.NUTS` gives.
+The tree has the groups `posterior`, `sample_stats`, `log_likelihood`, `posterior_predictive`, `observed_data` and `constant_data`, and its `sample_stats` hold [diverging](../../reference/mcmc.KernelState.md#blackro.mcmc.KernelState.diverging), [energy](../../reference/mcmc.KernelState.md#blackro.mcmc.KernelState.energy), `n_steps`, `tree_depth` and `reached_max_tree_depth`, the same variables that a fit with `numpyro.infer.NUTS` gives.
 
 The next figure checks the convergence with `az.plot_trace_dist`. The left column shows the marginal posterior of each parameter and the right column shows the trace, with one color for each of the four chains. The title gives the number of divergent transitions.
 
@@ -823,7 +823,7 @@ The fit has $`0`$ divergences. The four densities of each parameter lie on top o
 
 ## MCLMC
 
-[`blackro.mclmc`](../../reference/mcmc.mclmc.md) is BlackJAX's microcanonical Langevin Monte Carlo with its own adaptation. MCLMC has no accept/reject step, so every step is cheap, and its draws carry a small bias that the `desired_energy_var` parameter controls. The adaptation is also the burn-in, so the sampler needs standardized data, as we have here. The run and the conversion are the same as for NUTS. MCLMC has no [num_steps](../../reference/blackro.mcmc.KernelState.num_steps.md) or [energy](../../reference/blackro.mcmc.KernelState.energy.md), so we ask for no extra fields.
+[`blackro.mclmc`](../../reference/mcmc.mclmc.md) is BlackJAX's microcanonical Langevin Monte Carlo with its own adaptation. MCLMC has no accept/reject step, so every step is cheap, and its draws carry a small bias that the `desired_energy_var` parameter controls. The adaptation is also the burn-in, so the sampler needs standardized data, as we have here. The run and the conversion are the same as for NUTS. MCLMC has no [num_steps](../../reference/mcmc.KernelState.md#blackro.mcmc.KernelState.num_steps) or [energy](../../reference/mcmc.KernelState.md#blackro.mcmc.KernelState.energy), so we ask for no extra fields.
 
 ``` python
 mclmc_mcmc = MCMC(

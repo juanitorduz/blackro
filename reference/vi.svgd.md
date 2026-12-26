@@ -4,7 +4,7 @@ Stein variational gradient descent, `blackjax.svgd` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/vi.py#L592-L679)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L592-L679)
 
 ``` python
 vi.svgd(
@@ -56,7 +56,7 @@ If `blackjax.svgd` does not take a keyword.
 
 ## Notes
 
-- `vi.guide` raises, because the particles are the draws and there is no distribution to draw from. Use `Predictive(model, posterior_samples=result.samples)` for predictions and [inference_adapter](../reference/util.inference_adapter.md#blackro.util.inference_adapter) for ArviZ.
+- `vi.guide` raises, because the particles are the draws and there is no distribution to draw from. Use `Predictive(model, posterior_samples=result.samples)` for predictions and [inference_adapter](../reference/util.inference_adapter.md) for ArviZ.
 - Few particles give standard deviations that are too small, and more steps do not help.
 - The cost of a step grows with the square of `num_particles`.
 

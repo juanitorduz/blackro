@@ -4,7 +4,7 @@ Run `blackjax.csgld`, contour stochastic gradient Langevin dynamics, on a NumPyr
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/sgmcmc.py#L254-L303)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L254-L303)
 
 ``` python
 sgmcmc.csgld(
@@ -21,7 +21,7 @@ sgmcmc.csgld(
 ## Parameters
 
 `model: Model`  
-NumPyro model that picks its own minibatch, as in [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md#blackro.sgmcmc.keyed_minibatch).
+NumPyro model that picks its own minibatch, as in [keyed_minibatch()](../reference/sgmcmc.keyed_minibatch.md).
 
 `adaptation: Adaptation | None = None`  
 `None`, or a function `logdensity_fn -> AdaptationAlgorithm`. BlackJAX has no tuner for this sampler.

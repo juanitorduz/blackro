@@ -4,7 +4,7 @@ Run a variational approximation on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/vi.py#L59-L307)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L59-L307)
 
 ``` python
 vi.VI(
@@ -19,7 +19,7 @@ vi.VI(
 )
 ```
 
-`fit` and `draw` define the approximation. [VI](../reference/vi.VI.md#blackro.vi.VI) supplies their inputs from the model, maps the draws back to the sites, and builds the guide. The entries of this module are presets of it.
+`fit` and `draw` define the approximation. [VI](../reference/vi.VI.md) supplies their inputs from the model, maps the draws back to the sites, and builds the guide. The entries of this module are presets of it.
 
 ## Parameters
 
@@ -42,7 +42,7 @@ Number of starts that `fit` takes, or `None` for one start without a leading axi
 NumPyro initialization strategy for the starts.
 
 `has_guide: bool = True`  
-`False` for an approximation whose state is not a distribution to draw from, as the particles of [svgd](../reference/vi.svgd.md#blackro.vi.svgd). The attribute [guide](../reference/vi.VI.md#blackro.vi.VI.guide) then raises.
+`False` for an approximation whose state is not a distribution to draw from, as the particles of [svgd](../reference/vi.svgd.md). The attribute [guide](../reference/vi.VI.md#blackro.vi.VI.guide) then raises.
 
 ## Attributes
 
@@ -55,7 +55,7 @@ The model, under the name that `numpyro.infer.SVI` gives it.
 - The guide belongs to the last trace of `run`, and takes the `params` of one run. Select one from a batch with `jax.tree.map(lambda leaf: leaf[0], result.params)`.
 - The guide draws a latent site that the fit did not have from the model, for example a site that the model samples only for predictions. A `param` site keeps the value of the fit.
 - `Predictive(vi.guide, ...)` also returns the deterministic sites.
-- `arviz.from_numpyro_svi` stores new draws from the guide. To store `result.samples`, use [inference_adapter](../reference/util.inference_adapter.md#blackro.util.inference_adapter).
+- `arviz.from_numpyro_svi` stores new draws from the guide. To store `result.samples`, use [inference_adapter](../reference/util.inference_adapter.md).
 
 ## Examples
 
@@ -127,7 +127,7 @@ Fit the approximation and draw from it.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/vi.py#L168-L235)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L168-L235)
 
 ``` python
 run(

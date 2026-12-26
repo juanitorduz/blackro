@@ -4,7 +4,7 @@ BlackJAX parameter names that the MCMC entries route, set or read by name.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/names.py#L137-L193)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L137-L193)
 
 ``` python
 names.Parameter()
@@ -31,28 +31,28 @@ names.Parameter()
 `"integration_steps_params"`, the number of integration steps of the adjusted MCLMC samplers, set by their adaptations.
 
 `INTEGRATION_STEPS_FN: Final`  
-`"integration_steps_fn"`, the draw of that number in [adjusted_mclmc_dynamic](../reference/mcmc.adjusted_mclmc_dynamic.md#blackro.mcmc.adjusted_mclmc_dynamic), set by its adaptation.
+`"integration_steps_fn"`, the draw of that number in [adjusted_mclmc_dynamic](../reference/mcmc.adjusted_mclmc_dynamic.md), set by its adaptation.
 
 `TEMPERATURE: Final`  
 `"temperature"`, an argument of `step` for the stochastic gradient samplers.
 
 `STEP_SIZE_DIFF: Final`  
-`"step_size_diff"`, an argument of `step` for [csgld](../reference/sgmcmc.csgld.md#blackro.sgmcmc.csgld).
+`"step_size_diff"`, an argument of `step` for [csgld](../reference/sgmcmc.csgld.md).
 
 `STEP_SIZE_STOCH: Final`  
-`"step_size_stoch"`, an argument of `step` for [csgld](../reference/sgmcmc.csgld.md#blackro.sgmcmc.csgld).
+`"step_size_stoch"`, an argument of `step` for [csgld](../reference/sgmcmc.csgld.md).
 
 `INIT_XI: Final`  
-`"init_xi"`, which [sgnht](../reference/sgmcmc.sgnht.md#blackro.sgmcmc.sgnht) takes when it builds its first state.
+`"init_xi"`, which [sgnht](../reference/sgmcmc.sgnht.md) takes when it builds its first state.
 
 `MEAN: Final`  
-`"mean"`, the mean of the reference Gaussian of [elliptical_slice](../reference/mcmc.elliptical_slice.md#blackro.mcmc.elliptical_slice) and [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md#blackro.mcmc.mgrad_gaussian).
+`"mean"`, the mean of the reference Gaussian of [elliptical_slice](../reference/mcmc.elliptical_slice.md) and [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md).
 
 `COV: Final`  
-`"cov"`, its covariance for [elliptical_slice](../reference/mcmc.elliptical_slice.md#blackro.mcmc.elliptical_slice).
+`"cov"`, its covariance for [elliptical_slice](../reference/mcmc.elliptical_slice.md).
 
 `COVARIANCE: Final`  
-`"covariance"`, its covariance for [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md#blackro.mcmc.mgrad_gaussian).
+`"covariance"`, its covariance for [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md).
 
 `COV_SVD: Final`  
-`"cov_svd"`, the decomposed covariance that [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md#blackro.mcmc.mgrad_gaussian) also takes.
+`"cov_svd"`, the decomposed covariance that [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md) also takes.

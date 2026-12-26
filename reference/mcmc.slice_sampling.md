@@ -4,7 +4,7 @@ Run `blackjax.slice_sampling`, hit-and-run slice sampling, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L1381-L1430)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1381-L1430)
 
 ``` python
 mcmc.slice_sampling(
@@ -54,5 +54,5 @@ If `adaptation` is neither `None` nor a function.
 ## Notes
 
 - The sampler needs no gradient. On a model that JAX cannot differentiate in reverse mode, pass `validate_grad=False`.
-- In single precision a chain can get stuck at a point without a finite log density. Some of its later draws are then reported as [diverging](../reference/blackro.mcmc.KernelState.diverging.md).
+- In single precision a chain can get stuck at a point without a finite log density. Some of its later draws are then reported as [diverging](../reference/mcmc.KernelState.md#blackro.mcmc.KernelState.diverging).
 - `width` must be positive. BlackJAX does not check it, and a negative value can loop without end.

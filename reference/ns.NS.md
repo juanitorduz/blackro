@@ -4,7 +4,7 @@ A nested sampler of BlackJAX on a NumPyro model, ready to run.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/ns.py#L84-L235)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L84-L235)
 
 ``` python
 ns.NS(
@@ -21,7 +21,7 @@ ns.NS(
 )
 ```
 
-Build it with [nss()](../reference/ns.nss.md#blackro.ns.nss) or [nsswig()](../reference/ns.nsswig.md#blackro.ns.nsswig). The constructor can change. For a sampler without an entry, use [prior_and_likelihood()](../reference/util.prior_and_likelihood.md#blackro.util.prior_and_likelihood).
+Build it with [nss()](../reference/ns.nss.md) or [nsswig()](../reference/ns.nsswig.md). The constructor can change. For a sampler without an entry, use [prior_and_likelihood()](../reference/util.prior_and_likelihood.md).
 
 ## Parameters
 
@@ -72,7 +72,7 @@ Draw the live points from the prior and compress them to the posterior.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/ns.py#L142-L235)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L142-L235)
 
 ``` python
 run(
@@ -101,7 +101,7 @@ The posterior draws on the sites of the model, the log evidence with its standar
 #### Raises
 
 `ValueError`  
-If [prior_and_likelihood()](../reference/util.prior_and_likelihood.md#blackro.util.prior_and_likelihood) rejects the model.
+If [prior_and_likelihood()](../reference/util.prior_and_likelihood.md) rejects the model.
 
 #### Notes
 

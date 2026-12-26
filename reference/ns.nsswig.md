@@ -4,7 +4,7 @@ Nested slice-within-Gibbs sampling, `blackjax.nsswig`, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/ns.py#L336-L410)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L336-L410)
 
 ``` python
 ns.nsswig(
@@ -20,7 +20,7 @@ ns.nsswig(
 )
 ```
 
-The inner sampler moves a point along one coordinate after the other, with a width from the spread of the live points. One inner step is a sweep over all coordinates, so a run is slower than [nss()](../reference/ns.nss.md#blackro.ns.nss) with the same `num_inner_steps`. It suits a posterior whose unconstrained sites are close to independent.
+The inner sampler moves a point along one coordinate after the other, with a width from the spread of the live points. One inner step is a sweep over all coordinates, so a run is slower than [nss()](../reference/ns.nss.md) with the same `num_inner_steps`. It suits a posterior whose unconstrained sites are close to independent.
 
 ## Parameters
 
@@ -40,7 +40,7 @@ The run stops when the log of the evidence that the live points hold, minus the 
 Cap on the iterations; it sizes the buffer of dead points.
 
 `num_inner_steps: int | None = None`  
-BlackJAX's number of sweeps for a new point. The default is `max(5, 2 * d)` for `d` unconstrained dimensions, as for [nss()](../reference/ns.nss.md#blackro.ns.nss).
+BlackJAX's number of sweeps for a new point. The default is `max(5, 2 * d)` for `d` unconstrained dimensions, as for [nss()](../reference/ns.nss.md).
 
 `num_delete: int | None = None`  
 BlackJAX's number of points that an iteration replaces. The default is `num_live // 20`. It must be less than `num_live`.
@@ -51,7 +51,7 @@ Other arguments of `blackjax.nsswig`, for example `max_steps` and `coordinate_or
 ## Returns
 
 `NS`  
-Call its `run(rng_key, *model_args, **model_kwargs)` for a [NSResult](../reference/ns.NSResult.md#blackro.ns.NSResult).
+Call its `run(rng_key, *model_args, **model_kwargs)` for a [NSResult](../reference/ns.NSResult.md).
 
 ## Raises
 
@@ -63,7 +63,7 @@ If `num_delete` is not between 1 and `num_live - 1`, and for a size below 1.
 
 ## Notes
 
-The notes of [nss()](../reference/ns.nss.md#blackro.ns.nss) apply.
+The notes of [nss()](../reference/ns.nss.md) apply.
 
 ## Examples
 

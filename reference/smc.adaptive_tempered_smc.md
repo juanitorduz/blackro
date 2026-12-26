@@ -4,7 +4,7 @@ Run `blackjax.adaptive_tempered_smc` on a NumPyro model: the schedule follows th
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/smc.py#L367-L445)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L367-L445)
 
 ``` python
 smc.adaptive_tempered_smc(
@@ -38,7 +38,7 @@ Largest number of iterations. BlackJAX has no such bound; a run that reaches it 
 Effective sample size that an iteration keeps, as a fraction of `num_particles`. BlackJAX has no default for it.
 
 `mcmc_step_fn: StepFn | None = None`  
-The inner kernel, as in [tempered_smc()](../reference/smc.tempered_smc.md#blackro.smc.tempered_smc). Without the three arguments of the inner kernel the entry uses the default kernel of [inner_kernel_tuning()](../reference/smc.inner_kernel_tuning.md#blackro.smc.inner_kernel_tuning).
+The inner kernel, as in [tempered_smc()](../reference/smc.tempered_smc.md). Without the three arguments of the inner kernel the entry uses the default kernel of [inner_kernel_tuning()](../reference/smc.inner_kernel_tuning.md).
 
 `mcmc_init_fn: InitFn | None = None`  
 Builds the state of the inner kernel.
@@ -55,7 +55,7 @@ The other arguments of `blackjax.adaptive_tempered_smc`, for example `num_mcmc_s
 ## Returns
 
 `SMC`  
-An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md#blackro.smc.SMCResult).
+An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md).
 
 ## Raises
 

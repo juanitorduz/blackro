@@ -4,7 +4,7 @@ Run `blackjax.mgrad_gaussian` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L1927-L2011)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1927-L2011)
 
 ``` python
 mcmc.mgrad_gaussian(
@@ -18,7 +18,7 @@ mcmc.mgrad_gaussian(
 )
 ```
 
-The marginal sampler for latent Gaussian models splits the log density into a reference Gaussian and the rest, as in [elliptical_slice()](../reference/mcmc.elliptical_slice.md#blackro.mcmc.elliptical_slice), and proposes with the gradient of the rest.
+The marginal sampler for latent Gaussian models splits the log density into a reference Gaussian and the rest, as in [elliptical_slice()](../reference/mcmc.elliptical_slice.md), and proposes with the gradient of the rest.
 
 ## Parameters
 
@@ -59,4 +59,4 @@ If `covariance` and `cov_svd` differ by more than a thousandth of the norm of `c
 - Tune `step_size` by hand to an acceptance rate near one half. BlackJAX's default of 1 fits a density on the scale of its Gaussian and is often far too large.
 - The chain needs a start near the mode. Pass `init_params`.
 - The covariance is dense, and BlackJAX decomposes it at a cost cubic in the dimension.
-- Without a covariance the priors must be fixed normal priors, as for [elliptical_slice()](../reference/mcmc.elliptical_slice.md#blackro.mcmc.elliptical_slice).
+- Without a covariance the priors must be fixed normal priors, as for [elliptical_slice()](../reference/mcmc.elliptical_slice.md).

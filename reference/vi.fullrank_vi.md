@@ -4,7 +4,7 @@ Full-rank variational inference, `blackjax.fullrank_vi` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/vi.py#L376-L435)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L376-L435)
 
 ``` python
 vi.fullrank_vi(
@@ -19,7 +19,7 @@ vi.fullrank_vi(
 )
 ```
 
-The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX starts it with a unit covariance, so it can need many more steps than [meanfield_vi](../reference/vi.meanfield_vi.md#blackro.vi.meanfield_vi) when the posterior is narrow.
+The approximation is a Gaussian with a full covariance on the unconstrained space. BlackJAX starts it with a unit covariance, so it can need many more steps than [meanfield_vi](../reference/vi.meanfield_vi.md) when the posterior is narrow.
 
 ## Parameters
 

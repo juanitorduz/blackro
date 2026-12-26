@@ -129,6 +129,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../../theme-init.js"></script>
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<meta name="gd-version-map" content="{&quot;versions&quot;:[{&quot;tag&quot;:&quot;dev&quot;,&quot;label&quot;:&quot;dev&quot;,&quot;path_prefix&quot;:&quot;v/dev&quot;,&quot;prerelease&quot;:true},{&quot;tag&quot;:&quot;0.2.0&quot;,&quot;label&quot;:&quot;0.2.0&quot;,&quot;latest&quot;:true,&quot;path_prefix&quot;:&quot;&quot;}],&quot;pages&quot;:{}}">
 <link rel="canonical" href="https://juanitorduz.github.io/blackro/docs/examples/pathfinder_initialization.html">
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/docs/examples/pathfinder_initialization.html">
 <link rel="alternate" type="text/markdown" href="pathfinder_initialization.md">
@@ -497,7 +498,7 @@ y_i &amp;\sim \text{Poisson}(\lambda_i)
 <h1>NUTS with a short warmup</h1>
 <p>We start with the default of <a href="../../reference/mcmc.nuts.html"><code>blackro.nuts</code></a>: a random start and BlackJAX’s window adaptation, which tunes the step size and the metric with the draws of the warmup. <code>num_warmup</code> of <code>MCMC</code> is the budget of this adaptation. By default the metric is diagonal, with one scale per parameter. A diagonal metric cannot describe a posterior that is narrow along the sum of the coefficients.</p>
 <p>The other example notebooks use <span class="math inline">1{,}000</span> warmup steps. Here we give the adaptation <span class="math inline">50</span> steps. BlackJAX then tunes the step size for <span class="math inline">7</span> steps, estimates the metric in one window of <span class="math inline">38</span> steps, and tunes the step size again for <span class="math inline">5</span> steps. A warmup this short is of interest in two cases: when one gradient of the log density is expensive, and when many chains run for a few draws each. We take the second case: <span class="math inline">16</span> chains with <span class="math inline">250</span> draws each, which is <span class="math inline">4{,}000</span> draws per fit.</p>
-<p>The helper <code>fit</code> runs a kernel and converts the result to an ArviZ tree. It asks for the extra field <a href="../../reference/blackro.mcmc.KernelState.num_steps.html" class="gdls-link gdls-code">num_steps</a>, the number of <strong>leapfrog steps</strong> of every draw. NUTS simulates a trajectory for each draw, and one leapfrog step of the trajectory costs one gradient of the log density. So the leapfrog steps per draw are the cost of a draw.</p>
+<p>The helper <code>fit</code> runs a kernel and converts the result to an ArviZ tree. It asks for the extra field <a href="../../reference/mcmc.KernelState.html#blackro.mcmc.KernelState.num_steps" class="gdls-link gdls-code">num_steps</a>, the number of <strong>leapfrog steps</strong> of every draw. NUTS simulates a trajectory for each draw, and one leapfrog step of the trajectory costs one gradient of the log density. So the leapfrog steps per draw are the cost of a draw.</p>
 <div id="06e0e1ac" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:38:15.196036Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:38:15.195864Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:38:32.802133Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:38:32.799225Z&quot;}}" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>num_chains <span class="op">=</span> <span class="dv">16</span></span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
@@ -1225,6 +1226,7 @@ y_i &amp;\sim \text{Poisson}(\lambda_i)
 <script src="../../color-swatch.js"></script>
 <script src="../../responsive-tables.js"></script>
 <script src="../../video-embed.js"></script>
+<script src="../../version-selector.js"></script>
 <script src="../../navbar-widgets.js"></script>
 
 

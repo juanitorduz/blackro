@@ -1,0 +1,430 @@
+{
+  "versions": [
+    {
+      "tag": "dev",
+      "label": "dev",
+      "path_prefix": "v/dev",
+      "prerelease": true
+    },
+    {
+      "tag": "0.2.0",
+      "label": "0.2.0",
+      "latest": true,
+      "path_prefix": ""
+    }
+  ],
+  "pages": {
+    ".well-known/agent-skills/blackro/SKILL.html": [
+      "dev",
+      "0.2.0"
+    ],
+    ".well-known/skills/default/SKILL.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "changelog.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "docs/examples/getting_started.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "docs/examples/index.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "docs/examples/low_rank_adaptation.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "docs/examples/pathfinder_initialization.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "docs/examples/spline_regression.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "index.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "license.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "package-info.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/adaptation.adjusted_mclmc_adaptation.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/adaptation.adjusted_mclmc_dynamic_adaptation.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/adaptation.chees_adaptation.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/adaptation.mclmc_adaptation.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/index.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.BlackJAXKernel.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.KernelState.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.additive_step_random_walk.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.adjusted_mclmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.adjusted_mclmc_dynamic.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.barker.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.coordinate_slice.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.dhmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.dmhmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.elliptical_slice.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.ghmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.gist_step_size.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.gist_trajectory_length.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.hmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.irmh.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.laplace_dhmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.laplace_dmhmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.laplace_hmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.laplace_mhmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.mala.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.mclmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.mgrad_gaussian.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.mhmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.nuts.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.rmh.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.rmhmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/mcmc.slice_sampling.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.ADAPTATION_NUM_STEPS.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.ADJUSTED_MCLMC_MIN_STEPS.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.DEFAULT.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.Field.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.Info.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.MCLMC_PRECONDITIONER_DIVISOR.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.NS_INNER_STEPS_PER_DIMENSION.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.NS_LIVE_PER_DELETE.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.NS_MIN_INNER_STEPS.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.NS_VOLUME_PATHS.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.POSTPROCESS_SEED.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.Parameter.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.SAME_MATRIX_TOLERANCE.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.SAMPLE_DIM.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.SMC_MIN_PARTICLES.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.SiteType.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.State.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/names.Tempering.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/ns.NS.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/ns.NSResult.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/ns.nss.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/ns.nsswig.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/sgmcmc.csgld.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/sgmcmc.keyed_minibatch.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/sgmcmc.sghmc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/sgmcmc.sgld.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/sgmcmc.sgnht.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/smc.SMC.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/smc.SMCResult.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/smc.adaptive_persistent_sampling_smc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/smc.adaptive_tempered_smc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/smc.inner_kernel_tuning.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/smc.persistent_sampling_smc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/smc.pretuning.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/smc.tempered_smc.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.Adaptation.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.Algorithm.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.InitFn.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.InitStrategy.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.LogDensityFn.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.Model.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.Position.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.ResamplingFn.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.Sites.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/typing.StepFn.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/util.check_keywords.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/util.inference_adapter.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/util.keywords.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/util.mark_unconverged.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/util.minibatch_model.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/util.prior_and_likelihood.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/vi.VI.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/vi.VIResult.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/vi.fullrank_vi.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/vi.meanfield_vi.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/vi.multipathfinder.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/vi.pathfinder.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "reference/vi.svgd.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "skill.html": [
+      "dev",
+      "0.2.0"
+    ],
+    "skills.html": [
+      "dev",
+      "0.2.0"
+    ]
+  }
+}

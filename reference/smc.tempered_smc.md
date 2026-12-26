@@ -4,7 +4,7 @@ Run `blackjax.tempered_smc` on a NumPyro model: tempered SMC with a fixed schedu
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/smc.py#L282-L364)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L282-L364)
 
 ``` python
 smc.tempered_smc(
@@ -32,7 +32,7 @@ The tempering parameters of the iterations, increasing, one per iteration. The s
 Number of particles.
 
 `mcmc_step_fn: StepFn | None = None`  
-The inner kernel, called as `mcmc_step_fn(rng_key, state, logdensity_fn, **parameters)`, for example `blackjax.hmc.build_kernel()`. Without the three arguments of the inner kernel the entry uses the default kernel of [inner_kernel_tuning()](../reference/smc.inner_kernel_tuning.md#blackro.smc.inner_kernel_tuning).
+The inner kernel, called as `mcmc_step_fn(rng_key, state, logdensity_fn, **parameters)`, for example `blackjax.hmc.build_kernel()`. Without the three arguments of the inner kernel the entry uses the default kernel of [inner_kernel_tuning()](../reference/smc.inner_kernel_tuning.md).
 
 `mcmc_init_fn: InitFn | None = None`  
 Builds the state of the inner kernel, called as `mcmc_init_fn(position, logdensity_fn)`, for example `blackjax.hmc.init`.
@@ -49,7 +49,7 @@ The other arguments of `blackjax.tempered_smc`, for example `num_mcmc_steps`, wi
 ## Returns
 
 `SMC`  
-An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md#blackro.smc.SMCResult).
+An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md).
 
 ## Raises
 
@@ -61,7 +61,7 @@ If the schedule decreases, has a negative or `NaN` value, or does not end at exa
 
 ## Notes
 
-- A poor schedule shows in the log evidence before it shows in the posterior. Geometric steps from a small value usually work better than linear ones, and [adaptive_tempered_smc()](../reference/smc.adaptive_tempered_smc.md#blackro.smc.adaptive_tempered_smc) finds the schedule itself.
+- A poor schedule shows in the log evidence before it shows in the posterior. Geometric steps from a small value usually work better than linear ones, and [adaptive_tempered_smc()](../reference/smc.adaptive_tempered_smc.md) finds the schedule itself.
 - A large last step leaves few distinct draws, because the draws are the particles resampled by their last weights, `result.state.weights`.
 - `jnp.linspace(0, 1, n + 1)[1:]` and `jnp.geomspace(1e-3, 1, n)` end at exactly 1. A cumulative sum of equal steps often does not.
 

@@ -4,7 +4,7 @@ Run `blackjax.adjusted_mclmc_dynamic` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L872-L932)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L872-L932)
 
 ``` python
 mcmc.adjusted_mclmc_dynamic(
@@ -26,7 +26,7 @@ The sampler is MCLMC with a Metropolis step and a number of integration steps th
 NumPyro model.
 
 `adaptation: Literal["default"] | Adaptation | None = "default"`  
-`"default"` for [adjusted_mclmc_dynamic_adaptation()](../reference/adaptation.adjusted_mclmc_dynamic_adaptation.md#blackro.adaptation.adjusted_mclmc_dynamic_adaptation), `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
+`"default"` for [adjusted_mclmc_dynamic_adaptation()](../reference/adaptation.adjusted_mclmc_dynamic_adaptation.md), `None` for fixed parameters, or a function `logdensity_fn -> AdaptationAlgorithm`.
 
 `init_strategy: InitStrategy = init_to_uniform`  
 NumPyro initialization strategy.
@@ -38,7 +38,7 @@ Hand all chains to one adaptation. Needs `chain_method="vectorized"` and an adap
 Whether the starting point must have finite gradients.
 
 `**parameters: Any`  
-Under BlackJAX's names. With the default adaptation: `target`, the acceptance rate to tune for, which is required (BlackJAX's own callers use 0.9); the other options of [adjusted_mclmc_dynamic_adaptation()](../reference/adaptation.adjusted_mclmc_dynamic_adaptation.md#blackro.adaptation.adjusted_mclmc_dynamic_adaptation); and `integrator`, `divergence_threshold`, `L_proposal_factor` and `next_random_arg_fn` of `blackjax.adjusted_mclmc_dynamic`. Otherwise the parameters of `blackjax.adjusted_mclmc_dynamic`, of which `step_size` is required with `adaptation=None`.
+Under BlackJAX's names. With the default adaptation: `target`, the acceptance rate to tune for, which is required (BlackJAX's own callers use 0.9); the other options of [adjusted_mclmc_dynamic_adaptation()](../reference/adaptation.adjusted_mclmc_dynamic_adaptation.md); and `integrator`, `divergence_threshold`, `L_proposal_factor` and `next_random_arg_fn` of `blackjax.adjusted_mclmc_dynamic`. Otherwise the parameters of `blackjax.adjusted_mclmc_dynamic`, of which `step_size` is required with `adaptation=None`.
 
 ## Returns
 
@@ -56,5 +56,5 @@ If `adaptation` is something else, or `cross_chain=True` with the default adapta
 ## Notes
 
 - `MCMC` must run with `num_warmup > 0` when an adaptation sets the parameters.
-- Standardize the data and check the effective sample size, as for [adjusted_mclmc()](../reference/mcmc.adjusted_mclmc.md#blackro.mcmc.adjusted_mclmc).
+- Standardize the data and check the effective sample size, as for [adjusted_mclmc()](../reference/mcmc.adjusted_mclmc.md).
 - With the default adaptation, `integrator` and `L_proposal_factor` go to the adaptation and to the sampler. `divergence_threshold` and `next_random_arg_fn` go to the sampler only.

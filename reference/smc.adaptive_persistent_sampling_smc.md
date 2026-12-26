@@ -4,7 +4,7 @@ Run `blackjax.adaptive_persistent_sampling_smc` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/smc.py#L535-L617)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L535-L617)
 
 ``` python
 smc.adaptive_persistent_sampling_smc(
@@ -34,7 +34,7 @@ Number of particles of one iteration.
 Largest number of iterations, required as in BlackJAX because it sizes the memory. BlackJAX does not enforce it and this entry does: a run that reaches it below tempering parameter 1 has `converged=False`.
 
 `mcmc_step_fn: StepFn | None = None`  
-The inner kernel, as in [tempered_smc()](../reference/smc.tempered_smc.md#blackro.smc.tempered_smc). Without the three arguments of the inner kernel the entry uses the default kernel of [inner_kernel_tuning()](../reference/smc.inner_kernel_tuning.md#blackro.smc.inner_kernel_tuning).
+The inner kernel, as in [tempered_smc()](../reference/smc.tempered_smc.md). Without the three arguments of the inner kernel the entry uses the default kernel of [inner_kernel_tuning()](../reference/smc.inner_kernel_tuning.md).
 
 `mcmc_init_fn: InitFn | None = None`  
 Builds the state of the inner kernel.
@@ -51,7 +51,7 @@ The other arguments of `blackjax.adaptive_persistent_sampling_smc`, for example 
 ## Returns
 
 `SMC`  
-An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md#blackro.smc.SMCResult).
+An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md).
 
 ## Raises
 
@@ -65,7 +65,7 @@ For fewer than 2 particles, and for `max_iterations` below 1.
 
 - The state holds `max_iterations + 1` copies of the particles, also when the run stops early.
 - `target_ess` is in units of `num_particles` and may exceed 1, because the effective sample size counts the particles of all iterations. With BlackJAX's default of 3 the first three iterations stay at tempering parameter 0, so set `max_iterations` well above `target_ess`.
-- `samples` are the particles of the last iteration, as for [persistent_sampling_smc()](../reference/smc.persistent_sampling_smc.md#blackro.smc.persistent_sampling_smc).
+- `samples` are the particles of the last iteration, as for [persistent_sampling_smc()](../reference/smc.persistent_sampling_smc.md).
 
 ## Examples
 

@@ -231,7 +231,7 @@ The model function has no argument for the outcome. The `condition` handler of N
 
 We fit the model six times: with each of the three adaptations, and with a warmup of $`300`$ and of $`1{,}000`$ steps. `num_warmup` is the budget of the adaptation, so the two values show how many draws each adaptation needs. The budget of $`1{,}000`$ steps is the default of Stan. With $`300`$ steps the last window of the schedule of Stan has $`100`$ draws, which is about the number of parameters. Every fit has $`4`$ chains and $`1{,}000`$ draws per chain.
 
-The extra field [num_steps](../../reference/blackro.mcmc.KernelState.num_steps.md) is the number of leapfrog steps of each draw. A leapfrog step is one step of the path that NUTS simulates, and it costs one gradient of the log density, which is the main cost of NUTS.
+The extra field [num_steps](../../reference/mcmc.KernelState.md#blackro.mcmc.KernelState.num_steps) is the number of leapfrog steps of each draw. A leapfrog step is one step of the path that NUTS simulates, and it costs one gradient of the log density, which is the main cost of NUTS.
 
 We also measure the time of each fit with a clock around `mcmc.run`. With parallel chains `run` returns before the chains end, so we stop the clock only after `jax.block_until_ready` has waited for the draws.
 

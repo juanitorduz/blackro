@@ -4,7 +4,7 @@ Tune the step size, the preconditioner and the number of steps of `blackjax.adju
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/adaptation.py#L132-L255)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L132-L255)
 
 ``` python
 adaptation.adjusted_mclmc_adaptation(
@@ -25,7 +25,7 @@ adaptation.adjusted_mclmc_adaptation(
 )
 ```
 
-The options are those of `blackjax.adjusted_mclmc_find_L_and_step_size`. The sampler takes a fixed number of integration steps per transition. For `blackjax.adjusted_mclmc_dynamic` use [adjusted_mclmc_dynamic_adaptation()](../reference/adaptation.adjusted_mclmc_dynamic_adaptation.md#blackro.adaptation.adjusted_mclmc_dynamic_adaptation).
+The options are those of `blackjax.adjusted_mclmc_find_L_and_step_size`. The sampler takes a fixed number of integration steps per transition. For `blackjax.adjusted_mclmc_dynamic` use [adjusted_mclmc_dynamic_adaptation()](../reference/adaptation.adjusted_mclmc_dynamic_adaptation.md).
 
 ## Parameters
 

@@ -4,7 +4,7 @@ Pathfinder, `blackjax.pathfinder` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/vi.py#L438-L509)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L438-L509)
 
 ``` python
 vi.pathfinder(
@@ -59,7 +59,7 @@ NumPyro initialization strategy for the start.
 
 ## Notes
 
-- One path is a rough approximation that depends on the start. Use it for a first look or for a start of MCMC, and [multipathfinder](../reference/vi.multipathfinder.md#blackro.vi.multipathfinder) when you need the draws.
+- One path is a rough approximation that depends on the start. Use it for a first look or for a start of MCMC, and [multipathfinder](../reference/vi.multipathfinder.md) when you need the draws.
 - BlackJAX's `lbfgs_kwargs` is not available, because BlackJAX passes it to a function that does not take it.
 
 ## Examples

@@ -4,7 +4,7 @@ Run `blackjax.pretuning` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/smc.py#L740-L855)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L740-L855)
 
 ``` python
 smc.pretuning(
@@ -47,7 +47,7 @@ The arguments of `blackjax.pretuning`, all required as in BlackJAX: `mcmc_step_f
 ## Returns
 
 `SMC`  
-An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md#blackro.smc.SMCResult). Its `parameters` are the parameters after the last iteration, the tuned ones with one value per particle.
+An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md). Its `parameters` are the parameters after the last iteration, the tuned ones with one value per particle.
 
 ## Raises
 

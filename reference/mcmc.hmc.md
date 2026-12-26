@@ -4,7 +4,7 @@ Run `blackjax.hmc`, Hamiltonian Monte Carlo with a fixed trajectory, on a NumPyr
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L669-L724)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L669-L724)
 
 ``` python
 mcmc.hmc(
@@ -36,7 +36,7 @@ Hand all chains to one adaptation. Needs `chain_method="vectorized"` and an adap
 Whether the starting point must have finite gradients.
 
 `**parameters: Any`  
-Under BlackJAX's names. `num_integration_steps` is required. With the default adaptation: the options of `blackjax.window_adaptation` (see [nuts()](../reference/mcmc.nuts.md#blackro.mcmc.nuts)), and `divergence_threshold`, `integrator` and `build_proposal` of `blackjax.hmc`. Otherwise the parameters of `blackjax.hmc`, of which `step_size` and `inverse_mass_matrix` are also required with `adaptation=None`.
+Under BlackJAX's names. `num_integration_steps` is required. With the default adaptation: the options of `blackjax.window_adaptation` (see [nuts()](../reference/mcmc.nuts.md)), and `divergence_threshold`, `integrator` and `build_proposal` of `blackjax.hmc`. Otherwise the parameters of `blackjax.hmc`, of which `step_size` and `inverse_mass_matrix` are also required with `adaptation=None`.
 
 ## Returns
 
@@ -53,5 +53,5 @@ If `adaptation` is something else, or `cross_chain=True` with the default adapta
 
 ## Notes
 
-- The chain can stand still with an acceptance rate near 1 when `num_integration_steps` times the tuned step size is close to a full period of the posterior (2 pi in the tuned metric), because the trajectory then ends where it started. Check the effective sample size, and change `num_integration_steps` or use [nuts()](../reference/mcmc.nuts.md#blackro.mcmc.nuts).
+- The chain can stand still with an acceptance rate near 1 when `num_integration_steps` times the tuned step size is close to a full period of the posterior (2 pi in the tuned metric), because the trajectory then ends where it started. Check the effective sample size, and change `num_integration_steps` or use [nuts()](../reference/mcmc.nuts.md).
 - With the default adaptation, `integrator` goes to the adaptation and to the sampler, and `divergence_threshold` and `build_proposal` go to the sampler only.

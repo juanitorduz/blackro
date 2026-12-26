@@ -4,7 +4,7 @@ Run `blackjax.laplace_hmc` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L1572-L1656)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1572-L1656)
 
 ``` python
 mcmc.laplace_hmc(
@@ -71,7 +71,7 @@ If `adaptation` is neither `None` nor a function, `latent` is empty, or `theta_i
 - The draws of the sites in `latent` come from the Laplace approximation, one per step, and are in `mcmc.get_samples()`. Each site matches the posterior where its conditional is close to Gaussian. A quantity computed from many of them, such as their mean, can still be biased. With a Gaussian likelihood the approximation is exact.
 - `info.lbfgs_hit_maxiter` shows whether the inner optimizer ran out of iterations. `info.lbfgs_converged` is usually 0, because the optimizer rarely reaches BlackJAX's default gradient tolerance of 1e-8.
 - BlackJAX ignores an unknown key in `optimizer_kwargs`.
-- [potential_energy](../reference/blackro.mcmc.KernelState.potential_energy.md) is not available, because the state has no log density of all sites.
+- [potential_energy](../reference/mcmc.KernelState.md#blackro.mcmc.KernelState.potential_energy) is not available, because the state has no log density of all sites.
 
 ## Examples
 

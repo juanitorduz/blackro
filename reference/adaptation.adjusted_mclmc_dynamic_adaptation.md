@@ -4,7 +4,7 @@ Tune the step size, the preconditioner and the steps of `blackjax.adjusted_mclmc
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/adaptation.py#L258-L368)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/adaptation.py#L258-L368)
 
 ``` python
 adaptation.adjusted_mclmc_dynamic_adaptation(
@@ -80,4 +80,4 @@ If `target_num_integration_steps` is below 1.1, where the step size of BlackJAX'
 
 ## Notes
 
-The notes of [adjusted_mclmc_adaptation()](../reference/adaptation.adjusted_mclmc_adaptation.md#blackro.adaptation.adjusted_mclmc_adaptation) on the fractions, the data and a failed step size apply. The sampler gets the tuned `L / step_size` unrounded.
+The notes of [adjusted_mclmc_adaptation()](../reference/adaptation.adjusted_mclmc_adaptation.md) on the fractions, the data and a failed step size apply. The sampler gets the tuned `L / step_size` unrounded.

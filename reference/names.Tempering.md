@@ -4,7 +4,7 @@ BlackJAX names and BlackRo defaults of the entries of `blackro.smc`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/names.py#L196-L225)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L196-L225)
 
 ``` python
 names.Tempering()
@@ -13,7 +13,7 @@ names.Tempering()
 ## Attributes
 
 `TEMPERING_PARAM: Final`  
-`"tempering_param"`, the tempering parameter; a key of `info` in [SMCResult](../reference/smc.SMCResult.md#blackro.smc.SMCResult), next to `Info.ACCEPTANCE_RATE`.
+`"tempering_param"`, the tempering parameter; a key of `info` in [SMCResult](../reference/smc.SMCResult.md), next to `Info.ACCEPTANCE_RATE`.
 
 `MCMC_PARAMETERS: Final`  
 `"mcmc_parameters"`, the argument that `blackjax.inner_kernel_tuning` and `blackjax.pretuning` set themselves for the algorithm they wrap.

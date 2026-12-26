@@ -4,7 +4,7 @@ Run any BlackJAX MCMC sampler with `numpyro.infer.MCMC`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L197-L538)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L197-L538)
 
 ``` python
 mcmc.BlackJAXKernel(
@@ -55,7 +55,7 @@ Fixed parameters of `algorithm`, under BlackJAX's names. A parameter that the ad
 - To continue from `mcmc.last_state`, use the same kernel object or pickle the whole `MCMC` object, because the kernel holds the static settings and the density of the model. A fresh kernel raises with `num_warmup=0`. With `num_warmup > 0` it runs its own adaptation and continues the saved state with its own static settings.
 - MEADS and ChEES need `init_params` that are near the posterior and differ across chains.
 - As in NumPyro's own kernels, `param` sites keep the value of the first run, and `numpyro.prng_key()` in a model gives an exact sampler one fixed draw.
-- The sampler must keep one position per latent site. `blackjax.orbital_hmc` does not, so it raises. The Laplace samplers have entries that add the missing sites, for example [laplace_hmc()](../reference/mcmc.laplace_hmc.md#blackro.mcmc.laplace_hmc).
+- The sampler must keep one position per latent site. `blackjax.orbital_hmc` does not, so it raises. The Laplace samplers have entries that add the missing sites, for example [laplace_hmc()](../reference/mcmc.laplace_hmc.md).
 
 ## Examples
 
@@ -85,7 +85,7 @@ mcmc = MCMC(
 mcmc.run(random.key(0), x, y, init_params=starts_near_the_posterior)
 ```
 
-ChEES goes through [chees_adaptation()](../reference/adaptation.chees_adaptation.md#blackro.adaptation.chees_adaptation):
+ChEES goes through [chees_adaptation()](../reference/adaptation.chees_adaptation.md):
 
 ``` python
 chees = partial(blackro.chees_adaptation, num_chains=32, step_size=0.1, optim=optax.adam(0.02))
@@ -111,7 +111,7 @@ Leave the compiled adaptation out of pickles.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L536-L538)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L536-L538)
 
 ``` python
 __getstate__()
@@ -123,7 +123,7 @@ Initialize the model, run the adaptation and return the first state.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L357-L476)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L357-L476)
 
 ``` python
 init(
@@ -177,7 +177,7 @@ Return the map from the unconstrained position to the sites of the model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L514-L534)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L514-L534)
 
 ``` python
 postprocess_fn(
@@ -205,7 +205,7 @@ Advance every chain by one step, or skip while the warmup budget is spent.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L478-L512)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L478-L512)
 
 ``` python
 sample(

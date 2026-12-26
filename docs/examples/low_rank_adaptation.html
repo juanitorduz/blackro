@@ -129,6 +129,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../../theme-init.js"></script>
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<meta name="gd-version-map" content="{&quot;versions&quot;:[{&quot;tag&quot;:&quot;dev&quot;,&quot;label&quot;:&quot;dev&quot;,&quot;path_prefix&quot;:&quot;v/dev&quot;,&quot;prerelease&quot;:true},{&quot;tag&quot;:&quot;0.2.0&quot;,&quot;label&quot;:&quot;0.2.0&quot;,&quot;latest&quot;:true,&quot;path_prefix&quot;:&quot;&quot;}],&quot;pages&quot;:{}}">
 <link rel="canonical" href="https://juanitorduz.github.io/blackro/docs/examples/low_rank_adaptation.html">
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/docs/examples/low_rank_adaptation.html">
 <link rel="alternate" type="text/markdown" href="low_rank_adaptation.md">
@@ -508,7 +509,7 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <h1>Fit</h1>
 <p>The model function has no argument for the outcome. The <code>condition</code> handler of NumPyro fixes its site <code>obs</code> at the simulated outcome of <em>Data</em>, and we give the conditioned model to <a href="../../reference/mcmc.nuts.html#blackro.mcmc.nuts" class="gdls-link gdls-code">blackro.nuts</a>.</p>
 <p>We fit the model six times: with each of the three adaptations, and with a warmup of <span class="math inline">300</span> and of <span class="math inline">1{,}000</span> steps. <code>num_warmup</code> is the budget of the adaptation, so the two values show how many draws each adaptation needs. The budget of <span class="math inline">1{,}000</span> steps is the default of Stan. With <span class="math inline">300</span> steps the last window of the schedule of Stan has <span class="math inline">100</span> draws, which is about the number of parameters. Every fit has <span class="math inline">4</span> chains and <span class="math inline">1{,}000</span> draws per chain.</p>
-<p>The extra field <a href="../../reference/blackro.mcmc.KernelState.num_steps.html" class="gdls-link gdls-code">num_steps</a> is the number of leapfrog steps of each draw. A leapfrog step is one step of the path that NUTS simulates, and it costs one gradient of the log density, which is the main cost of NUTS.</p>
+<p>The extra field <a href="../../reference/mcmc.KernelState.html#blackro.mcmc.KernelState.num_steps" class="gdls-link gdls-code">num_steps</a> is the number of leapfrog steps of each draw. A leapfrog step is one step of the path that NUTS simulates, and it costs one gradient of the log density, which is the main cost of NUTS.</p>
 <p>We also measure the time of each fit with a clock around <code>mcmc.run</code>. With parallel chains <code>run</code> returns before the chains end, so we stop the clock only after <code>jax.block_until_ready</code> has waited for the draws.</p>
 <div id="33e6baa8" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:12.926539Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:12.926415Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:46.647334Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:46.645996Z&quot;}}" data-execution_count="6">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Model with the site `obs` fixed at the simulated outcome</span></span>
@@ -1325,6 +1326,7 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <script src="../../color-swatch.js"></script>
 <script src="../../responsive-tables.js"></script>
 <script src="../../video-embed.js"></script>
+<script src="../../version-selector.js"></script>
 <script src="../../navbar-widgets.js"></script>
 
 

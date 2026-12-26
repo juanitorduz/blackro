@@ -4,7 +4,7 @@ Run `blackjax.persistent_sampling_smc` on a NumPyro model, with a fixed schedule
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/smc.py#L448-L532)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L448-L532)
 
 ``` python
 smc.persistent_sampling_smc(
@@ -34,7 +34,7 @@ The tempering parameters of the iterations, increasing, one per iteration. The s
 Number of particles of one iteration.
 
 `mcmc_step_fn: StepFn | None = None`  
-The inner kernel, as in [tempered_smc()](../reference/smc.tempered_smc.md#blackro.smc.tempered_smc). Without the three arguments of the inner kernel the entry uses the default kernel of [inner_kernel_tuning()](../reference/smc.inner_kernel_tuning.md#blackro.smc.inner_kernel_tuning).
+The inner kernel, as in [tempered_smc()](../reference/smc.tempered_smc.md). Without the three arguments of the inner kernel the entry uses the default kernel of [inner_kernel_tuning()](../reference/smc.inner_kernel_tuning.md).
 
 `mcmc_init_fn: InitFn | None = None`  
 Builds the state of the inner kernel.
@@ -51,7 +51,7 @@ The other arguments of `blackjax.persistent_sampling_smc`, for example `num_mcmc
 ## Returns
 
 `SMC`  
-An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md#blackro.smc.SMCResult).
+An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md).
 
 ## Raises
 
@@ -65,7 +65,7 @@ If the schedule decreases, has a negative or `NaN` value, or does not end at exa
 
 - The state holds `len(schedule) + 1` copies of the particles.
 - `samples` are the particles of the last iteration, which BlackJAX resampled and moved at tempering parameter 1. `result.state.persistent_particles` and `result.state.persistent_weights` hold the larger weighted sample of all iterations.
-- A poor schedule shows in the log evidence first, as for [tempered_smc()](../reference/smc.tempered_smc.md#blackro.smc.tempered_smc).
+- A poor schedule shows in the log evidence first, as for [tempered_smc()](../reference/smc.tempered_smc.md).
 
 ## Examples
 

@@ -1,10 +1,10 @@
 # names.Field
 
-NumPyro names of [KernelState](../reference/mcmc.KernelState.md#blackro.mcmc.KernelState).
+NumPyro names of [KernelState](../reference/mcmc.KernelState.md).
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/names.py#L9-L41)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L9-L41)
 
 ``` python
 names.Field()

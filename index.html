@@ -128,6 +128,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="./theme-init.js"></script>
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<meta name="gd-version-map" content="{&quot;versions&quot;:[{&quot;tag&quot;:&quot;dev&quot;,&quot;label&quot;:&quot;dev&quot;,&quot;path_prefix&quot;:&quot;v/dev&quot;,&quot;prerelease&quot;:true},{&quot;tag&quot;:&quot;0.2.0&quot;,&quot;label&quot;:&quot;0.2.0&quot;,&quot;latest&quot;:true,&quot;path_prefix&quot;:&quot;&quot;}],&quot;pages&quot;:{}}">
 <link rel="canonical" href="https://juanitorduz.github.io/blackro/">
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/">
 <link rel="alternate" type="text/markdown" href="index.md">
@@ -311,7 +312,7 @@ BlackRo
 </section>
 <section id="arviz" class="level3">
 <h3 class="anchored" data-anchor-id="arviz">ArviZ</h3>
-<p>Convert an MCMC run directly, and the draws of any other run with <a href="./reference/util.inference_adapter.html#blackro.util.inference_adapter" class="gdls-link gdls-code">inference_adapter</a>. This needs <code>pip install arviz</code>:</p>
+<p>Convert an MCMC run directly, and the draws of any other run with <a href="./reference/util.inference_adapter.html" class="gdls-link gdls-code">inference_adapter</a>. This needs <code>pip install arviz</code>:</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> <span class="im">import</span> arviz <span class="im">as</span> az</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="op">&gt;&gt;&gt;</span> idata <span class="op">=</span> az.from_numpyro(mcmc)</span>
@@ -331,27 +332,27 @@ BlackRo
 <tbody>
 <tr class="odd">
 <td>MCMC with a default tuner</td>
-<td><a href="./reference/mcmc.nuts.html#blackro.mcmc.nuts" class="gdls-link gdls-code">nuts</a>, <a href="./reference/mcmc.hmc.html#blackro.mcmc.hmc" class="gdls-link gdls-code">hmc</a>, <a href="./reference/mcmc.mclmc.html#blackro.mcmc.mclmc" class="gdls-link gdls-code">mclmc</a>, <a href="./reference/mcmc.adjusted_mclmc.html#blackro.mcmc.adjusted_mclmc" class="gdls-link gdls-code">adjusted_mclmc</a>, <a href="./reference/mcmc.adjusted_mclmc_dynamic.html#blackro.mcmc.adjusted_mclmc_dynamic" class="gdls-link gdls-code">adjusted_mclmc_dynamic</a></td>
+<td><a href="./reference/mcmc.nuts.html" class="gdls-link gdls-code">nuts</a>, <a href="./reference/mcmc.hmc.html" class="gdls-link gdls-code">hmc</a>, <a href="./reference/mcmc.mclmc.html" class="gdls-link gdls-code">mclmc</a>, <a href="./reference/mcmc.adjusted_mclmc.html" class="gdls-link gdls-code">adjusted_mclmc</a>, <a href="./reference/mcmc.adjusted_mclmc_dynamic.html" class="gdls-link gdls-code">adjusted_mclmc_dynamic</a></td>
 </tr>
 <tr class="even">
 <td>MCMC</td>
-<td><a href="./reference/mcmc.mhmc.html#blackro.mcmc.mhmc" class="gdls-link gdls-code">mhmc</a>, <a href="./reference/mcmc.dhmc.html#blackro.mcmc.dhmc" class="gdls-link gdls-code">dhmc</a>, <a href="./reference/mcmc.dmhmc.html#blackro.mcmc.dmhmc" class="gdls-link gdls-code">dmhmc</a>, <a href="./reference/mcmc.rmhmc.html#blackro.mcmc.rmhmc" class="gdls-link gdls-code">rmhmc</a>, <a href="./reference/mcmc.ghmc.html#blackro.mcmc.ghmc" class="gdls-link gdls-code">ghmc</a>, <a href="./reference/mcmc.mala.html#blackro.mcmc.mala" class="gdls-link gdls-code">mala</a>, <a href="./reference/mcmc.barker.html#blackro.mcmc.barker" class="gdls-link gdls-code">barker</a>, <a href="./reference/mcmc.rmh.html#blackro.mcmc.rmh" class="gdls-link gdls-code">rmh</a>, <a href="./reference/mcmc.irmh.html#blackro.mcmc.irmh" class="gdls-link gdls-code">irmh</a>, <a href="./reference/mcmc.additive_step_random_walk.html#blackro.mcmc.additive_step_random_walk" class="gdls-link gdls-code">additive_step_random_walk</a>, <a href="./reference/mcmc.slice_sampling.html#blackro.mcmc.slice_sampling" class="gdls-link gdls-code">slice_sampling</a>, <a href="./reference/mcmc.coordinate_slice.html#blackro.mcmc.coordinate_slice" class="gdls-link gdls-code">coordinate_slice</a>, <a href="./reference/mcmc.gist_step_size.html#blackro.mcmc.gist_step_size" class="gdls-link gdls-code">gist_step_size</a>, <a href="./reference/mcmc.gist_trajectory_length.html#blackro.mcmc.gist_trajectory_length" class="gdls-link gdls-code">gist_trajectory_length</a>, <a href="./reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="gdls-link gdls-code">elliptical_slice</a>, <a href="./reference/mcmc.mgrad_gaussian.html#blackro.mcmc.mgrad_gaussian" class="gdls-link gdls-code">mgrad_gaussian</a>, <a href="./reference/mcmc.laplace_hmc.html#blackro.mcmc.laplace_hmc" class="gdls-link gdls-code">laplace_hmc</a>, <a href="./reference/mcmc.laplace_mhmc.html#blackro.mcmc.laplace_mhmc" class="gdls-link gdls-code">laplace_mhmc</a>, <a href="./reference/mcmc.laplace_dhmc.html#blackro.mcmc.laplace_dhmc" class="gdls-link gdls-code">laplace_dhmc</a>, <a href="./reference/mcmc.laplace_dmhmc.html#blackro.mcmc.laplace_dmhmc" class="gdls-link gdls-code">laplace_dmhmc</a></td>
+<td><a href="./reference/mcmc.mhmc.html" class="gdls-link gdls-code">mhmc</a>, <a href="./reference/mcmc.dhmc.html" class="gdls-link gdls-code">dhmc</a>, <a href="./reference/mcmc.dmhmc.html" class="gdls-link gdls-code">dmhmc</a>, <a href="./reference/mcmc.rmhmc.html" class="gdls-link gdls-code">rmhmc</a>, <a href="./reference/mcmc.ghmc.html" class="gdls-link gdls-code">ghmc</a>, <a href="./reference/mcmc.mala.html" class="gdls-link gdls-code">mala</a>, <a href="./reference/mcmc.barker.html" class="gdls-link gdls-code">barker</a>, <a href="./reference/mcmc.rmh.html" class="gdls-link gdls-code">rmh</a>, <a href="./reference/mcmc.irmh.html" class="gdls-link gdls-code">irmh</a>, <a href="./reference/mcmc.additive_step_random_walk.html" class="gdls-link gdls-code">additive_step_random_walk</a>, <a href="./reference/mcmc.slice_sampling.html" class="gdls-link gdls-code">slice_sampling</a>, <a href="./reference/mcmc.coordinate_slice.html" class="gdls-link gdls-code">coordinate_slice</a>, <a href="./reference/mcmc.gist_step_size.html" class="gdls-link gdls-code">gist_step_size</a>, <a href="./reference/mcmc.gist_trajectory_length.html" class="gdls-link gdls-code">gist_trajectory_length</a>, <a href="./reference/mcmc.elliptical_slice.html" class="gdls-link gdls-code">elliptical_slice</a>, <a href="./reference/mcmc.mgrad_gaussian.html" class="gdls-link gdls-code">mgrad_gaussian</a>, <a href="./reference/mcmc.laplace_hmc.html" class="gdls-link gdls-code">laplace_hmc</a>, <a href="./reference/mcmc.laplace_mhmc.html" class="gdls-link gdls-code">laplace_mhmc</a>, <a href="./reference/mcmc.laplace_dhmc.html" class="gdls-link gdls-code">laplace_dhmc</a>, <a href="./reference/mcmc.laplace_dmhmc.html" class="gdls-link gdls-code">laplace_dmhmc</a></td>
 </tr>
 <tr class="odd">
 <td>Stochastic gradient MCMC</td>
-<td><a href="./reference/sgmcmc.sgld.html#blackro.sgmcmc.sgld" class="gdls-link gdls-code">sgld</a>, <a href="./reference/sgmcmc.sghmc.html#blackro.sgmcmc.sghmc" class="gdls-link gdls-code">sghmc</a>, <a href="./reference/sgmcmc.sgnht.html#blackro.sgmcmc.sgnht" class="gdls-link gdls-code">sgnht</a>, <a href="./reference/sgmcmc.csgld.html#blackro.sgmcmc.csgld" class="gdls-link gdls-code">csgld</a></td>
+<td><a href="./reference/sgmcmc.sgld.html" class="gdls-link gdls-code">sgld</a>, <a href="./reference/sgmcmc.sghmc.html" class="gdls-link gdls-code">sghmc</a>, <a href="./reference/sgmcmc.sgnht.html" class="gdls-link gdls-code">sgnht</a>, <a href="./reference/sgmcmc.csgld.html" class="gdls-link gdls-code">csgld</a></td>
 </tr>
 <tr class="even">
 <td>Variational inference</td>
-<td><a href="./reference/vi.meanfield_vi.html#blackro.vi.meanfield_vi" class="gdls-link gdls-code">meanfield_vi</a>, <a href="./reference/vi.fullrank_vi.html#blackro.vi.fullrank_vi" class="gdls-link gdls-code">fullrank_vi</a>, <a href="./reference/vi.pathfinder.html#blackro.vi.pathfinder" class="gdls-link gdls-code">pathfinder</a>, <a href="./reference/vi.multipathfinder.html#blackro.vi.multipathfinder" class="gdls-link gdls-code">multipathfinder</a>, <a href="./reference/vi.svgd.html#blackro.vi.svgd" class="gdls-link gdls-code">svgd</a></td>
+<td><a href="./reference/vi.meanfield_vi.html" class="gdls-link gdls-code">meanfield_vi</a>, <a href="./reference/vi.fullrank_vi.html" class="gdls-link gdls-code">fullrank_vi</a>, <a href="./reference/vi.pathfinder.html" class="gdls-link gdls-code">pathfinder</a>, <a href="./reference/vi.multipathfinder.html" class="gdls-link gdls-code">multipathfinder</a>, <a href="./reference/vi.svgd.html" class="gdls-link gdls-code">svgd</a></td>
 </tr>
 <tr class="odd">
 <td>Sequential Monte Carlo</td>
-<td><a href="./reference/smc.tempered_smc.html#blackro.smc.tempered_smc" class="gdls-link gdls-code">tempered_smc</a>, <a href="./reference/smc.adaptive_tempered_smc.html#blackro.smc.adaptive_tempered_smc" class="gdls-link gdls-code">adaptive_tempered_smc</a>, <a href="./reference/smc.persistent_sampling_smc.html#blackro.smc.persistent_sampling_smc" class="gdls-link gdls-code">persistent_sampling_smc</a>, <a href="./reference/smc.adaptive_persistent_sampling_smc.html#blackro.smc.adaptive_persistent_sampling_smc" class="gdls-link gdls-code">adaptive_persistent_sampling_smc</a>, <a href="./reference/smc.inner_kernel_tuning.html#blackro.smc.inner_kernel_tuning" class="gdls-link gdls-code">inner_kernel_tuning</a>, <a href="./reference/smc.pretuning.html#blackro.smc.pretuning" class="gdls-link gdls-code">pretuning</a></td>
+<td><a href="./reference/smc.tempered_smc.html" class="gdls-link gdls-code">tempered_smc</a>, <a href="./reference/smc.adaptive_tempered_smc.html" class="gdls-link gdls-code">adaptive_tempered_smc</a>, <a href="./reference/smc.persistent_sampling_smc.html" class="gdls-link gdls-code">persistent_sampling_smc</a>, <a href="./reference/smc.adaptive_persistent_sampling_smc.html" class="gdls-link gdls-code">adaptive_persistent_sampling_smc</a>, <a href="./reference/smc.inner_kernel_tuning.html" class="gdls-link gdls-code">inner_kernel_tuning</a>, <a href="./reference/smc.pretuning.html" class="gdls-link gdls-code">pretuning</a></td>
 </tr>
 <tr class="even">
 <td>Nested sampling</td>
-<td><a href="./reference/ns.nss.html#blackro.ns.nss" class="gdls-link gdls-code">nss</a>, <a href="./reference/ns.nsswig.html#blackro.ns.nsswig" class="gdls-link gdls-code">nsswig</a></td>
+<td><a href="./reference/ns.nss.html" class="gdls-link gdls-code">nss</a>, <a href="./reference/ns.nsswig.html" class="gdls-link gdls-code">nsswig</a></td>
 </tr>
 </tbody>
 </table>
@@ -823,6 +824,7 @@ BlackRo
 <script src="./color-swatch.js"></script>
 <script src="./responsive-tables.js"></script>
 <script src="./video-embed.js"></script>
+<script src="./version-selector.js"></script>
 <script src="./navbar-widgets.js"></script>
 
 

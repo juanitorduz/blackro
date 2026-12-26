@@ -4,7 +4,7 @@ Nested slice sampling, `blackjax.nss`, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/ns.py#L238-L333)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L238-L333)
 
 ``` python
 ns.nss(
@@ -51,7 +51,7 @@ Other arguments of `blackjax.nss`, for example `max_steps` and `max_shrinkage`, 
 ## Returns
 
 `NS`  
-Call its `run(rng_key, *model_args, **model_kwargs)` for a [NSResult](../reference/ns.NSResult.md#blackro.ns.NSResult).
+Call its `run(rng_key, *model_args, **model_kwargs)` for a [NSResult](../reference/ns.NSResult.md).
 
 ## Raises
 
@@ -63,7 +63,7 @@ If `num_delete` is not between 1 and `num_live - 1`, and for a size below 1.
 
 ## Notes
 
-- Every latent site must be continuous and have a proper prior, because the live points start as draws from the prior. See [prior_and_likelihood()](../reference/util.prior_and_likelihood.md#blackro.util.prior_and_likelihood).
+- Every latent site must be continuous and have a proper prior, because the live points start as draws from the prior. See [prior_and_likelihood()](../reference/util.prior_and_likelihood.md).
 - Check `converged`. When `max_iterations` stops the run, `samples` are marked, and `log_evidence` and `ess` show how far it got. Run again with a larger `max_iterations`.
 - `log_evidence_sd` covers the uncertainty of the prior volumes and not the error of the inner sampler. With 30 parameters or more, increase `num_inner_steps` and compare.
 - The run holds `max_iterations * num_delete + num_live` points in memory, and 100 simulated volumes for each, also when it stops early.

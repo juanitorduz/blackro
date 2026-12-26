@@ -232,7 +232,7 @@ One unconstrained value per latent site, keyed by the name of the site.
 Values of the sites of a model, keyed by name, as `mcmc.get_samples()` returns them.
 
 [typing.LogDensityFn](typing.LogDensityFn.md#blackro.typing.LogDensityFn)  
-A log density, called with a [Position](../reference/typing.Position.md#blackro.typing.Position); a stochastic one also takes a PRNG key.
+A log density, called with a [Position](../reference/typing.Position.md); a stochastic one also takes a PRNG key.
 
 [typing.Algorithm](typing.Algorithm.md#blackro.typing.Algorithm)  
 Builds a BlackJAX sampler, called as `algorithm(logdensity_fn, **parameters)`.
@@ -254,7 +254,7 @@ Builds the first state of a BlackJAX kernel, called as `init(position, logdensit
 Names and constants shared with NumPyro and BlackJAX.
 
 [names.Field](names.Field.md#blackro.names.Field)  
-NumPyro names of [KernelState](../reference/mcmc.KernelState.md#blackro.mcmc.KernelState).
+NumPyro names of [KernelState](../reference/mcmc.KernelState.md).
 
 [names.Info](names.Info.md#blackro.names.Info)  
 BlackJAX names of the diagnostics that the package reads from a sampler's `info`.
@@ -287,7 +287,7 @@ Default budget of `run` in the tuners of `blackro.adaptation`, as in BlackJAX's 
 Smallest number of particles whose weights can be compared.
 
 [names.SAME_MATRIX_TOLERANCE](names.SAME_MATRIX_TOLERANCE.md#blackro.names.SAME_MATRIX_TOLERANCE)  
-Largest relative difference at which `covariance` and `cov_svd` of [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md#blackro.mcmc.mgrad_gaussian) agree.
+Largest relative difference at which `covariance` and `cov_svd` of [mgrad_gaussian](../reference/mcmc.mgrad_gaussian.md) agree.
 
 [names.NS_LIVE_PER_DELETE](names.NS_LIVE_PER_DELETE.md#blackro.names.NS_LIVE_PER_DELETE)  
 Live points per deleted point in the default `num_delete` of the nested sampling entries.

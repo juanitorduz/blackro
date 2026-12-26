@@ -4,7 +4,7 @@ Run `blackjax.coordinate_slice` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L1433-L1479)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1433-L1479)
 
 ``` python
 mcmc.coordinate_slice(
@@ -55,4 +55,4 @@ If `adaptation` is neither `None` nor a function.
 
 ## Notes
 
-In single precision a chain can get stuck, as for [slice_sampling()](../reference/mcmc.slice_sampling.md#blackro.mcmc.slice_sampling).
+In single precision a chain can get stuck, as for [slice_sampling()](../reference/mcmc.slice_sampling.md).

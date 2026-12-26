@@ -4,7 +4,7 @@ Run `blackjax.inner_kernel_tuning` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/smc.py#L620-L737)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L620-L737)
 
 ``` python
 smc.inner_kernel_tuning(
@@ -63,7 +63,7 @@ A resampling function of `blackjax.smc.resampling`.
 ## Returns
 
 `SMC`  
-An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md#blackro.smc.SMCResult). Its `parameters` are the tuned parameters after the last iteration.
+An object whose `run(rng_key, *model_args, **model_kwargs)` returns an [SMCResult](../reference/smc.SMCResult.md). Its `parameters` are the tuned parameters after the last iteration.
 
 ## Raises
 

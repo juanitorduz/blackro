@@ -4,7 +4,7 @@ Run `blackjax.laplace_mhmc` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L1659-L1720)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1659-L1720)
 
 ``` python
 mcmc.laplace_mhmc(
@@ -67,4 +67,4 @@ If `adaptation` is neither `None` nor a function, `latent` is empty, or `theta_i
 
 ## Notes
 
-The limits are those of [laplace_hmc()](../reference/mcmc.laplace_hmc.md#blackro.mcmc.laplace_hmc).
+The limits are those of [laplace_hmc()](../reference/mcmc.laplace_hmc.md).

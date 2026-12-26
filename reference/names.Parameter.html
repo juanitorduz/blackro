@@ -128,6 +128,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<meta name="gd-version-map" content="{&quot;versions&quot;:[{&quot;tag&quot;:&quot;dev&quot;,&quot;label&quot;:&quot;dev&quot;,&quot;path_prefix&quot;:&quot;v/dev&quot;,&quot;prerelease&quot;:true},{&quot;tag&quot;:&quot;0.2.0&quot;,&quot;label&quot;:&quot;0.2.0&quot;,&quot;latest&quot;:true,&quot;path_prefix&quot;:&quot;&quot;}],&quot;pages&quot;:{}}">
 <link rel="canonical" href="https://juanitorduz.github.io/blackro/reference/names.Parameter.html">
 <meta property="og:url" content="https://juanitorduz.github.io/blackro/reference/names.Parameter.html">
 <link rel="alternate" type="text/markdown" href="names.Parameter.md">
@@ -250,7 +251,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/names.py#L137-L193" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L137-L193" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">names</span><span class="op">.</span><span class="fu">Parameter</span>()</span></code></pre></div>
@@ -285,7 +286,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">INTEGRATION_STEPS_FN</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Final</span></code></dt>
 <dd>
-<p><code>"integration_steps_fn"</code>, the draw of that number in <a href="../reference/mcmc.adjusted_mclmc_dynamic.html#blackro.mcmc.adjusted_mclmc_dynamic" class="gdls-link gdls-code">adjusted_mclmc_dynamic</a>, set by its adaptation.</p>
+<p><code>"integration_steps_fn"</code>, the draw of that number in <a href="../reference/mcmc.adjusted_mclmc_dynamic.html" class="gdls-link gdls-code">adjusted_mclmc_dynamic</a>, set by its adaptation.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">TEMPERATURE</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Final</span></code></dt>
 <dd>
@@ -293,31 +294,31 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">STEP_SIZE_DIFF</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Final</span></code></dt>
 <dd>
-<p><code>"step_size_diff"</code>, an argument of <code>step</code> for <a href="../reference/sgmcmc.csgld.html#blackro.sgmcmc.csgld" class="gdls-link gdls-code">csgld</a>.</p>
+<p><code>"step_size_diff"</code>, an argument of <code>step</code> for <a href="../reference/sgmcmc.csgld.html" class="gdls-link gdls-code">csgld</a>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">STEP_SIZE_STOCH</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Final</span></code></dt>
 <dd>
-<p><code>"step_size_stoch"</code>, an argument of <code>step</code> for <a href="../reference/sgmcmc.csgld.html#blackro.sgmcmc.csgld" class="gdls-link gdls-code">csgld</a>.</p>
+<p><code>"step_size_stoch"</code>, an argument of <code>step</code> for <a href="../reference/sgmcmc.csgld.html" class="gdls-link gdls-code">csgld</a>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">INIT_XI</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Final</span></code></dt>
 <dd>
-<p><code>"init_xi"</code>, which <a href="../reference/sgmcmc.sgnht.html#blackro.sgmcmc.sgnht" class="gdls-link gdls-code">sgnht</a> takes when it builds its first state.</p>
+<p><code>"init_xi"</code>, which <a href="../reference/sgmcmc.sgnht.html" class="gdls-link gdls-code">sgnht</a> takes when it builds its first state.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">MEAN</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Final</span></code></dt>
 <dd>
-<p><code>"mean"</code>, the mean of the reference Gaussian of <a href="../reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="gdls-link gdls-code">elliptical_slice</a> and <a href="../reference/mcmc.mgrad_gaussian.html#blackro.mcmc.mgrad_gaussian" class="gdls-link gdls-code">mgrad_gaussian</a>.</p>
+<p><code>"mean"</code>, the mean of the reference Gaussian of <a href="../reference/mcmc.elliptical_slice.html" class="gdls-link gdls-code">elliptical_slice</a> and <a href="../reference/mcmc.mgrad_gaussian.html" class="gdls-link gdls-code">mgrad_gaussian</a>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">COV</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Final</span></code></dt>
 <dd>
-<p><code>"cov"</code>, its covariance for <a href="../reference/mcmc.elliptical_slice.html#blackro.mcmc.elliptical_slice" class="gdls-link gdls-code">elliptical_slice</a>.</p>
+<p><code>"cov"</code>, its covariance for <a href="../reference/mcmc.elliptical_slice.html" class="gdls-link gdls-code">elliptical_slice</a>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">COVARIANCE</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Final</span></code></dt>
 <dd>
-<p><code>"covariance"</code>, its covariance for <a href="../reference/mcmc.mgrad_gaussian.html#blackro.mcmc.mgrad_gaussian" class="gdls-link gdls-code">mgrad_gaussian</a>.</p>
+<p><code>"covariance"</code>, its covariance for <a href="../reference/mcmc.mgrad_gaussian.html" class="gdls-link gdls-code">mgrad_gaussian</a>.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">COV_SVD</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Final</span></code></dt>
 <dd>
-<code>"cov_svd"</code>, the decomposed covariance that <a href="../reference/mcmc.mgrad_gaussian.html#blackro.mcmc.mgrad_gaussian" class="gdls-link gdls-code">mgrad_gaussian</a> also takes.
+<code>"cov_svd"</code>, the decomposed covariance that <a href="../reference/mcmc.mgrad_gaussian.html" class="gdls-link gdls-code">mgrad_gaussian</a> also takes.
 </dd>
 </dl>
 </div>
@@ -773,6 +774,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
+<script src="../version-selector.js"></script>
 <script src="../navbar-widgets.js"></script>
 
 

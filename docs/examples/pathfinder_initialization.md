@@ -205,7 +205,7 @@ We start with the default of [`blackro.nuts`](../../reference/mcmc.nuts.md): a r
 
 The other example notebooks use $`1{,}000`$ warmup steps. Here we give the adaptation $`50`$ steps. BlackJAX then tunes the step size for $`7`$ steps, estimates the metric in one window of $`38`$ steps, and tunes the step size again for $`5`$ steps. A warmup this short is of interest in two cases: when one gradient of the log density is expensive, and when many chains run for a few draws each. We take the second case: $`16`$ chains with $`250`$ draws each, which is $`4{,}000`$ draws per fit.
 
-The helper `fit` runs a kernel and converts the result to an ArviZ tree. It asks for the extra field [num_steps](../../reference/blackro.mcmc.KernelState.num_steps.md), the number of **leapfrog steps** of every draw. NUTS simulates a trajectory for each draw, and one leapfrog step of the trajectory costs one gradient of the log density. So the leapfrog steps per draw are the cost of a draw.
+The helper `fit` runs a kernel and converts the result to an ArviZ tree. It asks for the extra field [num_steps](../../reference/mcmc.KernelState.md#blackro.mcmc.KernelState.num_steps), the number of **leapfrog steps** of every draw. NUTS simulates a trajectory for each draw, and one leapfrog step of the trajectory costs one gradient of the log density. So the leapfrog steps per draw are the cost of a draw.
 
 ``` python
 num_chains = 16

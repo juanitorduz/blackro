@@ -4,7 +4,7 @@ A tempering algorithm of BlackJAX on a NumPyro model, ready to run.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/smc.py#L130-L279)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L130-L279)
 
 ``` python
 smc.SMC(
@@ -20,7 +20,7 @@ smc.SMC(
 )
 ```
 
-Build it with an entry of this module, for example [adaptive_tempered_smc()](../reference/smc.adaptive_tempered_smc.md#blackro.smc.adaptive_tempered_smc). The constructor can change. For an algorithm without an entry, use [prior_and_likelihood()](../reference/util.prior_and_likelihood.md#blackro.util.prior_and_likelihood).
+Build it with an entry of this module, for example [adaptive_tempered_smc()](../reference/smc.adaptive_tempered_smc.md). The constructor can change. For an algorithm without an entry, use [prior_and_likelihood()](../reference/util.prior_and_likelihood.md).
 
 ## Parameters
 
@@ -68,7 +68,7 @@ Draw the particles from the prior and temper them to the posterior.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/smc.py#L185-L279)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L185-L279)
 
 ``` python
 run(
@@ -97,7 +97,7 @@ The posterior draws on the sites of the model, the log evidence, whether the run
 #### Raises
 
 `ValueError`  
-If [prior_and_likelihood()](../reference/util.prior_and_likelihood.md#blackro.util.prior_and_likelihood) rejects the model.
+If [prior_and_likelihood()](../reference/util.prior_and_likelihood.md) rejects the model.
 
 #### Notes
 
