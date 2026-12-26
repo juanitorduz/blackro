@@ -7,7 +7,7 @@
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
-**BlackRo** is a lean [BlackJAX](https://github.com/blackjax-devs/blackjax) sampling algorithms wrapper for [NumPyro](https://github.com/pyro-ppl/numpyro)[^1]. Note that NumPyro provides tooling for this integration: see [NumPyro Integration with Other Libraries](https://num.pyro.ai/en/stable/tutorials/other_samplers.html). BlackRo just takes some common boilerplate out of the way. BlackRo's integration lets you run `blackjax.<name>` as `blackro.<name>(model, ...)` with BlackJAX's argument names. We aim to keep this layer consistent. For example:
+**BlackRo** is a lean [BlackJAX](https://github.com/blackjax-devs/blackjax) sampling algorithms wrapper for [NumPyro](https://github.com/pyro-ppl/numpyro)[^1]. Note that NumPyro provides tooling for this integration: see [NumPyro Integration with Other Libraries](https://num.pyro.ai/en/stable/tutorials/other_samplers.html). See also BlackJAX's guide [Use with Numpyro models](https://blackjax-devs.github.io/blackjax/examples/howto_use_numpyro.html). BlackRo just takes some common boilerplate out of the way. BlackRo's integration lets you run `blackjax.<name>` as `blackro.<name>(model, ...)` with BlackJAX's argument names. We aim to keep this layer consistent. For example:
 
 - MCMC samplers are kernels for `numpyro.infer.MCMC`.
 - Variational inference, sequential Monte Carlo and nested sampling have a `run(rng_key, *model_args)` method that returns draws of the sites of the model.
