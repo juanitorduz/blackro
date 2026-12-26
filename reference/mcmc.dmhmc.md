@@ -4,7 +4,7 @@ Run `blackjax.dmhmc`, dynamic multinomial HMC, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1028-L1070)
+[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L1028-L1070)
 
 ``` python
 mcmc.dmhmc(

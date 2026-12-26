@@ -4,7 +4,7 @@ Run `blackjax.adjusted_mclmc`, MCLMC with a Metropolis step, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L792-L869)
+[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L792-L869)
 
 ``` python
 mcmc.adjusted_mclmc(

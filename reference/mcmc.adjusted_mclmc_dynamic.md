@@ -4,7 +4,7 @@ Run `blackjax.adjusted_mclmc_dynamic` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L872-L932)
+[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L872-L932)
 
 ``` python
 mcmc.adjusted_mclmc_dynamic(

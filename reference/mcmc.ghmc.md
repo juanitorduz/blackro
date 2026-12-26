@@ -4,7 +4,7 @@ Run `blackjax.ghmc`, generalized HMC, with persistent momentum, on a NumPyro mod
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1116-L1162)
+[Source](https://github.com/juanitorduz/blackro/blob/0.2.0/blackro/mcmc.py#L1116-L1162)
 
 ``` python
 mcmc.ghmc(
