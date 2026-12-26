@@ -10,7 +10,7 @@ Fit a linear regression with BlackJAX NUTS, MCLMC and HMC through the MCMC class
 
 Pathfinder initialization for NUTS
 
-Start NUTS from a Pathfinder fit in two ways, and measure on a regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.
+Start NUTS from a Pathfinder fit in two ways, and measure on a hierarchical Poisson regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.
 
 ![](thumbnails/spline_regression.png)
 

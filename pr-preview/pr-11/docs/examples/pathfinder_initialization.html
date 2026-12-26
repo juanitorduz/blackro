@@ -8,7 +8,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="Start NUTS from a Pathfinder fit in two ways, and measure on a regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.">
+<meta name="description" content="Start NUTS from a Pathfinder fit in two ways, and measure on a hierarchical Poisson regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.">
 
 <title>Pathfinder initialization for NUTS | BlackRo</title>
 <meta property="og:type" content="website">
@@ -87,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-b8e68d4586fb39b636a9406a424cddd8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-fdadf7b48734f0b19d9821772af1bfab.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -178,13 +178,13 @@ window.Quarto = {
 </script>
 
 <meta property="og:title" content="Pathfinder initialization for NUTS | BlackRo">
-<meta property="og:description" content="Start NUTS from a Pathfinder fit in two ways, and measure on a regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.">
+<meta property="og:description" content="Start NUTS from a Pathfinder fit in two ways, and measure on a hierarchical Poisson regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.">
 <meta property="og:image" content="https://juanitorduz.github.io/blackro/docs/examples/thumbnails/pathfinder_initialization.png">
 <meta property="og:site_name" content="BlackRo">
 <meta property="og:image:height" content="1223">
 <meta property="og:image:width" content="2423">
 <meta name="twitter:title" content="Pathfinder initialization for NUTS | BlackRo">
-<meta name="twitter:description" content="Start NUTS from a Pathfinder fit in two ways, and measure on a regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.">
+<meta name="twitter:description" content="Start NUTS from a Pathfinder fit in two ways, and measure on a hierarchical Poisson regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.">
 <meta name="twitter:image" content="https://juanitorduz.github.io/blackro/docs/examples/thumbnails/pathfinder_initialization.png">
 <meta name="twitter:card" content="summary_large_image">
 </head>
@@ -197,7 +197,7 @@ window.Quarto = {
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a class="navbar-brand" href="../../index.html">
-    <span class="navbar-title">BlackRo</span>
+    <span class="navbar-title">BlackRo <span class="version-badge" title="Released 2026-12-25">v0.1.0</span></span>
     </a>
   </div>
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
@@ -213,11 +213,15 @@ window.Quarto = {
     <a class="nav-link" href="../../reference/index.html"> 
 <span class="menu-text">Reference</span></a>
   </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../changelog.html"> 
+<span class="menu-text">Changelog</span></a>
+  </li>  
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/juanitorduz/blackro"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/juanitorduz/blackro" data-issues-url="https://github.com/juanitorduz/blackro/issues" data-requests-url="https://github.com/juanitorduz/blackro/pulls" data-releases-url="https://github.com/juanitorduz/blackro/releases" data-fork-url="https://github.com/juanitorduz/blackro/fork" data-public-api="https://api.github.com/repos/juanitorduz/blackro"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/juanitorduz/blackro" data-issues-url="https://github.com/juanitorduz/blackro/issues" data-requests-url="https://github.com/juanitorduz/blackro/pulls" data-releases-url="https://github.com/juanitorduz/blackro/releases" data-fork-url="https://github.com/juanitorduz/blackro/fork" data-public-api="https://api.github.com/repos/juanitorduz/blackro" data-stars="3" data-forks="0"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -285,7 +289,7 @@ window.Quarto = {
 
 <div>
   <div class="description">
-    Start NUTS from a Pathfinder fit in two ways, and measure on a regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.
+    Start NUTS from a Pathfinder fit in two ways, and measure on a hierarchical Poisson regression with correlated covariates what the start and the metric of Pathfinder change, for warmup budgets from 50 to 1,000 steps.
   </div>
 </div>
 
@@ -302,7 +306,7 @@ window.Quarto = {
 </header>
 
 
-<div class="quarto-embed-nb-cell" data-notebook="/home/runner/work/blackro/blackro/great-docs/docs/examples/_src/pathfinder_initialization.ipynb" data-notebook-title="Pathfinder initialization for NUTS with BlackRo" data-notebook-cellid="8699a6cb">
+<div class="quarto-embed-nb-cell" data-notebook="/home/runner/work/blackro/blackro/great-docs/docs/examples/_src/pathfinder_initialization.ipynb" data-notebook-title="Pathfinder initialization for NUTS with BlackRo" data-notebook-cellid="4df3eab2">
 <p>Pathfinder initialization for NUTS with BlackRo</p>
 <p>NUTS spends its warmup on two tasks. It moves from a random start to the region where the posterior has its mass, and it tunes its step size and its <strong>metric</strong>. The metric is the matrix that rescales the parameters, so that the sampler takes steps of the right size in every direction. BlackJAX calls it the inverse mass matrix.</p>
 <p>Pathfinder (<a href="https://arxiv.org/abs/2108.03782">Zhang et al., 2022</a>) is a variational method that can do a part of both tasks before the first step of NUTS. It finds a normal distribution near the posterior with an optimizer, and we call this distribution the <strong>Pathfinder fit</strong>. A point of the fit is a start for a chain, and its covariance is a metric. A <strong>Pathfinder initialization</strong> gives one of them or both to NUTS.</p>
@@ -311,11 +315,11 @@ window.Quarto = {
 <li><strong>The Pathfinder adaptation</strong> of BlackJAX takes the start and the metric from Pathfinder. It is one argument of <a href="../../reference/mcmc.nuts.html"><code>blackro.nuts</code></a>: <code>adaptation=partial(blackjax.pathfinder_adaptation, blackjax.nuts)</code>.</li>
 <li><strong>The Pathfinder start</strong> takes only the start from <a href="../../reference/vi.pathfinder.html"><code>blackro.pathfinder</code></a>, as <code>init_params</code> of <code>MCMC.run</code>. The default adaptation of <a href="../../reference/mcmc.nuts.html#blackro.mcmc.nuts" class="gdls-link gdls-code">blackro.nuts</a> then tunes the metric.</li>
 </ul>
-<p>In this notebook we fit a regression with correlated covariates and measure what the two ways change. We first compare them with the default of <a href="../../reference/mcmc.nuts.html#blackro.mcmc.nuts" class="gdls-link gdls-code">blackro.nuts</a> for a warmup of only <span class="math inline">50</span> steps. We then change the warmup budget from <span class="math inline">50</span> to <span class="math inline">1{,}000</span> steps. At the end we fit the same model in other units, where the Pathfinder fit is poor. The notebook <a href="getting_started.html">Getting started</a> introduces the kernels of BlackRo, and <a href="spline_regression.html">Spline regression</a> uses Pathfinder as an approximation of the posterior.</p>
+<p>In this notebook we fit a Poisson regression with one intercept per group and correlated covariates, a model for which NUTS needs both a good start and a good metric. We first compare the two ways with the default of <a href="../../reference/mcmc.nuts.html#blackro.mcmc.nuts" class="gdls-link gdls-code">blackro.nuts</a> for a warmup of only <span class="math inline">50</span> steps. We then change the warmup budget from <span class="math inline">50</span> to <span class="math inline">1{,}000</span> steps. The notebook <a href="getting_started.html">Getting started</a> introduces the kernels of BlackRo, and <a href="spline_regression.html">Spline regression</a> uses Pathfinder as an approximation of the posterior.</p>
 <section id="prepare-notebook" class="level1">
 <h1>Prepare notebook</h1>
 <p>All randomness comes from one key, <code>rng_key</code>, which we split before every use. Every fit below runs its chains in one vectorized program, so this notebook does not need <code>numpyro.set_host_device_count</code>.</p>
-<div id="45e28d4b" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:58:07.979174Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:58:07.979102Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:58:09.729882Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:58:09.729399Z&quot;}}" data-execution_count="1">
+<div id="07e3e84f" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:15.405824Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:15.405735Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:49:17.437597Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:49:17.436934Z&quot;}}" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># tqdm warns at import that ipywidgets is not installed; this notebook shows no progress bars.</span></span>
@@ -333,125 +337,186 @@ window.Quarto = {
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpyro.distributions <span class="im">as</span> dist</span>
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
 <span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> jax <span class="im">import</span> random</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> numpyro.infer <span class="im">import</span> MCMC</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> blackro</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>az.style.use(<span class="st">"arviz-darkgrid"</span>)</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>plt.rcParams[<span class="st">"figure.figsize"</span>] <span class="op">=</span> [<span class="dv">10</span>, <span class="dv">6</span>]</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>plt.rcParams[<span class="st">"figure.dpi"</span>] <span class="op">=</span> <span class="dv">100</span></span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>plt.rcParams[<span class="st">"figure.facecolor"</span>] <span class="op">=</span> <span class="st">"white"</span></span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="op">%</span>load_ext autoreload</span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="op">%</span>autoreload <span class="dv">2</span></span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="op">%</span>config InlineBackend.figure_format <span class="op">=</span> <span class="st">"retina"</span></span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>rng_key <span class="op">=</span> random.key(seed<span class="op">=</span><span class="dv">42</span>)</span></code></pre></div>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> numpyro.handlers <span class="im">import</span> do</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> numpyro.infer <span class="im">import</span> MCMC, Predictive</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> blackro</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>az.style.use(<span class="st">"arviz-darkgrid"</span>)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>plt.rcParams[<span class="st">"figure.figsize"</span>] <span class="op">=</span> [<span class="dv">10</span>, <span class="dv">6</span>]</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>plt.rcParams[<span class="st">"figure.dpi"</span>] <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>plt.rcParams[<span class="st">"figure.facecolor"</span>] <span class="op">=</span> <span class="st">"white"</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="op">%</span>load_ext autoreload</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="op">%</span>autoreload <span class="dv">2</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="op">%</span>config InlineBackend.figure_format <span class="op">=</span> <span class="st">"retina"</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>rng_key <span class="op">=</span> random.key(seed<span class="op">=</span><span class="dv">42</span>)</span></code></pre></div>
 </div>
 </section>
-<section id="data" class="level1">
-<h1>Data</h1>
-<p>We simulate <span class="math inline">n = 500</span> observations with <span class="math inline">K = 30</span> covariates. The covariates share one common factor <span class="math inline">f_i</span>:</p>
+<section id="covariates-and-groups" class="level1">
+<h1>Covariates and groups</h1>
+<p>The data are counts: <span class="math inline">n = 1{,}000</span> observations in <span class="math inline">G = 30</span> groups, with <span class="math inline">K = 10</span> covariates. An example is the number of orders of a store on a day, with the stores as the groups. We simulate the data in two parts. This section makes the inputs of the model, which are the covariates and the group of each observation. The outcome comes from the model itself, in the section <em>Simulated counts</em>.</p>
+<p>The covariates share one common factor <span class="math inline">f_i</span>:</p>
 <p><span class="math display">x_{ik} = \sqrt{\rho} \, f_i + \sqrt{1 - \rho} \, e_{ik}</span></p>
-<p>Here <span class="math inline">x_{ik}</span> is covariate <span class="math inline">k</span> of observation <span class="math inline">i</span>, and <span class="math inline">f_i</span> and <span class="math inline">e_{ik}</span> are independent standard normal draws. The number <span class="math inline">\rho = 0.9</span> is the correlation of every pair of covariates. Covariates of this kind are common: several measurements of one quantity move together. We standardize every covariate. The true coefficients are standard normal draws, and the intercept and the noise scale are both <span class="math inline">1.0</span>.</p>
-<div id="9755033d" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:58:09.731190Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:58:09.731033Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:58:10.444220Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:58:10.443708Z&quot;}}" data-execution_count="2">
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>n_obs <span class="op">=</span> <span class="dv">500</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>num_covariates <span class="op">=</span> <span class="dv">30</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>rho <span class="op">=</span> <span class="fl">0.9</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>a_true <span class="op">=</span> <span class="fl">1.0</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>sigma_true <span class="op">=</span> <span class="fl">1.0</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey_factor, rng_subkey_x, rng_subkey_beta, rng_subkey_noise <span class="op">=</span> random.split(</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    rng_key, <span class="dv">5</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<p>Here <span class="math inline">x_{ik}</span> is covariate <span class="math inline">k</span> of observation <span class="math inline">i</span>, and <span class="math inline">f_i</span> and <span class="math inline">e_{ik}</span> are independent standard normal draws. The number <span class="math inline">\rho = 0.9</span> is the correlation of every pair of covariates. Covariates of this kind are common: several measurements of one quantity move together. We standardize every covariate. The observations go to the groups in turn, so every group has <span class="math inline">33</span> or <span class="math inline">34</span> of them.</p>
+<div id="782a7247" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:17.439451Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:17.439250Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:49:18.159026Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:49:18.158396Z&quot;}}" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>n_obs <span class="op">=</span> <span class="dv">1_000</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>num_covariates <span class="op">=</span> <span class="dv">10</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>num_groups <span class="op">=</span> <span class="dv">30</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>rho <span class="op">=</span> <span class="fl">0.9</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey_factor, rng_subkey_x <span class="op">=</span> random.split(rng_key, <span class="dv">3</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Common factor, (n_obs, 1)</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>factor <span class="op">=</span> random.normal(rng_subkey_factor, (n_obs, <span class="dv">1</span>))</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Common factor, (n_obs, 1)</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>factor <span class="op">=</span> random.normal(rng_subkey_factor, (n_obs, <span class="dv">1</span>))</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Standardized covariates, (n_obs, num_covariates)</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> jnp.sqrt(rho) <span class="op">*</span> factor <span class="op">+</span> jnp.sqrt(<span class="dv">1</span> <span class="op">-</span> rho) <span class="op">*</span> random.normal(</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    rng_subkey_x, (n_obs, num_covariates)</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> (x <span class="op">-</span> x.mean(axis<span class="op">=</span><span class="dv">0</span>)) <span class="op">/</span> x.std(axis<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co"># True coefficients, (num_covariates,)</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>beta_true <span class="op">=</span> random.normal(rng_subkey_beta, (num_covariates,))</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Outcome, (n_obs,)</span></span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> a_true <span class="op">+</span> x <span class="op">@</span> beta_true <span class="op">+</span> sigma_true <span class="op">*</span> random.normal(rng_subkey_noise, (n_obs,))</span></code></pre></div>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Standardized covariates, (n_obs, num_covariates)</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> jnp.sqrt(rho) <span class="op">*</span> factor <span class="op">+</span> jnp.sqrt(<span class="dv">1</span> <span class="op">-</span> rho) <span class="op">*</span> random.normal(</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    rng_subkey_x, (n_obs, num_covariates)</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>x <span class="op">=</span> (x <span class="op">-</span> x.mean(axis<span class="op">=</span><span class="dv">0</span>)) <span class="op">/</span> x.std(axis<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Group of every observation, (n_obs,)</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>group <span class="op">=</span> jnp.arange(n_obs) <span class="op">%</span> num_groups</span></code></pre></div>
 </div>
 </section>
 <section id="model" class="level1">
 <h1>Model</h1>
-<p>The model is a linear regression with a normal likelihood. For observation <span class="math inline">i</span>, with covariates <span class="math inline">x_{i1}, \dots, x_{iK}</span> and outcome <span class="math inline">y_i</span>:</p>
+<p>The model is a Poisson regression with one intercept per group. For observation <span class="math inline">i</span> in group <span class="math inline">g[i]</span>, with covariates <span class="math inline">x_{i1}, \dots, x_{iK}</span> and count <span class="math inline">y_i</span>:</p>
 <p><span class="math display">
 \begin{align*}
-\mu_i &amp;= a + \sum_{k=1}^{K} \beta_k \, x_{ik} \\
-y_i &amp;\sim \text{Normal}(\mu_i, \sigma)
+\alpha_g &amp;\sim \text{Normal}(a, \tau) \\
+\log \lambda_i &amp;= \alpha_{g[i]} + \sum_{k=1}^{K} \beta_k \, x_{ik} \\
+y_i &amp;\sim \text{Poisson}(\lambda_i)
 \end{align*}
 </span></p>
-<p>Here <span class="math inline">a</span> is the intercept, <span class="math inline">\beta_k</span> is the coefficient of covariate <span class="math inline">k</span>, <span class="math inline">\mu_i</span> is the mean of observation <span class="math inline">i</span> and <span class="math inline">\sigma</span> is the noise scale. The priors are:</p>
-<p><span class="math display">a \sim \text{Normal}(0, 5)</span></p>
-<p><span class="math display">\beta_k \sim \text{Normal}(0, 5)</span></p>
-<p><span class="math display">\sigma \sim \text{HalfNormal}(5)</span></p>
-<p>The covariates have unit scale, so <span class="math inline">\beta_k</span> is the change of <span class="math inline">y</span> for one standard deviation of covariate <span class="math inline">k</span>. The true values of all parameters are of order one, so a prior scale of <span class="math inline">5</span> is wide and does not favor one value.</p>
-<p>The posterior of this model has a shape that is hard for NUTS. Every covariate is almost a copy of the common factor, so the mean is close to <span class="math inline">\mu_i \approx a + f_i \sum_k \beta_k</span>. The data therefore determine the sum of the coefficients well and each single coefficient badly. The posterior is narrow in the direction of the sum and wide in the other directions.</p>
-<p>The model function takes the prior scale as an argument, because the last experiment of the notebook needs another one.</p>
-<div id="52e53694" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:58:10.445597Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:58:10.445516Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:58:10.457473Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:58:10.457111Z&quot;}}" data-execution_count="3">
-<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> model(x: jax.Array, y: jax.Array <span class="op">|</span> <span class="va">None</span> <span class="op">=</span> <span class="va">None</span>, prior_scale: <span class="bu">float</span> <span class="op">=</span> <span class="fl">5.0</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Linear regression with a normal likelihood.</span></span>
+<p>Here <span class="math inline">\lambda_i</span> is the expected count of observation <span class="math inline">i</span>, <span class="math inline">\alpha_g</span> is the intercept of group <span class="math inline">g</span> and <span class="math inline">\beta_k</span> is the coefficient of covariate <span class="math inline">k</span>. The group intercepts have the mean <span class="math inline">a</span> and the standard deviation <span class="math inline">\tau</span>, which the model learns from the data. This makes the model <strong>hierarchical</strong>: the groups share information through <span class="math inline">a</span> and <span class="math inline">\tau</span>. The priors are:</p>
+<p><span class="math display">a \sim \text{Normal}(0, 2)</span></p>
+<p><span class="math display">\tau \sim \text{HalfNormal}(1)</span></p>
+<p><span class="math display">\beta_k \sim \text{Normal}(0, 0.3)</span></p>
+<p>All three act on the logarithm of the expected count, so we read them as factors:</p>
+<ul>
+<li>The expected count of a typical group is <span class="math inline">e^a</span>. Two prior standard deviations of <span class="math inline">a</span> cover typical counts from about <span class="math inline">0.02</span> to <span class="math inline">55</span>.</li>
+<li>The scale <span class="math inline">\tau</span> says how much the groups differ. A value of <span class="math inline">1</span> means that the expected count of a group is often a factor of <span class="math inline">e \approx 2.7</span> away from the typical one.</li>
+<li>One standard deviation of covariate <span class="math inline">k</span> multiplies the expected count by <span class="math inline">e^{\beta_k}</span>. Two prior standard deviations of <span class="math inline">\beta_k</span> keep this factor between about <span class="math inline">0.55</span> and <span class="math inline">1.8</span>.</li>
+</ul>
+<p>This model is harder for NUTS than a linear regression, for two reasons:</p>
+<ul>
+<li>The expected count is the exponential of a sum. At a random start this sum is far too large for many observations, and the log density is very steep there. NUTS can only take very small steps at such a point. So the adaptation must first lower the step size, and raise it again when the chain has reached the posterior.</li>
+<li>Every covariate is almost a copy of the common factor. The data therefore determine the sum of the coefficients well and each single coefficient badly. The posterior is narrow in the direction of the sum and wide in the other directions.</li>
+</ul>
+<p>The first reason makes the start important, and the second one the metric.</p>
+<div id="9583d522" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:18.161020Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:18.160918Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:49:18.175157Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:49:18.174500Z&quot;}}" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> model(x: jax.Array, group: jax.Array, num_groups: <span class="bu">int</span>, y: jax.Array <span class="op">|</span> <span class="va">None</span> <span class="op">=</span> <span class="va">None</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Poisson regression with one intercept per group.</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co">    Parameters</span></span>
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="co">    ----------</span></span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="co">    x</span></span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="co">        Covariates, shape `(n_obs, num_covariates)`.</span></span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co">    y</span></span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co">        Outcome, shape `(n_obs,)`, or `None` to sample it.</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="co">    prior_scale</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="co">        Scale of the three priors.</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    n_obs, num_covariates <span class="op">=</span> x.shape</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> numpyro.sample(<span class="st">"a"</span>, dist.Normal(<span class="dv">0</span>, prior_scale))</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    sigma <span class="op">=</span> numpyro.sample(<span class="st">"sigma"</span>, dist.HalfNormal(prior_scale))</span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"covariate_id"</span>, num_covariates):</span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>        beta <span class="op">=</span> numpyro.sample(<span class="st">"beta"</span>, dist.Normal(<span class="dv">0</span>, prior_scale))</span>
-<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"obs_id"</span>, n_obs):</span>
-<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>        numpyro.sample(<span class="st">"obs"</span>, dist.Normal(a <span class="op">+</span> x <span class="op">@</span> beta, sigma), obs<span class="op">=</span>y)</span></code></pre></div>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co">    group</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co">        Group of every observation, shape `(n_obs,)`.</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="co">    num_groups</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="co">        Number of groups.</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="co">    y</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="co">        Counts, shape `(n_obs,)`, or `None` to sample them.</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>    n_obs, num_covariates <span class="op">=</span> x.shape</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>    a <span class="op">=</span> numpyro.sample(<span class="st">"a"</span>, dist.Normal(<span class="dv">0</span>, <span class="dv">2</span>))</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>    tau <span class="op">=</span> numpyro.sample(<span class="st">"tau"</span>, dist.HalfNormal(<span class="dv">1</span>))</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"covariate_id"</span>, num_covariates):</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>        beta <span class="op">=</span> numpyro.sample(<span class="st">"beta"</span>, dist.Normal(<span class="dv">0</span>, <span class="fl">0.3</span>))</span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"group_id"</span>, num_groups):</span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>        alpha <span class="op">=</span> numpyro.sample(<span class="st">"alpha"</span>, dist.Normal(a, tau))</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Logarithm of the expected count of every observation, (n_obs,)</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>    log_rate <span class="op">=</span> alpha[group] <span class="op">+</span> x <span class="op">@</span> beta</span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"obs_id"</span>, n_obs):</span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>        numpyro.sample(<span class="st">"obs"</span>, dist.Poisson(jnp.exp(log_rate)), obs<span class="op">=</span>y)</span></code></pre></div>
 </div>
+<p><code>numpyro.render_model</code> draws the graph of the model. A box is a plate with its name, and an arrow goes from a site to every site that depends on it. The list on the right gives the distribution of each site.</p>
+<div id="3054a9e3" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:18.177127Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:18.176990Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:49:18.368767Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:49:18.367907Z&quot;}}" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>numpyro.render_model(model, model_args<span class="op">=</span>(x, group, num_groups), render_distributions<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+<figure class="figure">
+<p><img src="pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-5-output-1.svg" class="img-fluid figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The graph has the three levels of the model. The mean <code>a</code> and the scale <code>tau</code> point to the <span class="math inline">30</span> group intercepts <code>alpha</code>. The intercepts and the <span class="math inline">10</span> coefficients <code>beta</code> point to the <span class="math inline">1{,}000</span> counts <code>obs</code>. The model has <span class="math inline">42</span> parameters: <code>a</code>, <code>tau</code>, <span class="math inline">30</span> intercepts and <span class="math inline">10</span> coefficients.</p>
+</section>
+<section id="simulated-counts" class="level1">
+<h1>Simulated counts</h1>
+<p>We draw the outcome from the model, so the data and the model agree by construction. Two tools of NumPyro do this:</p>
+<ul>
+<li><code>do</code> fixes the mean and the scale of the group intercepts at the values that we choose: <span class="math inline">a = 2.0</span> and <span class="math inline">\tau = 0.5</span>.</li>
+<li><code>Predictive</code> with <code>num_samples=1</code> draws every other site once: the group intercepts, the coefficients and the counts. The draw also has the sites <code>a</code> and <code>tau</code>. They hold prior draws that the model does not use.</li>
+</ul>
+<p>The next figure shows the distribution of the <span class="math inline">1{,}000</span> counts, on a logarithmic vertical axis. Its title gives their mean, their largest value and the share of zeros.</p>
+<div id="2ffcd9db" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:18.370389Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:18.370285Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:49:19.531681Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:49:19.531185Z&quot;}}" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>simulated_model <span class="op">=</span> do(model, data<span class="op">=</span>{<span class="st">"a"</span>: jnp.array(<span class="fl">2.0</span>), <span class="st">"tau"</span>: jnp.array(<span class="fl">0.5</span>)})</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>prior_draw <span class="op">=</span> Predictive(simulated_model, num_samples<span class="op">=</span><span class="dv">1</span>)(rng_subkey, x, group, num_groups)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Counts of the one draw, (n_obs,)</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> prior_draw[<span class="st">"obs"</span>][<span class="dv">0</span>]</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>ax.hist(y, bins<span class="op">=</span>np.arange(<span class="bu">int</span>(y.<span class="bu">max</span>()) <span class="op">+</span> <span class="dv">2</span>) <span class="op">-</span> <span class="fl">0.5</span>, color<span class="op">=</span><span class="st">"C0"</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(yscale<span class="op">=</span><span class="st">"log"</span>, xlabel<span class="op">=</span><span class="st">"count"</span>, ylabel<span class="op">=</span><span class="st">"number of observations"</span>)</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>ax.set_title(</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Simulated counts: mean </span><span class="sc">{</span><span class="bu">float</span>(y.mean())<span class="sc">:.1f}</span><span class="ss">, largest value </span><span class="sc">{</span><span class="bu">int</span>(y.<span class="bu">max</span>())<span class="sc">}</span><span class="ss">, "</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="vs">rf"</span><span class="sc">{</span><span class="dv">100</span> <span class="op">*</span> <span class="bu">float</span>((y <span class="op">==</span> <span class="dv">0</span>).mean())<span class="sc">:.1f}</span><span class="dv">$</span><span class="ch">\%</span><span class="dv">$</span><span class="vs"> zeros"</span>,</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    fontweight<span class="op">=</span><span class="st">"bold"</span>,</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>)<span class="op">;</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-6-output-1.png" width="1011" height="611" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The counts have a mean of <span class="math inline">10.1</span> and a largest value of <span class="math inline">57</span>, and <span class="math inline">0.5\%</span> of them are zero. Counts of this size hold much information about the parameters. The posterior is therefore narrow, and a random start is far from it.</p>
 </section>
 <section id="nuts-with-a-short-warmup" class="level1">
 <h1>NUTS with a short warmup</h1>
 <p>We start with the default of <a href="../../reference/mcmc.nuts.html"><code>blackro.nuts</code></a>: a random start and BlackJAX’s window adaptation, which tunes the step size and the metric with the draws of the warmup. <code>num_warmup</code> of <code>MCMC</code> is the budget of this adaptation. By default the metric is diagonal, with one scale per parameter. A diagonal metric cannot describe a posterior that is narrow along the sum of the coefficients.</p>
 <p>The other example notebooks use <span class="math inline">1{,}000</span> warmup steps. Here we give the adaptation <span class="math inline">50</span> steps. BlackJAX then tunes the step size for <span class="math inline">7</span> steps, estimates the metric in one window of <span class="math inline">38</span> steps, and tunes the step size again for <span class="math inline">5</span> steps. A warmup this short is of interest in two cases: when one gradient of the log density is expensive, and when many chains run for a few draws each. We take the second case: <span class="math inline">16</span> chains with <span class="math inline">250</span> draws each, which is <span class="math inline">4{,}000</span> draws per fit.</p>
 <p>The helper <code>fit</code> runs a kernel and converts the result to an ArviZ tree. It asks for the extra field <a href="../../reference/blackro.mcmc.KernelState.num_steps.html" class="gdls-link gdls-code">num_steps</a>, the number of <strong>leapfrog steps</strong> of every draw. NUTS simulates a trajectory for each draw, and one leapfrog step of the trajectory costs one gradient of the log density. So the leapfrog steps per draw are the cost of a draw.</p>
-<div id="a11177ff" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:58:10.458631Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:58:10.458573Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:58:14.327856Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:58:14.327348Z&quot;}}" data-execution_count="4">
-<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>num_chains <span class="op">=</span> <span class="dv">16</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit(</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    rng_key: jax.Array,</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    kernel: blackro.BlackJAXKernel,</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    y: jax.Array,</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    num_warmup: <span class="bu">int</span>,</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    init_params: <span class="bu">dict</span>[<span class="bu">str</span>, jax.Array] <span class="op">|</span> <span class="va">None</span> <span class="op">=</span> <span class="va">None</span>,</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> xr.DataTree:</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Run NUTS on the covariates `x` and an outcome, and convert the fit to ArviZ."""</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    mcmc <span class="op">=</span> MCMC(</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        kernel,</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        num_warmup<span class="op">=</span>num_warmup,</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>        num_samples<span class="op">=</span><span class="dv">250</span>,</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>        num_chains<span class="op">=</span>num_chains,</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        chain_method<span class="op">=</span><span class="st">"vectorized"</span>,</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        progress_bar<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    mcmc.run(rng_key, x, y, init_params<span class="op">=</span>init_params, extra_fields<span class="op">=</span>(<span class="st">"num_steps"</span>,))</span>
-<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> az.from_numpyro(mcmc, dims<span class="op">=</span>{<span class="st">"beta"</span>: [<span class="st">"covariate_id"</span>]})</span>
-<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
-<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>default_idata <span class="op">=</span> fit(rng_subkey, blackro.nuts(model), y, num_warmup<span class="op">=</span><span class="dv">50</span>)</span></code></pre></div>
+<div id="35c561d0" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:19.533673Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:19.533590Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:49:32.957143Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:49:32.956426Z&quot;}}" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>num_chains <span class="op">=</span> <span class="dv">16</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> fit(</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    rng_key: jax.Array,</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    kernel: blackro.BlackJAXKernel,</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    num_warmup: <span class="bu">int</span>,</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    init_params: <span class="bu">dict</span>[<span class="bu">str</span>, jax.Array] <span class="op">|</span> <span class="va">None</span> <span class="op">=</span> <span class="va">None</span>,</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> xr.DataTree:</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Run NUTS on the simulated data and convert the fit to ArviZ."""</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    mcmc <span class="op">=</span> MCMC(</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        kernel,</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>        num_warmup<span class="op">=</span>num_warmup,</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        num_samples<span class="op">=</span><span class="dv">250</span>,</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        num_chains<span class="op">=</span>num_chains,</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        chain_method<span class="op">=</span><span class="st">"vectorized"</span>,</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        progress_bar<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    mcmc.run(</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        rng_key, x, group, num_groups, y, init_params<span class="op">=</span>init_params, extra_fields<span class="op">=</span>(<span class="st">"num_steps"</span>,)</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> az.from_numpyro(mcmc, dims<span class="op">=</span>{<span class="st">"beta"</span>: [<span class="st">"covariate_id"</span>], <span class="st">"alpha"</span>: [<span class="st">"group_id"</span>]})</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>default_idata <span class="op">=</span> fit(rng_subkey, blackro.nuts(model), num_warmup<span class="op">=</span><span class="dv">50</span>)</span></code></pre></div>
 </div>
 </section>
 <section id="the-pathfinder-adaptation" class="level1">
@@ -466,38 +531,32 @@ y_i &amp;\sim \text{Normal}(\mu_i, \sigma)
 </ol>
 <p>A BlackRo entry takes a BlackJAX adaptation as a function of the log density, so <code>functools.partial</code> with the sampler is all that we need. BlackRo runs the adaptation once per chain. Every chain therefore has its own Pathfinder path, its own start and its own metric.</p>
 <p>The budget is the same <span class="math inline">50</span> steps, and the run of Pathfinder comes on top of it. BlackJAX runs Pathfinder with its default settings. The optimizer takes at most <span class="math inline">30</span> iterations, and every point of the path costs <span class="math inline">200</span> evaluations of the log density for the ELBO.</p>
-<div id="5d0b2d6d" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:58:14.329148Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:58:14.329070Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:58:18.238556Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:58:18.237652Z&quot;}}" data-execution_count="5">
-<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>pathfinder_adaptation <span class="op">=</span> partial(blackjax.pathfinder_adaptation, blackjax.nuts)</span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>adaptation_idata <span class="op">=</span> fit(</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    rng_subkey, blackro.nuts(model, adaptation<span class="op">=</span>pathfinder_adaptation), y, num_warmup<span class="op">=</span><span class="dv">50</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div id="2bd950b9" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:32.958974Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:32.958797Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:49:38.103036Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:49:38.102330Z&quot;}}" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>pathfinder_adaptation <span class="op">=</span> partial(blackjax.pathfinder_adaptation, blackjax.nuts)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>adaptation_idata <span class="op">=</span> fit(</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    rng_subkey, blackro.nuts(model, adaptation<span class="op">=</span>pathfinder_adaptation), num_warmup<span class="op">=</span><span class="dv">50</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 </section>
 <section id="the-pathfinder-start" class="level1">
 <h1>The Pathfinder start</h1>
 <p>The second way keeps the window adaptation and takes only the start from Pathfinder. <a href="../../reference/vi.pathfinder.html"><code>blackro.pathfinder</code></a> runs Pathfinder on the model, with the same default settings. Its <code>run</code> method is a JAX function, so <code>jax.vmap</code> runs one path per chain.</p>
-<p>The result holds BlackJAX’s state of every path. The field <code>position</code> of the state is the best point of the path on the unconstrained space, where <span class="math inline">\sigma</span> is on the log scale. It has one entry per site of the model, with one leading axis for the chains. This is the form that <code>init_params</code> of <code>MCMC.run</code> takes.</p>
+<p>The result holds BlackJAX’s state of every path. The field <code>position</code> of the state is the best point of the path on the unconstrained space, where <span class="math inline">\tau</span> is on the log scale. It has one entry per site of the model, with one leading axis for the chains. This is the form that <code>init_params</code> of <code>MCMC.run</code> takes.</p>
 <p>The two ways do not start a chain at the same point. The Pathfinder adaptation starts it at a draw from the Pathfinder fit, and here it starts at the best point of the path.</p>
-<div id="2c794e3e" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:58:18.240797Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:58:18.240582Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:58:22.675888Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:58:22.675450Z&quot;}}" data-execution_count="6">
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pathfinder_paths(rng_key: jax.Array, pathfinder: blackro.VI, y: jax.Array) <span class="op">-&gt;</span> blackro.VIResult:</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Run one Pathfinder path per chain on the covariates `x` and an outcome."""</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    keys <span class="op">=</span> random.split(rng_key, num_chains)</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> jax.jit(jax.vmap(pathfinder.run, in_axes<span class="op">=</span>(<span class="dv">0</span>, <span class="va">None</span>, <span class="va">None</span>)))(keys, x, y)</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey_pathfinder, rng_subkey <span class="op">=</span> random.split(rng_key, <span class="dv">3</span>)</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>paths <span class="op">=</span> pathfinder_paths(rng_subkey_pathfinder, blackro.pathfinder(model), y)</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>start_idata <span class="op">=</span> fit(</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    rng_subkey,</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    blackro.nuts(model),</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    y,</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    num_warmup<span class="op">=</span><span class="dv">50</span>,</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    <span class="co"># One unconstrained position per chain: (num_chains,) for `a`, (num_chains, 30) for `beta`</span></span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    init_params<span class="op">=</span>paths.state.position,</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div id="1059eae4" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:38.104879Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:38.104772Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:49:44.847387Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:49:44.846711Z&quot;}}" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>pathfinder <span class="op">=</span> blackro.pathfinder(model)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey_pathfinder, rng_subkey <span class="op">=</span> random.split(rng_key, <span class="dv">3</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>paths <span class="op">=</span> jax.jit(jax.vmap(<span class="kw">lambda</span> key: pathfinder.run(key, x, group, num_groups, y)))(</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    random.split(rng_subkey_pathfinder, num_chains)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"># One unconstrained position per chain: (num_chains,) for `a`, (num_chains, 30) for `alpha`</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>starts <span class="op">=</span> paths.state.position</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>start_idata <span class="op">=</span> fit(rng_subkey, blackro.nuts(model), num_warmup<span class="op">=</span><span class="dv">50</span>, init_params<span class="op">=</span>starts)</span></code></pre></div>
 </div>
 </section>
 <section id="comparison-at-50-warmup-steps" class="level1">
@@ -509,250 +568,192 @@ y_i &amp;\sim \text{Normal}(\mu_i, \sigma)
 <li>the largest <span class="math inline">\hat{R}</span> over the parameters, which compares the chains: a value close to <span class="math inline">1</span> means that they agree</li>
 <li>the smallest bulk effective sample size (ESS) over the parameters, which is the number of independent draws with the same information about the center of the posterior</li>
 </ul>
-<div id="c0d115a9" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:58:22.677150Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:58:22.677082Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:58:23.217802Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:58:23.216611Z&quot;}}" data-execution_count="7">
-<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> steps_per_draw(idata: xr.DataTree) <span class="op">-&gt;</span> xr.DataArray:</span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Average the leapfrog steps per draw of every chain."""</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> idata[<span class="st">"sample_stats"</span>][<span class="st">"n_steps"</span>].mean(<span class="st">"draw"</span>)</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> has_divergences(idata: xr.DataTree) <span class="op">-&gt;</span> xr.DataArray:</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Flag the chains with at least one divergent transition."""</span></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> idata[<span class="st">"sample_stats"</span>][<span class="st">"diverging"</span>].<span class="bu">sum</span>(<span class="st">"draw"</span>) <span class="op">&gt;</span> <span class="dv">0</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> diagnostics(idata: xr.DataTree) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Summarize the convergence and the cost of a fit in three lines."""</span></span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    stats <span class="op">=</span> az.summary(idata, kind<span class="op">=</span><span class="st">"diagnostics"</span>, round_to<span class="op">=</span><span class="st">"none"</span>)</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    steps <span class="op">=</span> steps_per_draw(idata)</span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (</span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span><span class="bu">int</span>(has_divergences(idata).<span class="bu">sum</span>())<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span>num_chains<span class="sc">}</span><span class="ss"> chains with divergences</span><span class="ch">\n</span><span class="ss">"</span></span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"median </span><span class="sc">{</span><span class="bu">float</span>(steps.median())<span class="sc">:,.1f}</span><span class="ss"> steps per draw "</span></span>
-<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"(</span><span class="sc">{</span><span class="bu">float</span>(steps.<span class="bu">min</span>())<span class="sc">:,.1f}</span><span class="ss"> to </span><span class="sc">{</span><span class="bu">float</span>(steps.<span class="bu">max</span>())<span class="sc">:,.1f}</span><span class="ss">)</span><span class="ch">\n</span><span class="ss">"</span></span>
-<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"largest r_hat </span><span class="sc">{</span>stats[<span class="st">'r_hat'</span>]<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.3f}</span><span class="ss">, smallest bulk ESS </span><span class="sc">{</span>stats[<span class="st">'ess_bulk'</span>]<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:,.0f}</span><span class="ss">"</span></span>
-<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_chains(idatas: <span class="bu">dict</span>[<span class="bu">str</span>, xr.DataTree], title: <span class="bu">str</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Plot the leapfrog steps per draw of every chain, with one row per fit."""</span></span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Vertical offsets that separate the chains of a row, (num_chains,)</span></span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>    offsets <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">0.25</span>, <span class="fl">0.25</span>, num_chains)</span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    _, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
-<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> row, (name, idata) <span class="kw">in</span> <span class="bu">enumerate</span>(idatas.items()):</span>
-<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>        steps <span class="op">=</span> steps_per_draw(idata).to_numpy()</span>
-<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>        diverging <span class="op">=</span> has_divergences(idata).to_numpy()</span>
-<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>        ax.scatter(</span>
-<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>            steps[<span class="op">~</span>diverging],</span>
-<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>            row <span class="op">+</span> offsets[<span class="op">~</span>diverging],</span>
-<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>            color<span class="op">=</span><span class="ss">f"C</span><span class="sc">{</span>row<span class="sc">}</span><span class="ss">"</span>,</span>
-<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>            alpha<span class="op">=</span><span class="fl">0.7</span>,</span>
-<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>            label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ch">\n</span><span class="sc">{</span>diagnostics(idata)<span class="sc">}</span><span class="ss">"</span>,</span>
-<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a>        )</span>
-<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a>        ax.scatter(steps[diverging], row <span class="op">+</span> offsets[diverging], color<span class="op">=</span><span class="ss">f"C</span><span class="sc">{</span>row<span class="sc">}</span><span class="ss">"</span>, marker<span class="op">=</span><span class="st">"x"</span>, s<span class="op">=</span><span class="dv">80</span>)</span>
-<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a>    ax.scatter([], [], color<span class="op">=</span><span class="st">"black"</span>, marker<span class="op">=</span><span class="st">"x"</span>, s<span class="op">=</span><span class="dv">80</span>, label<span class="op">=</span><span class="st">"chain with divergences"</span>)</span>
-<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a>    ax.axvline(</span>
-<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a>        <span class="dv">1_023</span>, color<span class="op">=</span><span class="st">"black"</span>, linestyle<span class="op">=</span><span class="st">":"</span>, label<span class="op">=</span><span class="st">"longest trajectory of NUTS: 1,023 steps"</span></span>
-<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a>    ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>), labelspacing<span class="op">=</span><span class="fl">1.2</span>)</span>
-<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(</span>
-<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a>        xscale<span class="op">=</span><span class="st">"log"</span>,</span>
-<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a>        xlim<span class="op">=</span>(<span class="dv">5</span>, <span class="dv">1_500</span>),</span>
-<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a>        xticks<span class="op">=</span>[<span class="dv">10</span>, <span class="dv">30</span>, <span class="dv">100</span>, <span class="dv">300</span>, <span class="dv">1_000</span>],</span>
-<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a>        xticklabels<span class="op">=</span>[<span class="st">"10"</span>, <span class="st">"30"</span>, <span class="st">"100"</span>, <span class="st">"300"</span>, <span class="st">"1,000"</span>],</span>
-<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a>        xlabel<span class="op">=</span><span class="st">"leapfrog steps per draw of a chain"</span>,</span>
-<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a>        yticks<span class="op">=</span><span class="bu">range</span>(<span class="bu">len</span>(idatas)),</span>
-<span id="cb7-54"><a href="#cb7-54" aria-hidden="true" tabindex="-1"></a>        yticklabels<span class="op">=</span><span class="bu">list</span>(idatas),</span>
-<span id="cb7-55"><a href="#cb7-55" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb7-56"><a href="#cb7-56" aria-hidden="true" tabindex="-1"></a>    ax.minorticks_off()</span>
-<span id="cb7-57"><a href="#cb7-57" aria-hidden="true" tabindex="-1"></a>    ax.invert_yaxis()</span>
-<span id="cb7-58"><a href="#cb7-58" aria-hidden="true" tabindex="-1"></a>    ax.set_title(title, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
-<span id="cb7-59"><a href="#cb7-59" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-60"><a href="#cb7-60" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-61"><a href="#cb7-61" aria-hidden="true" tabindex="-1"></a>plot_chains(</span>
-<span id="cb7-62"><a href="#cb7-62" aria-hidden="true" tabindex="-1"></a>    {</span>
-<span id="cb7-63"><a href="#cb7-63" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Default"</span>: default_idata,</span>
-<span id="cb7-64"><a href="#cb7-64" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Pathfinder adaptation"</span>: adaptation_idata,</span>
-<span id="cb7-65"><a href="#cb7-65" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Pathfinder start"</span>: start_idata,</span>
-<span id="cb7-66"><a href="#cb7-66" aria-hidden="true" tabindex="-1"></a>    },</span>
-<span id="cb7-67"><a href="#cb7-67" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">"NUTS after 50 warmup steps: every point is one chain"</span>,</span>
-<span id="cb7-68"><a href="#cb7-68" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<div id="bd4f82c0" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:44.849499Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:44.849361Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:49:45.485284Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:49:45.484638Z&quot;}}" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> steps_per_draw(idata: xr.DataTree) <span class="op">-&gt;</span> xr.DataArray:</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Average the leapfrog steps per draw of every chain."""</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> idata[<span class="st">"sample_stats"</span>][<span class="st">"n_steps"</span>].mean(<span class="st">"draw"</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> has_divergences(idata: xr.DataTree) <span class="op">-&gt;</span> xr.DataArray:</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Flag the chains with at least one divergent transition."""</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> idata[<span class="st">"sample_stats"</span>][<span class="st">"diverging"</span>].<span class="bu">sum</span>(<span class="st">"draw"</span>) <span class="op">&gt;</span> <span class="dv">0</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> diagnostics(idata: xr.DataTree) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Summarize the convergence and the cost of a fit in three lines."""</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    stats <span class="op">=</span> az.summary(idata, kind<span class="op">=</span><span class="st">"diagnostics"</span>, round_to<span class="op">=</span><span class="st">"none"</span>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    steps <span class="op">=</span> steps_per_draw(idata)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> (</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span><span class="bu">int</span>(has_divergences(idata).<span class="bu">sum</span>())<span class="sc">}</span><span class="ss"> of </span><span class="sc">{</span>num_chains<span class="sc">}</span><span class="ss"> chains with divergences</span><span class="ch">\n</span><span class="ss">"</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"median </span><span class="sc">{</span><span class="bu">float</span>(steps.median())<span class="sc">:,.1f}</span><span class="ss"> steps per draw "</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"(</span><span class="sc">{</span><span class="bu">float</span>(steps.<span class="bu">min</span>())<span class="sc">:,.1f}</span><span class="ss"> to </span><span class="sc">{</span><span class="bu">float</span>(steps.<span class="bu">max</span>())<span class="sc">:,.1f}</span><span class="ss">)</span><span class="ch">\n</span><span class="ss">"</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"largest r_hat </span><span class="sc">{</span>stats[<span class="st">'r_hat'</span>]<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.3f}</span><span class="ss">, smallest bulk ESS </span><span class="sc">{</span>stats[<span class="st">'ess_bulk'</span>]<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:,.0f}</span><span class="ss">"</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>short_idatas <span class="op">=</span> {</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Default"</span>: default_idata,</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Pathfinder adaptation"</span>: adaptation_idata,</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Pathfinder start"</span>: start_idata,</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Vertical offsets that separate the chains of a row, (num_chains,)</span></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>offsets <span class="op">=</span> np.linspace(<span class="op">-</span><span class="fl">0.25</span>, <span class="fl">0.25</span>, num_chains)</span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> row, (name, idata) <span class="kw">in</span> <span class="bu">enumerate</span>(short_idatas.items()):</span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a>    steps <span class="op">=</span> steps_per_draw(idata).to_numpy()</span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a>    diverging <span class="op">=</span> has_divergences(idata).to_numpy()</span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a>    ax.scatter(</span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a>        steps[<span class="op">~</span>diverging],</span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a>        row <span class="op">+</span> offsets[<span class="op">~</span>diverging],</span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span><span class="ss">f"C</span><span class="sc">{</span>row<span class="sc">}</span><span class="ss">"</span>,</span>
+<span id="cb9-41"><a href="#cb9-41" aria-hidden="true" tabindex="-1"></a>        alpha<span class="op">=</span><span class="fl">0.7</span>,</span>
+<span id="cb9-42"><a href="#cb9-42" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ch">\n</span><span class="sc">{</span>diagnostics(idata)<span class="sc">}</span><span class="ss">"</span>,</span>
+<span id="cb9-43"><a href="#cb9-43" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-44"><a href="#cb9-44" aria-hidden="true" tabindex="-1"></a>    ax.scatter(steps[diverging], row <span class="op">+</span> offsets[diverging], color<span class="op">=</span><span class="ss">f"C</span><span class="sc">{</span>row<span class="sc">}</span><span class="ss">"</span>, marker<span class="op">=</span><span class="st">"x"</span>, s<span class="op">=</span><span class="dv">80</span>)</span>
+<span id="cb9-45"><a href="#cb9-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-46"><a href="#cb9-46" aria-hidden="true" tabindex="-1"></a>ax.scatter([], [], color<span class="op">=</span><span class="st">"black"</span>, marker<span class="op">=</span><span class="st">"x"</span>, s<span class="op">=</span><span class="dv">80</span>, label<span class="op">=</span><span class="st">"chain with divergences"</span>)</span>
+<span id="cb9-47"><a href="#cb9-47" aria-hidden="true" tabindex="-1"></a>ax.axvline(<span class="dv">1_023</span>, color<span class="op">=</span><span class="st">"black"</span>, linestyle<span class="op">=</span><span class="st">":"</span>, label<span class="op">=</span><span class="st">"longest trajectory of NUTS: 1,023 steps"</span>)</span>
+<span id="cb9-48"><a href="#cb9-48" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>), labelspacing<span class="op">=</span><span class="fl">1.2</span>)</span>
+<span id="cb9-49"><a href="#cb9-49" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
+<span id="cb9-50"><a href="#cb9-50" aria-hidden="true" tabindex="-1"></a>    xscale<span class="op">=</span><span class="st">"log"</span>,</span>
+<span id="cb9-51"><a href="#cb9-51" aria-hidden="true" tabindex="-1"></a>    xlim<span class="op">=</span>(<span class="dv">5</span>, <span class="dv">1_500</span>),</span>
+<span id="cb9-52"><a href="#cb9-52" aria-hidden="true" tabindex="-1"></a>    xticks<span class="op">=</span>[<span class="dv">10</span>, <span class="dv">30</span>, <span class="dv">100</span>, <span class="dv">300</span>, <span class="dv">1_000</span>],</span>
+<span id="cb9-53"><a href="#cb9-53" aria-hidden="true" tabindex="-1"></a>    xticklabels<span class="op">=</span>[<span class="st">"10"</span>, <span class="st">"30"</span>, <span class="st">"100"</span>, <span class="st">"300"</span>, <span class="st">"1,000"</span>],</span>
+<span id="cb9-54"><a href="#cb9-54" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">"leapfrog steps per draw of a chain"</span>,</span>
+<span id="cb9-55"><a href="#cb9-55" aria-hidden="true" tabindex="-1"></a>    yticks<span class="op">=</span><span class="bu">range</span>(<span class="bu">len</span>(short_idatas)),</span>
+<span id="cb9-56"><a href="#cb9-56" aria-hidden="true" tabindex="-1"></a>    yticklabels<span class="op">=</span><span class="bu">list</span>(short_idatas),</span>
+<span id="cb9-57"><a href="#cb9-57" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-58"><a href="#cb9-58" aria-hidden="true" tabindex="-1"></a>ax.minorticks_off()</span>
+<span id="cb9-59"><a href="#cb9-59" aria-hidden="true" tabindex="-1"></a>ax.invert_yaxis()</span>
+<span id="cb9-60"><a href="#cb9-60" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"NUTS after 50 warmup steps: every point is one chain"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-8-output-1.png" width="1211" height="611" class="figure-img"></p>
+<p><img src="pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-10-output-1.png" width="1211" height="611" class="figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
-<p>The Pathfinder adaptation makes a draw about three times cheaper than the default. Its median chain needs <span class="math inline">30.9</span> leapfrog steps per draw, and the median chain of the default needs <span class="math inline">89.7</span>. Three more results are in the figure:</p>
+<p>The legend separates the three fits:</p>
 <ul>
-<li>The metric gives this gain, and the start does not. The Pathfinder start has the start of Pathfinder and the metric of the window adaptation. Its median chain needs <span class="math inline">122.0</span> leapfrog steps per draw, more than the <span class="math inline">89.7</span> of the default.</li>
-<li>The divergences do not separate the fits. One of the <span class="math inline">16</span> chains of the default has divergent transitions, and no chain of the two other fits has one.</li>
-<li>The chains of the Pathfinder adaptation do not all gain the same: they need between <span class="math inline">12.4</span> and <span class="math inline">65.3</span> leapfrog steps per draw. Every chain has its own Pathfinder fit, and these fits are not equally good.</li>
+<li>The default has not converged. Its largest <span class="math inline">\hat{R}</span> is <span class="math inline">1.237</span>, and its smallest bulk ESS is <span class="math inline">49</span> for <span class="math inline">4{,}000</span> draws. Three of its <span class="math inline">16</span> chains have divergent transitions, and its chains need between <span class="math inline">7.4</span> and <span class="math inline">624.4</span> leapfrog steps per draw. The <span class="math inline">50</span> warmup steps are not enough to move every chain from its random start to the posterior and to tune it there.</li>
+<li>The Pathfinder adaptation has converged: no chain has a divergent transition, and the largest <span class="math inline">\hat{R}</span> is <span class="math inline">1.010</span>. It has the cheapest draws. Its median chain needs <span class="math inline">26.0</span> leapfrog steps per draw, because its dense metric has the correlations of the coefficients. Its smallest bulk ESS is <span class="math inline">1{,}079</span>.</li>
+<li>The Pathfinder start has converged as well: no chain has a divergent transition, and the largest <span class="math inline">\hat{R}</span> is <span class="math inline">1.009</span>. Its median chain needs <span class="math inline">63.0</span> leapfrog steps per draw. The chains begin much closer to the posterior than a random start, so the window adaptation can use its <span class="math inline">50</span> steps to tune them. Its draws are less correlated: the smallest bulk ESS is <span class="math inline">4{,}041</span>, about four times the value of the Pathfinder adaptation.</li>
 </ul>
-<p>The largest <span class="math inline">\hat{R}</span> is at most <span class="math inline">1.010</span> in the three fits, and the smallest bulk ESS is between <span class="math inline">3{,}400</span> and <span class="math inline">4{,}851</span> for <span class="math inline">4{,}000</span> draws. So the chains of each fit agree with each other, and the fits differ in the cost of a draw.</p>
+<p>So both ways repair the short warmup, and they do it differently. The start with the metric gives cheaper draws, and the start alone gives more independent draws.</p>
 </section>
 <section id="the-warmup-budget" class="level1">
 <h1>The warmup budget</h1>
-<p>The comparison above is for one budget. We now repeat it for budgets of <span class="math inline">50</span>, <span class="math inline">100</span>, <span class="math inline">200</span> and <span class="math inline">1{,}000</span> steps. The Pathfinder start gave no gain, so a third adaptation takes its place: the window adaptation with a dense metric (<code>is_mass_matrix_diagonal=False</code>). It learns the correlations of the parameters from the draws of the warmup, where the Pathfinder adaptation takes them from the path of the optimizer.</p>
-<p>We measure each fit with its <strong>sampling efficiency</strong>: the smallest bulk ESS over the parameters per <span class="math inline">1{,}000</span> gradients of the sampling phase. The gradients of the warmup are not in this number, because the kernel does not return the report of the adaptation. The warmup of all three adaptations has <code>num_warmup</code> steps of NUTS, and the Pathfinder adaptation has the run of Pathfinder in addition.</p>
-<div id="507b4b7b" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:58:23.219716Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:58:23.219606Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:59:06.093919Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:59:06.093344Z&quot;}}" data-execution_count="8">
-<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>adaptations <span class="op">=</span> {</span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Default"</span>: {},</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Pathfinder adaptation"</span>: {<span class="st">"adaptation"</span>: pathfinder_adaptation},</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Dense window adaptation"</span>: {<span class="st">"is_mass_matrix_diagonal"</span>: <span class="va">False</span>},</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>budgets <span class="op">=</span> [<span class="dv">50</span>, <span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">1_000</span>]</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="co"># The two fits from above, and one new fit for every other adaptation and budget</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>budget_idatas <span class="op">=</span> {(<span class="st">"Default"</span>, <span class="dv">50</span>): default_idata, (<span class="st">"Pathfinder adaptation"</span>, <span class="dv">50</span>): adaptation_idata}</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, options <span class="kw">in</span> adaptations.items():</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> num_warmup <span class="kw">in</span> budgets:</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (name, num_warmup) <span class="kw">not</span> <span class="kw">in</span> budget_idatas:</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>            rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>            budget_idatas[name, num_warmup] <span class="op">=</span> fit(</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>                rng_subkey, blackro.nuts(model, <span class="op">**</span>options), y, num_warmup<span class="op">=</span>num_warmup</span>
-<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>            )</span></code></pre></div>
+<p>The comparison above is for one budget. We now repeat it for budgets of <span class="math inline">50</span>, <span class="math inline">200</span> and <span class="math inline">1{,}000</span> steps, and add a fourth configuration: the window adaptation with a dense metric (<code>is_mass_matrix_diagonal=False</code>). It learns the correlations of the parameters from the draws of the warmup, where the Pathfinder adaptation takes them from the path of the optimizer. The Pathfinder start uses the <span class="math inline">16</span> starts from above at every budget.</p>
+<p>We measure each fit with its <strong>sampling efficiency</strong>: the smallest bulk ESS over the parameters per <span class="math inline">1{,}000</span> gradients of the sampling phase. The gradients of the warmup are not in this number, because the kernel does not return the report of the adaptation. The warmup of all four configurations has <code>num_warmup</code> steps of NUTS, and the two Pathfinder ways have the run of Pathfinder in addition.</p>
+<div id="e8f17ec3" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:49:45.487100Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:49:45.487015Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:51:00.764564Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:51:00.763415Z&quot;}}" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Options of `blackro.nuts` for every configuration; the Pathfinder start differs in `init_params` only</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>kernel_options <span class="op">=</span> {</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Default"</span>: {},</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Pathfinder adaptation"</span>: {<span class="st">"adaptation"</span>: pathfinder_adaptation},</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Pathfinder start"</span>: {},</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Dense window adaptation"</span>: {<span class="st">"is_mass_matrix_diagonal"</span>: <span class="va">False</span>},</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>budgets <span class="op">=</span> [<span class="dv">50</span>, <span class="dv">200</span>, <span class="dv">1_000</span>]</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="co"># The three fits from above, and one new fit for every other name and budget</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>budget_idatas <span class="op">=</span> {(name, <span class="dv">50</span>): idata <span class="cf">for</span> name, idata <span class="kw">in</span> short_idatas.items()}</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, options <span class="kw">in</span> kernel_options.items():</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> num_warmup <span class="kw">in</span> budgets:</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (name, num_warmup) <span class="kw">not</span> <span class="kw">in</span> budget_idatas:</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>            rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>            budget_idatas[name, num_warmup] <span class="op">=</span> fit(</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>                rng_subkey,</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>                blackro.nuts(model, <span class="op">**</span>options),</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>                num_warmup<span class="op">=</span>num_warmup,</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>                init_params<span class="op">=</span>starts <span class="cf">if</span> name <span class="op">==</span> <span class="st">"Pathfinder start"</span> <span class="cf">else</span> <span class="va">None</span>,</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>            )</span></code></pre></div>
 </div>
-<p>Before we compare the efficiency, we check that the Pathfinder adaptation with <span class="math inline">50</span> warmup steps gives the right posterior. The reference is the default with <span class="math inline">1{,}000</span> warmup steps. The cell asserts that the posterior means of the two fits differ by less than <span class="math inline">0.1</span> posterior standard deviations of the reference.</p>
-<div id="36619f8b" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:59:06.105153Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:59:06.104876Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:59:06.127759Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:59:06.126568Z&quot;}}" data-execution_count="9">
-<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>sample_dims <span class="op">=</span> [<span class="st">"chain"</span>, <span class="st">"draw"</span>]</span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>reference <span class="op">=</span> budget_idatas[<span class="st">"Default"</span>, <span class="dv">1_000</span>][<span class="st">"posterior"</span>].to_dataset()</span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>shift <span class="op">=</span> (</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    adaptation_idata[<span class="st">"posterior"</span>].to_dataset().mean(sample_dims) <span class="op">-</span> reference.mean(sample_dims)</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>) <span class="op">/</span> reference.std(sample_dims)</span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Largest shift of a posterior mean, in posterior standard deviations</span></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> <span class="bu">float</span>(<span class="bu">abs</span>(shift).to_dataarray().<span class="bu">max</span>()) <span class="op">&lt;</span> <span class="fl">0.1</span></span></code></pre></div>
-</div>
-<p>The next figure shows the sampling efficiency of the three adaptations against the warmup budget, on logarithmic axes. The legend gives the values of each adaptation in the order of the budgets, and a cross marks a fit with divergent transitions.</p>
-<div id="251ace03" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:59:06.131875Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:59:06.131498Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:59:07.149172Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:59:07.148740Z&quot;}}" data-tags="[&quot;thumbnail&quot;]" data-execution_count="10">
-<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> efficiency(idata: xr.DataTree) <span class="op">-&gt;</span> <span class="bu">float</span>:</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Compute the smallest bulk ESS per 1,000 gradients of the sampling phase."""</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    stats <span class="op">=</span> az.summary(idata, kind<span class="op">=</span><span class="st">"diagnostics"</span>, round_to<span class="op">=</span><span class="st">"none"</span>)</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1_000</span> <span class="op">*</span> <span class="bu">float</span>(stats[<span class="st">"ess_bulk"</span>].<span class="bu">min</span>()) <span class="op">/</span> <span class="bu">float</span>(idata[<span class="st">"sample_stats"</span>][<span class="st">"n_steps"</span>].<span class="bu">sum</span>())</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> adaptations:</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    idatas <span class="op">=</span> [budget_idatas[name, num_warmup] <span class="cf">for</span> num_warmup <span class="kw">in</span> budgets]</span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> np.array([efficiency(idata) <span class="cf">for</span> idata <span class="kw">in</span> idatas])</span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    diverging <span class="op">=</span> np.array([<span class="bu">bool</span>(has_divergences(idata).<span class="bu">any</span>()) <span class="cf">for</span> idata <span class="kw">in</span> idatas])</span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> <span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span> <span class="op">+</span> <span class="st">", "</span>.join(<span class="ss">f"</span><span class="sc">{</span>value<span class="sc">:.1f}</span><span class="ss">"</span> <span class="cf">for</span> value <span class="kw">in</span> values)</span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    ax.plot(budgets, values, marker<span class="op">=</span><span class="st">"o"</span>, label<span class="op">=</span>label)</span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    ax.scatter(</span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>        np.array(budgets)[diverging], values[diverging], color<span class="op">=</span><span class="st">"black"</span>, marker<span class="op">=</span><span class="st">"x"</span>, s<span class="op">=</span><span class="dv">150</span>, zorder<span class="op">=</span><span class="dv">3</span></span>
-<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>ax.scatter([], [], color<span class="op">=</span><span class="st">"black"</span>, marker<span class="op">=</span><span class="st">"x"</span>, s<span class="op">=</span><span class="dv">150</span>, label<span class="op">=</span><span class="st">"fit with divergences"</span>)</span>
-<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>), labelspacing<span class="op">=</span><span class="fl">1.2</span>)</span>
-<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
-<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>    xscale<span class="op">=</span><span class="st">"log"</span>,</span>
-<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>    yscale<span class="op">=</span><span class="st">"log"</span>,</span>
-<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>    xticks<span class="op">=</span>budgets,</span>
-<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>    xticklabels<span class="op">=</span>[<span class="ss">f"</span><span class="sc">{</span>num_warmup<span class="sc">:,}</span><span class="ss">"</span> <span class="cf">for</span> num_warmup <span class="kw">in</span> budgets],</span>
-<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">"warmup steps"</span>,</span>
-<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">"smallest bulk ESS per 1,000 gradients"</span>,</span>
-<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>ax.minorticks_off()</span>
-<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Sampling efficiency of NUTS against the warmup budget"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
-<div class="cell-output cell-output-display">
-<div>
-<figure class="figure">
-<p><img src="pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-11-output-1.png" width="1211" height="611" class="figure-img"></p>
-</figure>
-</div>
-</div>
-</div>
-<p>The best adaptation depends on the budget:</p>
-<ul>
-<li>With <span class="math inline">50</span> warmup steps the Pathfinder adaptation is far ahead. Its efficiency is <span class="math inline">32.4</span>, the default has <span class="math inline">8.9</span> and the dense window adaptation has <span class="math inline">1.8</span>. The window adaptation has only <span class="math inline">38</span> draws for the metric, and a dense metric of <span class="math inline">32</span> parameters has <span class="math inline">528</span> values to estimate.</li>
-<li>The Pathfinder adaptation changes little with the budget, because the warmup only tunes its step size: its efficiency is between <span class="math inline">32.4</span> and <span class="math inline">49.1</span>.</li>
-<li>The dense window adaptation passes the Pathfinder adaptation between <span class="math inline">100</span> and <span class="math inline">200</span> warmup steps. It has <span class="math inline">33.3</span> against <span class="math inline">38.1</span> with <span class="math inline">100</span> warmup steps, and <span class="math inline">43.5</span> against <span class="math inline">35.7</span> with <span class="math inline">200</span>. With <span class="math inline">1{,}000</span> warmup steps it is far ahead, with <span class="math inline">205.8</span> against <span class="math inline">49.1</span>. Pathfinder stops after at most <span class="math inline">30</span> iterations of the optimizer, and the window adaptation keeps learning from more draws.</li>
-<li>The default is behind the Pathfinder adaptation at every budget. With <span class="math inline">1{,}000</span> warmup steps it reaches <span class="math inline">19.7</span>, which is less than the Pathfinder adaptation has with <span class="math inline">50</span>. The default with <span class="math inline">50</span> warmup steps is also the only fit with divergent transitions.</li>
-</ul>
-<p>So the Pathfinder adaptation is the best of the three up to about <span class="math inline">100</span> warmup steps. Above that, the dense window adaptation finds a better metric for this model.</p>
-</section>
-<section id="a-poor-pathfinder-fit" class="level1">
-<h1>A poor Pathfinder fit</h1>
-<p>The Pathfinder adaptation never changes the metric after the Pathfinder fit, so it depends on a good fit. The optimizer does not always give one. To show this we change the units of the outcome. We multiply it by <span class="math inline">1{,}000</span>, as for a weight in grams in the place of kilograms, and we multiply the prior scale by <span class="math inline">1{,}000</span> as well. This is the same model, and the posterior is the same up to this factor.</p>
-<p>We repeat the three fits of <em>Comparison at 50 warmup steps</em> on this outcome. We use <span class="math inline">200</span> warmup steps, so that a short warmup is not the cause of a failure. The next figure has the form of the first one. Its title compares the best points of the Pathfinder paths with the posterior means of the default fit, for the noise scale <span class="math inline">\sigma</span> and for the intercept <span class="math inline">a</span>.</p>
-<div id="a989bc33" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T13:59:07.150679Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T13:59:07.150553Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T13:59:35.837067Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T13:59:35.836578Z&quot;}}" data-execution_count="11">
-<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>y_scaled <span class="op">=</span> <span class="dv">1_000</span> <span class="op">*</span> y</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>scaled_model <span class="op">=</span> partial(model, prior_scale<span class="op">=</span><span class="fl">5_000.0</span>)</span>
+<p>Before we compare the efficiency, we check that the two Pathfinder ways give the right posterior with <span class="math inline">50</span> warmup steps. The reference is the dense window adaptation with <span class="math inline">1{,}000</span> warmup steps. The cell asserts that the posterior means of each fit differ from the reference by less than <span class="math inline">0.15</span> posterior standard deviations of the reference.</p>
+<div id="fb92cfb0" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:51:00.767955Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:51:00.767790Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:51:00.794278Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:51:00.793443Z&quot;}}" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>sample_dims <span class="op">=</span> [<span class="st">"chain"</span>, <span class="st">"draw"</span>]</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>reference <span class="op">=</span> budget_idatas[<span class="st">"Dense window adaptation"</span>, <span class="dv">1_000</span>][<span class="st">"posterior"</span>].to_dataset()</span>
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey_pathfinder, <span class="op">*</span>rng_subkeys <span class="op">=</span> random.split(rng_key, <span class="dv">5</span>)</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>scaled_paths <span class="op">=</span> pathfinder_paths(rng_subkey_pathfinder, blackro.pathfinder(scaled_model), y_scaled)</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>scaled_idatas <span class="op">=</span> {</span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Default"</span>: fit(rng_subkeys[<span class="dv">0</span>], blackro.nuts(scaled_model), y_scaled, num_warmup<span class="op">=</span><span class="dv">200</span>),</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Pathfinder adaptation"</span>: fit(</span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        rng_subkeys[<span class="dv">1</span>],</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>        blackro.nuts(scaled_model, adaptation<span class="op">=</span>pathfinder_adaptation),</span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>        y_scaled,</span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>        num_warmup<span class="op">=</span><span class="dv">200</span>,</span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Pathfinder start"</span>: fit(</span>
-<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>        rng_subkeys[<span class="dv">2</span>],</span>
-<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>        blackro.nuts(scaled_model),</span>
-<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>        y_scaled,</span>
-<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>        num_warmup<span class="op">=</span><span class="dv">200</span>,</span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>        init_params<span class="op">=</span>scaled_paths.state.position,</span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a><span class="co"># Best point of every path, (num_chains,); the noise scale is on the log scale there</span></span>
-<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>path_sigma <span class="op">=</span> jnp.exp(scaled_paths.state.position[<span class="st">"sigma"</span>])</span>
-<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>path_a <span class="op">=</span> scaled_paths.state.position[<span class="st">"a"</span>]</span>
-<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>posterior_mean <span class="op">=</span> scaled_idatas[<span class="st">"Default"</span>][<span class="st">"posterior"</span>].to_dataset().mean()</span>
-<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>plot_chains(</span>
-<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>    scaled_idatas,</span>
-<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">"The outcome times 1,000, after 200 warmup steps</span><span class="ch">\n</span><span class="st">"</span></span>
-<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"noise scale: </span><span class="sc">{</span><span class="bu">float</span>(path_sigma.<span class="bu">min</span>())<span class="sc">:,.0f}</span><span class="ss"> to </span><span class="sc">{</span><span class="bu">float</span>(path_sigma.<span class="bu">max</span>())<span class="sc">:,.0f}</span><span class="ss"> "</span></span>
-<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"in the Pathfinder paths, </span><span class="sc">{</span><span class="bu">float</span>(posterior_mean[<span class="st">'sigma'</span>])<span class="sc">:,.0f}</span><span class="ss"> in the posterior</span><span class="ch">\n</span><span class="ss">"</span></span>
-<span id="cb11-34"><a href="#cb11-34" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"intercept: </span><span class="sc">{</span><span class="bu">float</span>(path_a.<span class="bu">min</span>())<span class="sc">:.1f}</span><span class="ss"> to </span><span class="sc">{</span><span class="bu">float</span>(path_a.<span class="bu">max</span>())<span class="sc">:.1f}</span><span class="ss"> "</span></span>
-<span id="cb11-35"><a href="#cb11-35" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"in the Pathfinder paths, </span><span class="sc">{</span><span class="bu">float</span>(posterior_mean[<span class="st">'a'</span>])<span class="sc">:,.0f}</span><span class="ss"> in the posterior"</span>,</span>
-<span id="cb11-36"><a href="#cb11-36" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> idata <span class="kw">in</span> (adaptation_idata, start_idata):</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>    posterior <span class="op">=</span> idata[<span class="st">"posterior"</span>].to_dataset()</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>    shift <span class="op">=</span> (posterior.mean(sample_dims) <span class="op">-</span> reference.mean(sample_dims)) <span class="op">/</span> reference.std(</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>        sample_dims</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Largest shift of a posterior mean, in posterior standard deviations</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="bu">float</span>(<span class="bu">abs</span>(shift).to_dataarray().<span class="bu">max</span>()) <span class="op">&lt;</span> <span class="fl">0.15</span></span></code></pre></div>
+</div>
+<p>The next figure shows the sampling efficiency of the four configurations against the warmup budget, on logarithmic axes. The legend gives the values of each configuration in the order of the budgets, and a cross marks a fit with divergent transitions.</p>
+<div id="2e55bd52" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T15:51:00.796172Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T15:51:00.796070Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T15:51:02.081013Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T15:51:02.080406Z&quot;}}" data-tags="[&quot;thumbnail&quot;]" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> efficiency(idata: xr.DataTree) <span class="op">-&gt;</span> <span class="bu">float</span>:</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Compute the smallest bulk ESS per 1,000 gradients of the sampling phase."""</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>    stats <span class="op">=</span> az.summary(idata, kind<span class="op">=</span><span class="st">"diagnostics"</span>, round_to<span class="op">=</span><span class="st">"none"</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">1_000</span> <span class="op">*</span> <span class="bu">float</span>(stats[<span class="st">"ess_bulk"</span>].<span class="bu">min</span>()) <span class="op">/</span> <span class="bu">float</span>(idata[<span class="st">"sample_stats"</span>][<span class="st">"n_steps"</span>].<span class="bu">sum</span>())</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> kernel_options:</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    idatas <span class="op">=</span> [budget_idatas[name, num_warmup] <span class="cf">for</span> num_warmup <span class="kw">in</span> budgets]</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> np.array([efficiency(idata) <span class="cf">for</span> idata <span class="kw">in</span> idatas])</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    diverging <span class="op">=</span> np.array([<span class="bu">bool</span>(has_divergences(idata).<span class="bu">any</span>()) <span class="cf">for</span> idata <span class="kw">in</span> idatas])</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    label <span class="op">=</span> <span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ch">\n</span><span class="ss">"</span> <span class="op">+</span> <span class="st">", "</span>.join(<span class="ss">f"</span><span class="sc">{</span>value<span class="sc">:.3g}</span><span class="ss">"</span> <span class="cf">for</span> value <span class="kw">in</span> values)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    ax.plot(budgets, values, marker<span class="op">=</span><span class="st">"o"</span>, label<span class="op">=</span>label)</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    ax.scatter(</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>        np.array(budgets)[diverging], values[diverging], color<span class="op">=</span><span class="st">"black"</span>, marker<span class="op">=</span><span class="st">"x"</span>, s<span class="op">=</span><span class="dv">150</span>, zorder<span class="op">=</span><span class="dv">3</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>ax.scatter([], [], color<span class="op">=</span><span class="st">"black"</span>, marker<span class="op">=</span><span class="st">"x"</span>, s<span class="op">=</span><span class="dv">150</span>, label<span class="op">=</span><span class="st">"fit with divergences"</span>)</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>), labelspacing<span class="op">=</span><span class="fl">1.2</span>)</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>    xscale<span class="op">=</span><span class="st">"log"</span>,</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>    yscale<span class="op">=</span><span class="st">"log"</span>,</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>    xticks<span class="op">=</span>budgets,</span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>    xticklabels<span class="op">=</span>[<span class="ss">f"</span><span class="sc">{</span>num_warmup<span class="sc">:,}</span><span class="ss">"</span> <span class="cf">for</span> num_warmup <span class="kw">in</span> budgets],</span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>    xlabel<span class="op">=</span><span class="st">"warmup steps"</span>,</span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>    ylabel<span class="op">=</span><span class="st">"smallest bulk ESS per 1,000 gradients"</span>,</span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>ax.minorticks_off()</span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Sampling efficiency of NUTS against the warmup budget"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-12-output-1.png" width="1260" height="611" class="figure-img"></p>
+<p><img src="pathfinder_initialization_files/figure-html/_src-pathfinder_initialization-cell-13-output-1.png" width="1211" height="611" class="figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
-<p>The Pathfinder adaptation fails for this outcome. Every chain simulates the longest trajectory of <span class="math inline">1{,}023</span> leapfrog steps for its draws, the largest <span class="math inline">\hat{R}</span> is <span class="math inline">2.219</span>, and the smallest bulk ESS is <span class="math inline">21</span> for <span class="math inline">4{,}000</span> draws. The chains have not found the posterior. No chain has a divergent transition, so the divergences do not show this failure. The leapfrog steps per draw and <span class="math inline">\hat{R}</span> show it.</p>
-<p>The cause is the Pathfinder fit. The kernel does not return the fit of the adaptation, so we read the paths of <a href="../../reference/vi.pathfinder.html#blackro.vi.pathfinder" class="gdls-link gdls-code">blackro.pathfinder</a>, which have the same settings:</p>
+<p>The order of the four configurations changes with the budget:</p>
 <ul>
-<li>The best points have a noise scale between <span class="math inline">2{,}696</span> and <span class="math inline">2{,}738</span>, and the posterior mean is <span class="math inline">1{,}075</span>.</li>
-<li>The best points have an intercept between <span class="math inline">-1.8</span> and <span class="math inline">1.9</span>, and the posterior mean is <span class="math inline">1{,}010</span>.</li>
+<li>With <span class="math inline">50</span> warmup steps the two Pathfinder ways are far ahead. The Pathfinder start has an efficiency of <span class="math inline">15.1</span> and the Pathfinder adaptation has <span class="math inline">10.7</span>. The two window adaptations with a random start have less than <span class="math inline">0.1</span>, and they are the only fits with divergent transitions.</li>
+<li>With <span class="math inline">200</span> warmup steps the default has caught up with the Pathfinder start: it has <span class="math inline">23.5</span> against <span class="math inline">21.2</span>. With <span class="math inline">1{,}000</span> warmup steps the two are still close, with <span class="math inline">26.9</span> and <span class="math inline">24.9</span>. With enough warmup the start does not matter.</li>
+<li>The Pathfinder adaptation gains little from a longer warmup: its efficiency goes from <span class="math inline">10.7</span> to <span class="math inline">13.2</span>. The warmup only tunes its step size, and its metric stays as Pathfinder left it after at most <span class="math inline">30</span> iterations of the optimizer. With <span class="math inline">200</span> warmup steps the default is already ahead of it.</li>
+<li>The dense window adaptation is the worst of the four with <span class="math inline">50</span> warmup steps and the best with <span class="math inline">1{,}000</span>, where it has <span class="math inline">172</span>. With <span class="math inline">200</span> warmup steps it has <span class="math inline">23.5</span>, as the default has. A dense metric of <span class="math inline">42</span> parameters has <span class="math inline">903</span> values, and the window adaptation needs many draws to estimate them.</li>
 </ul>
-<p>NumPyro draws the random start of every unconstrained parameter between <span class="math inline">-2</span> and <span class="math inline">2</span>. So the intercept of a path is still where its random start put it, and the noise scale has grown until the noise explains the whole outcome. The optimizer ends there: after at most <span class="math inline">30</span> iterations, or earlier when the log density changes little from one iteration to the next. The Pathfinder fit at such a point is a poor approximation of the posterior. The adaptation keeps its covariance as the metric, and <span class="math inline">200</span> steps for the step size cannot repair a metric.</p>
-<p>The Pathfinder start begins at points of this kind, and it stays close to the default. Its median chain needs <span class="math inline">65.2</span> leapfrog steps per draw, and the median chain of the default needs <span class="math inline">63.0</span>. No chain of the two fits has a divergent transition. The window adaptation moves the chains to the posterior and learns the metric there. So a poor start costs little, and a poor metric costs the whole fit.</p>
-<p>The first part of the notebook holds the remedy for the Pathfinder adaptation: the same data in units of order one give a Pathfinder fit that works.</p>
+<p>So the best choice depends on the budget: a Pathfinder start for a short warmup, and the dense window adaptation for a long one.</p>
 </section>
 <section id="discussion" class="level1">
 <h1>Discussion</h1>
-<p>For this regression we measured four effects of the two ways to start NUTS from a Pathfinder fit:</p>
+<p>For this model we measured four effects of the two ways to start NUTS from a Pathfinder fit:</p>
 <ul>
-<li>With <span class="math inline">50</span> warmup steps the Pathfinder adaptation makes a draw about three times cheaper than the default: <span class="math inline">30.9</span> against <span class="math inline">89.7</span> leapfrog steps for the median chain.</li>
-<li>The metric gives this gain. The start alone does not make a draw cheaper.</li>
-<li>Per gradient of the sampling phase, the Pathfinder adaptation is ahead of the dense window adaptation only up to about <span class="math inline">100</span> warmup steps, and the run of Pathfinder is an extra cost of the warmup. It is ahead of the default at every budget.</li>
-<li>A poor Pathfinder fit breaks the Pathfinder adaptation without a divergence. It does not break the Pathfinder start.</li>
+<li>With <span class="math inline">50</span> warmup steps the default does not converge, and both ways do.</li>
+<li>With <span class="math inline">200</span> warmup steps and more, the Pathfinder start and the default are about equal. The start does not matter after a long warmup.</li>
+<li>The Pathfinder adaptation has the cheapest draws after a short warmup. It gains little from a longer warmup, because its metric is fixed.</li>
+<li>With <span class="math inline">1{,}000</span> warmup steps the dense window adaptation is far ahead of the other three.</li>
 </ul>
 <p>Three rules follow for another model:</p>
 <ul>
-<li>Use the Pathfinder adaptation when the warmup must be short and the parameters are correlated. With a long warmup, <code>is_mass_matrix_diagonal=False</code> gives a better metric.</li>
-<li>Give the model data in units of order one. After the fit, check the leapfrog steps per draw and <span class="math inline">\hat{R}</span>: steps near <span class="math inline">1{,}023</span> and a large <span class="math inline">\hat{R}</span> mean that the adaptation failed.</li>
-<li>When the Pathfinder fit can be poor, take only the start from it.</li>
+<li>When the warmup must be short, start NUTS from a Pathfinder fit. The Pathfinder start was the more efficient of the two ways at every budget, because the window adaptation still tunes the metric.</li>
+<li>When the warmup is long and the parameters are correlated, <code>is_mass_matrix_diagonal=False</code> gives a better metric than Pathfinder.</li>
+<li>After a short warmup, check <span class="math inline">\hat{R}</span>, the effective sample size and the leapfrog steps per draw before you use the draws.</li>
 </ul>
-<p>The Pathfinder adaptation has two more limits. Its metric is dense, so a model with <span class="math inline">d</span> parameters needs <span class="math inline">d (d + 1) / 2</span> values for it. BlackJAX also gives the adaptation options for several paths and for chains that share one metric (<code>n_paths</code> and <code>num_chains</code>). Their results do not have the form that the kernel of BlackRo takes, and <code>MCMC.run</code> raises an error for them.</p>
-<p>These results are for one simulated data set and a posterior with <span class="math inline">32</span> parameters that is close to a normal distribution on the unconstrained space. The sizes of the effects change with the model, so repeat the comparison of the leapfrog steps per draw on a model of your own.</p>
+<p>The numbers above count the gradients of the sampling phase. The run of Pathfinder is an extra cost of the warmup for both ways.</p>
+<p>The Pathfinder adaptation has three more limits. BlackJAX runs its Pathfinder with fixed settings, where <a href="../../reference/vi.pathfinder.html#blackro.vi.pathfinder" class="gdls-link gdls-code">blackro.pathfinder</a> takes them as arguments, for example <code>maxiter</code> for the iterations of the optimizer. Its metric is dense, so a model with <span class="math inline">d</span> parameters needs <span class="math inline">d (d + 1) / 2</span> values for it. And BlackJAX gives the adaptation options for several paths and for chains that share one metric (<code>n_paths</code> and <code>num_chains</code>). Their results do not have the form that the kernel of BlackRo takes, and <code>MCMC.run</code> raises an error for them.</p>
+<p>These results are for one simulated data set and a posterior with <span class="math inline">42</span> parameters. The sizes of the effects change with the model, so repeat the comparison on a model of your own.</p>
 </section>
 </div>
 
