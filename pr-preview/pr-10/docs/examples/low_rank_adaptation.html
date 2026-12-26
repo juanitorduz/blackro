@@ -87,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-fdadf7b48734f0b19d9821772af1bfab.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-b8e68d4586fb39b636a9406a424cddd8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -306,7 +306,7 @@ window.Quarto = {
 </header>
 
 
-<div class="quarto-embed-nb-cell" data-notebook="/home/runner/work/blackro/blackro/great-docs/docs/examples/_src/low_rank_adaptation.ipynb" data-notebook-title="Low-rank mass matrix adaptation in the style of nutpie" data-notebook-cellid="c7512ffb">
+<div class="quarto-embed-nb-cell" data-notebook="/home/runner/work/blackro/blackro/great-docs/docs/examples/_src/low_rank_adaptation.ipynb" data-notebook-title="Low-rank mass matrix adaptation in the style of nutpie" data-notebook-cellid="5634e4ee">
 <p>Low-rank mass matrix adaptation in the style of nutpie</p>
 <p>NUTS has a tuning parameter with a large effect on its cost, the <strong>mass matrix</strong>. The sampler is efficient when the inverse of the mass matrix is close to the covariance of the posterior, and the warmup phase estimates it from the first draws. This notebook compares three estimators of BlackJAX:</p>
 <ul>
@@ -319,7 +319,7 @@ window.Quarto = {
 <section id="prepare-notebook" class="level1">
 <h1>Prepare notebook</h1>
 <p>The low-rank adaptation inverts matrices whose eigenvalues differ by many orders of magnitude, and BlackJAX recommends double precision for it, so we call <code>numpyro.enable_x64</code>. BlackJAX starts the JAX backend when it is imported, so this call and the call to <code>numpyro.set_host_device_count</code> come before the import of <code>blackjax</code> and <code>blackro</code>. All randomness comes from one key, <code>rng_key</code>, which we split before every use.</p>
-<div id="4878b5f9" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:07.022454Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:07.022291Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:08.587483Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:08.586135Z&quot;}}" data-execution_count="1">
+<div id="6ae00e92" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:08.538866Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:08.538662Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:11.629256Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:11.627915Z&quot;}}" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># tqdm warns at import that ipywidgets is not installed; this notebook shows no progress bars.</span></span>
@@ -344,7 +344,7 @@ window.Quarto = {
 <span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> blackjax.adaptation.low_rank_adaptation <span class="im">import</span> build_growing_window_schedule</span>
 <span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> jax <span class="im">import</span> random</span>
 <span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> jax.flatten_util <span class="im">import</span> ravel_pytree</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> numpyro.handlers <span class="im">import</span> do</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> numpyro.handlers <span class="im">import</span> condition, do</span>
 <span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> numpyro.infer <span class="im">import</span> MCMC, Predictive</span>
 <span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> blackro</span>
@@ -376,42 +376,34 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <p><span class="math display">\sigma \sim \text{HalfNormal}(1)</span></p>
 <p>The outcome is on the log scale, where a difference of <span class="math inline">1</span> is a factor of about <span class="math inline">2.7</span> in sales. A scale of <span class="math inline">5</span> for <span class="math inline">\mu</span> covers every plausible average. A prior scale of <span class="math inline">1</span> for <span class="math inline">\tau_a</span> and <span class="math inline">\tau_b</span> allows stores and products that differ by more than a factor of ten, and the <span class="math inline">60</span> and <span class="math inline">40</span> effects inform these two scales well. The prior of <span class="math inline">\sigma</span> puts most of its mass below <span class="math inline">2</span>, which is a factor of about <span class="math inline">7</span> in sales and so a wide range for the noise.</p>
 <p>The model has <span class="math inline">d = 1 + 60 + 40 + 3 = 104</span> parameters.</p>
-<div id="143aae54" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:08.590746Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:08.590160Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:08.597509Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:08.595340Z&quot;}}" data-execution_count="2">
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> model(</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    store_idx: jax.Array,</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    product_idx: jax.Array,</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    n_stores: <span class="bu">int</span>,</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    n_products: <span class="bu">int</span>,</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    y: jax.Array <span class="op">|</span> <span class="va">None</span> <span class="op">=</span> <span class="va">None</span>,</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Crossed varying intercepts with a normal likelihood.</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">    Parameters</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">    ----------</span></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">    store_idx</span></span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co">        Store of each observation, with shape `(n_obs,)`.</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co">    product_idx</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co">        Product of each observation, with shape `(n_obs,)`.</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co">    n_stores</span></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co">        Number of stores.</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="co">    n_products</span></span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="co">        Number of products.</span></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="co">    y</span></span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="co">        Outcome with shape `(n_obs,)`, or `None` to draw from the prior predictive.</span></span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    mu <span class="op">=</span> numpyro.sample(<span class="st">"mu"</span>, dist.Normal(<span class="fl">0.0</span>, <span class="fl">5.0</span>))</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    tau_a <span class="op">=</span> numpyro.sample(<span class="st">"tau_a"</span>, dist.HalfNormal(<span class="fl">1.0</span>))</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    tau_b <span class="op">=</span> numpyro.sample(<span class="st">"tau_b"</span>, dist.HalfNormal(<span class="fl">1.0</span>))</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    sigma <span class="op">=</span> numpyro.sample(<span class="st">"sigma"</span>, dist.HalfNormal(<span class="fl">1.0</span>))</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"stores"</span>, n_stores):</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>        a <span class="op">=</span> numpyro.sample(<span class="st">"a"</span>, dist.Normal(<span class="fl">0.0</span>, tau_a))</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"products"</span>, n_products):</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>        b <span class="op">=</span> numpyro.sample(<span class="st">"b"</span>, dist.Normal(<span class="fl">0.0</span>, tau_b))</span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"data"</span>, store_idx.shape[<span class="dv">0</span>]):</span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>        numpyro.sample(<span class="st">"obs"</span>, dist.Normal(mu <span class="op">+</span> a[store_idx] <span class="op">+</span> b[product_idx], sigma), obs<span class="op">=</span>y)</span></code></pre></div>
+<div id="068d6362" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:11.632167Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:11.631809Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:11.635966Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:11.635036Z&quot;}}" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> model(store_idx: jax.Array, product_idx: jax.Array, n_stores: <span class="bu">int</span>, n_products: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Crossed varying intercepts with a normal likelihood.</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">    Parameters</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">    ----------</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">    store_idx</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">        Store of each observation, with shape `(n_obs,)`.</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">    product_idx</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">        Product of each observation, with shape `(n_obs,)`.</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">    n_stores</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">        Number of stores.</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">    n_products</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co">        Number of products.</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    mu <span class="op">=</span> numpyro.sample(<span class="st">"mu"</span>, dist.Normal(<span class="fl">0.0</span>, <span class="fl">5.0</span>))</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    tau_a <span class="op">=</span> numpyro.sample(<span class="st">"tau_a"</span>, dist.HalfNormal(<span class="fl">1.0</span>))</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    tau_b <span class="op">=</span> numpyro.sample(<span class="st">"tau_b"</span>, dist.HalfNormal(<span class="fl">1.0</span>))</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    sigma <span class="op">=</span> numpyro.sample(<span class="st">"sigma"</span>, dist.HalfNormal(<span class="fl">1.0</span>))</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"stores"</span>, n_stores):</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        a <span class="op">=</span> numpyro.sample(<span class="st">"a"</span>, dist.Normal(<span class="fl">0.0</span>, tau_a))</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"products"</span>, n_products):</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        b <span class="op">=</span> numpyro.sample(<span class="st">"b"</span>, dist.Normal(<span class="fl">0.0</span>, tau_b))</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"data"</span>, store_idx.shape[<span class="dv">0</span>]):</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>        numpyro.sample(<span class="st">"obs"</span>, dist.Normal(mu <span class="op">+</span> a[store_idx] <span class="op">+</span> b[product_idx], sigma))</span></code></pre></div>
 </div>
 </section>
 <section id="data" class="level1">
@@ -422,7 +414,7 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <li><code>Predictive</code> draws once from the model with these fixed values. One draw has the <span class="math inline">60</span> store effects, the <span class="math inline">40</span> product effects and the <span class="math inline">2{,}400</span> outcomes. We keep the outcomes, which the model calls <code>obs</code>.</li>
 </ul>
 <p>The model is therefore correct for its data, so a wrong model cannot be the cause of a problem in the fits below.</p>
-<div id="047e3fcf" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:08.599945Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:08.599579Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:09.593530Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:09.591331Z&quot;}}" data-execution_count="3">
+<div id="282bac65" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:11.638366Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:11.638217Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:12.592137Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:12.590863Z&quot;}}" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>n_stores <span class="op">=</span> <span class="dv">60</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>n_products <span class="op">=</span> <span class="dv">40</span></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
@@ -439,7 +431,7 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> simulator(rng_subkey, store_idx, product_idx, n_stores, n_products)[<span class="st">"obs"</span>][<span class="dv">0</span>]</span></code></pre></div>
 </div>
 <p>The next figure shows the outcome as a matrix, with one row per store and one column per product.</p>
-<div id="fc1bc021" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:09.598162Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:09.597791Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:09.877513Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:09.875822Z&quot;}}" data-execution_count="4">
+<div id="8febddb6" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:12.594877Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:12.594710Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:12.917817Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:12.916758Z&quot;}}" data-execution_count="4">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>image <span class="op">=</span> ax.imshow(y.reshape(n_stores, n_products), aspect<span class="op">=</span><span class="st">"auto"</span>, cmap<span class="op">=</span><span class="st">"viridis"</span>)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>ax.grid(visible<span class="op">=</span><span class="va">False</span>)</span>
@@ -491,7 +483,7 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <li>Any other adaptation is the argument <code>adaptation</code>: a function that takes the log density and returns a BlackJAX adaptation. BlackRo calls it with the log density of the model.</li>
 </ul>
 <p>Every adaptation estimates the mass matrix in <strong>windows</strong>, which are blocks of consecutive warmup draws. Each window starts a new estimate, so the final mass matrix comes from the draws of the last window alone. The default is the schedule of Stan, which changes only the step size during the first <span class="math inline">75</span> steps and then estimates the mass matrix in windows that double in length. We give the low-rank adaptation the schedule of nutpie, <code>build_growing_window_schedule</code>. It estimates the mass matrix from the first draws: at first in windows of <span class="math inline">10</span> draws, and then in windows that start at <span class="math inline">80</span> draws and grow by a factor of <span class="math inline">1.5</span>.</p>
-<div id="b2a76073" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:09.881721Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:09.881437Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:09.885715Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:09.883809Z&quot;}}" data-execution_count="5">
+<div id="36e5fd2d" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:12.920914Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:12.920726Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:12.924023Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:12.922912Z&quot;}}" data-execution_count="5">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>low_rank_adaptation <span class="op">=</span> partial(</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    blackjax.window_adaptation_low_rank,</span>
 <span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    blackjax.nuts,</span>
@@ -508,36 +500,39 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 </section>
 <section id="fit" class="level1">
 <h1>Fit</h1>
+<p>The model function has no argument for the outcome. The <code>condition</code> handler of NumPyro fixes its site <code>obs</code> at the simulated outcome of <em>Data</em>, and we give the conditioned model to <a href="../../reference/mcmc.nuts.html#blackro.mcmc.nuts" class="gdls-link gdls-code">blackro.nuts</a>.</p>
 <p>We fit the model six times: with each of the three adaptations, and with a warmup of <span class="math inline">300</span> and of <span class="math inline">1{,}000</span> steps. <code>num_warmup</code> is the budget of the adaptation, so the two values show how many draws each adaptation needs. The budget of <span class="math inline">1{,}000</span> steps is the default of Stan. With <span class="math inline">300</span> steps the last window of the schedule of Stan has <span class="math inline">100</span> draws, which is about the number of parameters. Every fit has <span class="math inline">4</span> chains and <span class="math inline">1{,}000</span> draws per chain.</p>
 <p>The extra field <a href="../../reference/blackro.mcmc.KernelState.num_steps.html" class="gdls-link gdls-code">num_steps</a> is the number of leapfrog steps of each draw. A leapfrog step is one step of the path that NUTS simulates, and it costs one gradient of the log density, which is the main cost of NUTS.</p>
 <p>We also measure the time of each fit with a clock around <code>mcmc.run</code>. With parallel chains <code>run</code> returns before the chains end, so we stop the clock only after <code>jax.block_until_ready</code> has waited for the draws.</p>
-<div id="a9214779" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:09.889720Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:09.889432Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:38.482563Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:38.481138Z&quot;}}" data-execution_count="6">
-<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>model_args <span class="op">=</span> (store_idx, product_idx, n_stores, n_products, y)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>fits <span class="op">=</span> {}</span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>seconds <span class="op">=</span> {}</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> num_warmup <span class="kw">in</span> (<span class="dv">300</span>, <span class="dv">1_000</span>):</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name, options <span class="kw">in</span> adaptations.items():</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>        mcmc <span class="op">=</span> MCMC(</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>            blackro.nuts(model, <span class="op">**</span>options),</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>            num_warmup<span class="op">=</span>num_warmup,</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>            num_samples<span class="op">=</span><span class="dv">1_000</span>,</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            num_chains<span class="op">=</span><span class="dv">4</span>,</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>            progress_bar<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>        )</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        start <span class="op">=</span> time.perf_counter()</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        mcmc.run(rng_subkey, <span class="op">*</span>model_args, extra_fields<span class="op">=</span>(<span class="st">"num_steps"</span>,))</span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        jax.block_until_ready(mcmc.get_samples())</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        seconds[name, num_warmup] <span class="op">=</span> time.perf_counter() <span class="op">-</span> start</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        fits[name, num_warmup] <span class="op">=</span> mcmc</span>
+<div id="33e6baa8" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:12.926539Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:12.926415Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:46.647334Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:46.645996Z&quot;}}" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Model with the site `obs` fixed at the simulated outcome</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>conditioned_model <span class="op">=</span> condition(model, data<span class="op">=</span>{<span class="st">"obs"</span>: y})</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>model_args <span class="op">=</span> (store_idx, product_idx, n_stores, n_products)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>fits <span class="op">=</span> {}</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>seconds <span class="op">=</span> {}</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> num_warmup <span class="kw">in</span> (<span class="dv">300</span>, <span class="dv">1_000</span>):</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name, options <span class="kw">in</span> adaptations.items():</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        mcmc <span class="op">=</span> MCMC(</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>            blackro.nuts(conditioned_model, <span class="op">**</span>options),</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            num_warmup<span class="op">=</span>num_warmup,</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>            num_samples<span class="op">=</span><span class="dv">1_000</span>,</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>            num_chains<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>            progress_bar<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        start <span class="op">=</span> time.perf_counter()</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        mcmc.run(rng_subkey, <span class="op">*</span>model_args, extra_fields<span class="op">=</span>(<span class="st">"num_steps"</span>,))</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        jax.block_until_ready(mcmc.get_samples())</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        seconds[name, num_warmup] <span class="op">=</span> time.perf_counter() <span class="op">-</span> start</span>
 <span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>idatas <span class="op">=</span> {</span>
-<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    key: az.from_numpyro(mcmc, dims<span class="op">=</span>{<span class="st">"a"</span>: [<span class="st">"store"</span>], <span class="st">"b"</span>: [<span class="st">"product"</span>]})</span>
-<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> key, mcmc <span class="kw">in</span> fits.items()</span>
-<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>        fits[name, num_warmup] <span class="op">=</span> mcmc</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>idatas <span class="op">=</span> {</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    key: az.from_numpyro(mcmc, dims<span class="op">=</span>{<span class="st">"a"</span>: [<span class="st">"store"</span>], <span class="st">"b"</span>: [<span class="st">"product"</span>]})</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> key, mcmc <span class="kw">in</span> fits.items()</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
 </div>
 </section>
 <section id="convergence" class="level1">
@@ -549,8 +544,8 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <li>the smallest bulk effective sample size (ESS), which is the number of independent draws with the same information about the center of the posterior</li>
 <li>the average number of leapfrog steps per draw</li>
 </ul>
-<p>The next figure shows the trace of the intercept <span class="math inline">\mu</span> for the three fits, with one color per chain. The title of each panel gives the four numbers.</p>
-<div id="72a9cf7a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:38.486325Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:38.486117Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:40.940636Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:40.937838Z&quot;}}" data-execution_count="7">
+<p>The next figure shows the trace of the intercept <span class="math inline">\mu</span> for the three fits, with one color per chain. The title of each panel gives the adaptation on the left and the four numbers on the right.</p>
+<div id="086d4f06" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:46.651358Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:46.651136Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:49.233272Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:49.231810Z&quot;}}" data-execution_count="7">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> diagnose(idata: xr.DataTree) <span class="op">-&gt;</span> <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">float</span>]:</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Compute the convergence and the efficiency of a fit over all parameters."""</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    summary <span class="op">=</span> az.summary(idata, kind<span class="op">=</span><span class="st">"diagnostics"</span>, round_to<span class="op">=</span><span class="st">"none"</span>)</span>
@@ -573,15 +568,17 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="co"># (n_draws, n_chains), so that every chain is one line</span></span>
 <span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    ax.plot(idatas[name, <span class="dv">1_000</span>][<span class="st">"posterior"</span>][<span class="st">"mu"</span>].to_numpy().T, linewidth<span class="op">=</span><span class="fl">0.8</span>)</span>
 <span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(ylabel<span class="op">=</span><span class="vs">r"</span><span class="dv">$\m</span><span class="vs">u</span><span class="dv">$</span><span class="vs">"</span>)</span>
-<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    ax.set_title(</span>
-<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>numbers[<span class="st">'divergences'</span>]<span class="sc">}</span><span class="ss"> divergences, largest r_hat </span><span class="sc">{</span>numbers[<span class="st">'r_hat'</span>]<span class="sc">:.3f}</span><span class="ss">, "</span></span>
-<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"smallest bulk ESS </span><span class="sc">{</span>numbers[<span class="st">'ess'</span>]<span class="sc">:,.0f}</span><span class="ss">, "</span></span>
-<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>numbers[<span class="st">'steps_per_draw'</span>]<span class="sc">:.1f}</span><span class="ss"> leapfrog steps per draw"</span>,</span>
-<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">12</span>,</span>
-<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>axes[<span class="op">-</span><span class="dv">1</span>].<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"draw"</span>)</span>
-<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="vs">r"Trace of the intercept </span><span class="dv">$\m</span><span class="vs">u</span><span class="dv">$</span><span class="vs"> after 1,000 warmup steps"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">.</span>capitalize()<span class="sc">}</span><span class="ss"> adaptation"</span>, loc<span class="op">=</span><span class="st">"left"</span>, fontsize<span class="op">=</span><span class="dv">12</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    ax.set_title(</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>numbers[<span class="st">'divergences'</span>]<span class="sc">}</span><span class="ss"> divergences, largest r_hat </span><span class="sc">{</span>numbers[<span class="st">'r_hat'</span>]<span class="sc">:.3f}</span><span class="ss">, "</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"smallest bulk ESS </span><span class="sc">{</span>numbers[<span class="st">'ess'</span>]<span class="sc">:,.0f}</span><span class="ss">, "</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>numbers[<span class="st">'steps_per_draw'</span>]<span class="sc">:.1f}</span><span class="ss"> leapfrog steps per draw"</span>,</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>        loc<span class="op">=</span><span class="st">"right"</span>,</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">12</span>,</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>axes[<span class="op">-</span><span class="dv">1</span>].<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"draw"</span>)</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="vs">r"Trace of the intercept </span><span class="dv">$\m</span><span class="vs">u</span><span class="dv">$</span><span class="vs"> after 1,000 warmup steps"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
@@ -603,7 +600,7 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <p>We measure the efficiency of a fit as the <strong>effective sample size per gradient evaluation</strong>: the smallest bulk ESS over all parameters, divided by the number of leapfrog steps of the <span class="math inline">4{,}000</span> draws. It is the number of independent draws that one gradient gives, for the parameter that mixes worst.</p>
 <p>The number covers the sampling phase only, because the kernel does not return the leapfrog steps of the warmup. So it measures the quality of the tuned mass matrix, and not the total cost of a fit, which is the subject of <em>Fitting time</em> below. The Sampling Book counts the warmup steps too, and it uses the mean ESS, so its numbers do not compare with ours.</p>
 <p>The next figure shows the efficiency of the six fits on a logarithmic axis. On this axis one grid line is a factor of ten, and the length of a bar is not proportional to its value. The label of each bar gives its value, the largest <span class="math inline">\hat{R}</span> of the fit and the average number of leapfrog steps per draw.</p>
-<div id="f239757a" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:40.946682Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:40.945668Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:41.245974Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:41.243531Z&quot;}}" data-tags="[&quot;thumbnail&quot;]" data-execution_count="8">
+<div id="dfd0eac2" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:49.241678Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:49.241288Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:49.784629Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:49.782636Z&quot;}}" data-tags="[&quot;thumbnail&quot;]" data-execution_count="8">
 <div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_fits(</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    ax: plt.Axes, values: <span class="bu">dict</span>[<span class="bu">tuple</span>[<span class="bu">str</span>, <span class="bu">int</span>], <span class="bu">float</span>], labels: <span class="bu">dict</span>[<span class="bu">tuple</span>[<span class="bu">str</span>, <span class="bu">int</span>], <span class="bu">str</span>]</span>
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
@@ -657,7 +654,7 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <section id="fitting-time" class="level2">
 <h2 class="anchored" data-anchor-id="fitting-time">Fitting time</h2>
 <p>The efficiency leaves out two costs: the gradients of the warmup, and the work that the sampler does with the mass matrix in every draw and in every leapfrog step. The time of a fit contains both. It is the time from the call of <code>mcmc.run</code> until the draws are ready, on the computer that ran this notebook, and it covers the compilation, the warmup and the sampling. The next figure shows the time of the six fits, with the seconds as the label of each bar.</p>
-<div id="432758a8" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:41.250187Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:41.249964Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:41.397460Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:41.395481Z&quot;}}" data-execution_count="9">
+<div id="ca44abd1" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:49.788708Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:49.788283Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:50.027888Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:50.024699Z&quot;}}" data-execution_count="9">
 <div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>plot_fits(ax, seconds, {key: <span class="ss">f"</span><span class="sc">{</span>value<span class="sc">:.1f}</span><span class="ss"> s"</span> <span class="cf">for</span> key, value <span class="kw">in</span> seconds.items()})</span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Room for the label of the longest bar</span></span>
@@ -672,11 +669,49 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 </div>
 </div>
 </div>
-<p>The two dense fits take the longest: <span class="math inline">7.5</span> seconds with <span class="math inline">300</span> warmup steps and <span class="math inline">5.8</span> seconds with <span class="math inline">1{,}000</span>. The diagonal and the low-rank fits take between <span class="math inline">3.3</span> and <span class="math inline">4.0</span> seconds each. These four times differ by less than one second, which is too little to rank them from one execution. The diagonal fits use more than three times as many leapfrog steps per draw as the low-rank fits (<span class="math inline">48</span> against <span class="math inline">13</span>, and <span class="math inline">31</span> against <span class="math inline">10</span>), and they take about the same time. So most of these four times is a cost that does not depend on the number of leapfrog steps, such as the compilation.</p>
-<p>The times show two things that the efficiency does not:</p>
+<p>The two dense fits take the longest: <span class="math inline">10.0</span> seconds with <span class="math inline">300</span> warmup steps and <span class="math inline">5.6</span> seconds with <span class="math inline">1{,}000</span>. The diagonal and the low-rank fits take between <span class="math inline">3.5</span> and <span class="math inline">5.3</span> seconds each. The order of these four times changes from one execution of this notebook to the next, so we do not rank them. The diagonal fits use more than three times as many leapfrog steps per draw as the low-rank fits (<span class="math inline">48</span> against <span class="math inline">13</span>, and <span class="math inline">31</span> against <span class="math inline">10</span>), and they do not take three times as long: the times are <span class="math inline">4.1</span> against <span class="math inline">4.6</span> seconds, and <span class="math inline">5.3</span> against <span class="math inline">3.5</span> seconds. So a large part of these four times is a cost that does not depend on the number of leapfrog steps, such as the compilation.</p>
+<p>The next figure puts the two measures together, with one point per fit. The horizontal axis is the time of the fit, and the vertical axis is the efficiency, on a logarithmic axis as before. The color is the warmup budget, as in the two figures above, and the label of each point is the adaptation. A fit in the upper left corner is fast and efficient.</p>
+<div id="e230ad95" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:50.032314Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:50.031511Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:50.543087Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:50.541178Z&quot;}}" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> color, num_warmup <span class="kw">in</span> <span class="bu">zip</span>((<span class="st">"C0"</span>, <span class="st">"C1"</span>), (<span class="dv">300</span>, <span class="dv">1_000</span>), strict<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    ax.scatter(</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        [seconds[name, num_warmup] <span class="cf">for</span> name <span class="kw">in</span> adaptations],</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        [efficiency[name, num_warmup] <span class="cf">for</span> name <span class="kw">in</span> adaptations],</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>color,</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        s<span class="op">=</span><span class="dv">150</span>,</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>num_warmup<span class="sc">:,}</span><span class="ss"> warmup steps"</span>,</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> adaptations:</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>        ax.annotate(</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>            name,</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>            (seconds[name, num_warmup], efficiency[name, num_warmup]),</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>            xytext<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">0</span>),</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>            textcoords<span class="op">=</span><span class="st">"offset points"</span>,</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>            va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>ax.set_yscale(<span class="st">"log"</span>)</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Room for the label of the point with the longest time</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(right<span class="op">=</span><span class="fl">1.1</span> <span class="op">*</span> <span class="bu">max</span>(seconds.values()))</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"time of the fit (seconds)"</span>, ylabel<span class="op">=</span><span class="st">"ESS per gradient evaluation (log scale)"</span>)</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>))</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Efficiency against the time of the six fits"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-11-output-1.png" width="1211" height="611" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Only the low-rank adaptation gives a fit that is fast and efficient with both warmup budgets:</p>
 <ul>
-<li>The dense fit with <span class="math inline">1{,}000</span> warmup steps has the best efficiency of the six fits, and it still takes longer than both low-rank fits. The efficiency counts the gradients of the sampling phase only. The time also contains the warmup, where the mass matrix is not yet tuned, and the work with the dense matrix in every draw and in every leapfrog step. The longer fit also gives more information: its <span class="math inline">4{,}000</span> draws have a smallest bulk ESS of <span class="math inline">5{,}302</span>, against <span class="math inline">1{,}583</span> for the low-rank fit in <em>Convergence</em>.</li>
-<li>The dense fit with <span class="math inline">300</span> warmup steps is the slowest of all, because each of its draws costs <span class="math inline">96</span> leapfrog steps. For the dense adaptation the longer warmup gives the shorter fit.</li>
+<li>The two diagonal fits are at the bottom of the figure. They take <span class="math inline">4.1</span> and <span class="math inline">5.3</span> seconds, and their efficiency is about two orders of magnitude below that of the low-rank fits.</li>
+<li>The dense fit with <span class="math inline">300</span> warmup steps is the point at the far right, at <span class="math inline">10.0</span> seconds, and it is below both low-rank fits. It is the slowest fit because each of its draws costs <span class="math inline">96</span> leapfrog steps. For the dense adaptation the longer warmup gives the shorter fit.</li>
+<li>The dense fit with <span class="math inline">1{,}000</span> warmup steps is the highest point, and it is to the right of both low-rank fits. The efficiency counts the gradients of the sampling phase only. The time also contains the warmup, where the mass matrix is not yet tuned, and the work with the dense matrix in every draw and in every leapfrog step. The longer fit also gives more information: its <span class="math inline">4{,}000</span> draws have a smallest bulk ESS of <span class="math inline">5{,}302</span>, against <span class="math inline">1{,}583</span> for the low-rank fit in <em>Convergence</em>.</li>
+<li>The two low-rank fits are in the upper left part of the figure. They take <span class="math inline">4.6</span> and <span class="math inline">3.5</span> seconds, and their efficiency is <span class="math inline">0.023</span> and <span class="math inline">0.039</span>.</li>
 </ul>
 <p>The next two sections show the reason for these differences, first in the posterior draws and then in the tuned mass matrix.</p>
 </section>
@@ -684,29 +719,29 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <section id="the-level-moves-in-the-posterior-draws" class="level1">
 <h1>The level moves in the posterior draws</h1>
 <p>The section <em>Why the posterior is correlated</em> predicts that <span class="math inline">\mu</span> and the effects move against each other. We check this in the draws of the low-rank fit with <span class="math inline">1{,}000</span> warmup steps. The next figure shows <span class="math inline">\mu</span> against <span class="math inline">\bar{a} + \bar{b}</span>, the sum of the mean store effect and the mean product effect, with one point per draw. The title gives the correlation of the two, the label of the horizontal axis gives the standard deviation of <span class="math inline">\mu</span>, and the text in the figure gives the standard deviation of the sum <span class="math inline">\mu + \bar{a} + \bar{b}</span>.</p>
-<div id="4235ad1d" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:41.400777Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:41.400225Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:41.579817Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:41.577804Z&quot;}}" data-execution_count="10">
-<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>posterior <span class="op">=</span> idatas[<span class="st">"low-rank"</span>, <span class="dv">1_000</span>][<span class="st">"posterior"</span>]</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>mu_draws <span class="op">=</span> posterior[<span class="st">"mu"</span>].to_numpy().ravel()</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Mean store effect plus mean product effect of every draw, (n_chains * n_draws,)</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>mean_effects <span class="op">=</span> (posterior[<span class="st">"a"</span>].mean(<span class="st">"store"</span>) <span class="op">+</span> posterior[<span class="st">"b"</span>].mean(<span class="st">"product"</span>)).to_numpy().ravel()</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>correlation <span class="op">=</span> np.corrcoef(mu_draws, mean_effects)[<span class="dv">0</span>, <span class="dv">1</span>]</span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>ax.scatter(mu_draws, mean_effects, color<span class="op">=</span><span class="st">"C0"</span>, alpha<span class="op">=</span><span class="fl">0.2</span>, s<span class="op">=</span><span class="dv">8</span>)</span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>ax.text(</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.05</span>,</span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.05</span>,</span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="vs">rf"sd of </span><span class="dv">$\m</span><span class="vs">u </span><span class="op">+</span><span class="vs"> </span><span class="dv">\b</span><span class="vs">ar</span><span class="ch">{{</span><span class="vs">a</span><span class="ch">}}</span><span class="vs"> </span><span class="op">+</span><span class="vs"> </span><span class="dv">\b</span><span class="vs">ar</span><span class="ch">{{</span><span class="vs">b</span><span class="ch">}}</span><span class="dv">$</span><span class="vs">: </span><span class="sc">{</span>(mu_draws <span class="op">+</span> mean_effects)<span class="sc">.</span>std()<span class="sc">:.4f}</span><span class="vs">"</span>,</span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    transform<span class="op">=</span>ax.transAxes,</span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="vs">rf"</span><span class="dv">$\m</span><span class="vs">u</span><span class="dv">$</span><span class="vs"> </span><span class="kw">(</span><span class="vs">sd </span><span class="sc">{</span>mu_draws<span class="sc">.</span>std()<span class="sc">:.3f}</span><span class="kw">)</span><span class="vs">"</span>, ylabel<span class="op">=</span><span class="vs">r"</span><span class="dv">$\b</span><span class="vs">ar{a} </span><span class="op">+</span><span class="vs"> </span><span class="dv">\b</span><span class="vs">ar{b}</span><span class="dv">$</span><span class="vs">"</span>)</span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>ax.set_title(</span>
-<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Posterior draws of the low-rank fit (correlation </span><span class="sc">{</span>correlation<span class="sc">:.4f}</span><span class="ss">)"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span></span>
-<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>)<span class="op">;</span></span></code></pre></div>
+<div id="61cebf44" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:50.545804Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:50.545544Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:50.892139Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:50.890740Z&quot;}}" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>posterior <span class="op">=</span> idatas[<span class="st">"low-rank"</span>, <span class="dv">1_000</span>][<span class="st">"posterior"</span>]</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>mu_draws <span class="op">=</span> posterior[<span class="st">"mu"</span>].to_numpy().ravel()</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Mean store effect plus mean product effect of every draw, (n_chains * n_draws,)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>mean_effects <span class="op">=</span> (posterior[<span class="st">"a"</span>].mean(<span class="st">"store"</span>) <span class="op">+</span> posterior[<span class="st">"b"</span>].mean(<span class="st">"product"</span>)).to_numpy().ravel()</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>correlation <span class="op">=</span> np.corrcoef(mu_draws, mean_effects)[<span class="dv">0</span>, <span class="dv">1</span>]</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>ax.scatter(mu_draws, mean_effects, color<span class="op">=</span><span class="st">"C0"</span>, alpha<span class="op">=</span><span class="fl">0.2</span>, s<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>ax.text(</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.05</span>,</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.05</span>,</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="vs">rf"sd of </span><span class="dv">$\m</span><span class="vs">u </span><span class="op">+</span><span class="vs"> </span><span class="dv">\b</span><span class="vs">ar</span><span class="ch">{{</span><span class="vs">a</span><span class="ch">}}</span><span class="vs"> </span><span class="op">+</span><span class="vs"> </span><span class="dv">\b</span><span class="vs">ar</span><span class="ch">{{</span><span class="vs">b</span><span class="ch">}}</span><span class="dv">$</span><span class="vs">: </span><span class="sc">{</span>(mu_draws <span class="op">+</span> mean_effects)<span class="sc">.</span>std()<span class="sc">:.4f}</span><span class="vs">"</span>,</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    transform<span class="op">=</span>ax.transAxes,</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="vs">rf"</span><span class="dv">$\m</span><span class="vs">u</span><span class="dv">$</span><span class="vs"> </span><span class="kw">(</span><span class="vs">sd </span><span class="sc">{</span>mu_draws<span class="sc">.</span>std()<span class="sc">:.3f}</span><span class="kw">)</span><span class="vs">"</span>, ylabel<span class="op">=</span><span class="vs">r"</span><span class="dv">$\b</span><span class="vs">ar{a} </span><span class="op">+</span><span class="vs"> </span><span class="dv">\b</span><span class="vs">ar{b}</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>ax.set_title(</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Posterior draws of the low-rank fit (correlation </span><span class="sc">{</span>correlation<span class="sc">:.4f}</span><span class="ss">)"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>)<span class="op">;</span></span></code></pre></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-11-output-1.png" width="1011" height="611" class="figure-img"></p>
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-12-output-1.png" width="1011" height="611" class="figure-img"></p>
 </figure>
 </div>
 </div>
@@ -718,65 +753,65 @@ b_p &amp;\sim \text{Normal}(0, \tau_b)
 <p>The kernel keeps the tuned parameters of each chain in its state, so <code>mcmc.last_state.parameters</code> holds the tuned mass matrix. For the low-rank adaptation it has the three parts of the formula in <em>Three adaptations</em>: <code>sigma</code> is the vector of scales <span class="math inline">s</span>, <code>U</code> is the matrix of directions, and <code>lam</code> holds the eigenvalues <span class="math inline">\lambda_j</span>.</p>
 <p>The adaptation must find wide and narrow directions that consist of the three level moves. We check this with one number per direction, the <strong>share of the level moves</strong>. A column of <span class="math inline">U</span> is a direction in the rescaled coordinates, so we multiply it by <span class="math inline">s</span> to get the direction in the parameters. The share is the squared length of the part of this direction that the three level moves explain, divided by its total squared length. It is <span class="math inline">1</span> for a direction that consists only of level moves and <span class="math inline">0</span> for a direction that has none.</p>
 <p>BlackJAX flattens the parameters to one vector with <code>ravel_pytree</code>. We use the same function to find the three level moves in this vector.</p>
-<div id="5cf57891" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:41.582271Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:41.581930Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:41.981524Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:41.979302Z&quot;}}" data-execution_count="11">
-<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>low_rank_state <span class="op">=</span> fits[<span class="st">"low-rank"</span>, <span class="dv">1_000</span>].last_state</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>metric <span class="op">=</span> low_rank_state.parameters[<span class="st">"inverse_mass_matrix"</span>]</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Position of one chain with all parameters at zero</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>zeros <span class="op">=</span> jax.tree.<span class="bu">map</span>(<span class="kw">lambda</span> leaf: jnp.zeros_like(leaf[<span class="dv">0</span>]), low_rank_state.z)</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Unit vectors of the three level moves, (3, d)</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>level_moves <span class="op">=</span> jnp.stack(</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    [ravel_pytree({<span class="op">**</span>zeros, name: jnp.ones_like(zeros[name])})[<span class="dv">0</span>] <span class="cf">for</span> name <span class="kw">in</span> (<span class="st">"mu"</span>, <span class="st">"a"</span>, <span class="st">"b"</span>)]</span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>level_moves <span class="op">=</span> level_moves <span class="op">/</span> jnp.linalg.norm(level_moves, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Unit directions of the correction in the parameters, (n_chains, d, max_rank)</span></span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>directions <span class="op">=</span> metric.sigma[:, :, <span class="va">None</span>] <span class="op">*</span> metric.U</span>
-<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>directions <span class="op">=</span> directions <span class="op">/</span> jnp.linalg.norm(directions, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Share of the level moves in each direction, (n_chains, max_rank)</span></span>
-<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> (jnp.einsum(<span class="st">"md,cdk-&gt;cmk"</span>, level_moves, directions) <span class="op">**</span> <span class="dv">2</span>).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Sort the eigenvalues of each chain in decreasing order, and the shares with them</span></span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> jnp.argsort(<span class="op">-</span>metric.lam, axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>eigenvalues <span class="op">=</span> np.take_along_axis(np.asarray(metric.lam), np.asarray(order), axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> np.take_along_axis(np.asarray(share), np.asarray(order), axis<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>rank <span class="op">=</span> np.broadcast_to(np.arange(<span class="dv">1</span>, eigenvalues.shape[<span class="dv">1</span>] <span class="op">+</span> <span class="dv">1</span>), eigenvalues.shape)</span></code></pre></div>
+<div id="c45817f4" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:50.895828Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:50.895527Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:51.324453Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:51.322900Z&quot;}}" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>low_rank_state <span class="op">=</span> fits[<span class="st">"low-rank"</span>, <span class="dv">1_000</span>].last_state</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>metric <span class="op">=</span> low_rank_state.parameters[<span class="st">"inverse_mass_matrix"</span>]</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Position of one chain with all parameters at zero</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>zeros <span class="op">=</span> jax.tree.<span class="bu">map</span>(<span class="kw">lambda</span> leaf: jnp.zeros_like(leaf[<span class="dv">0</span>]), low_rank_state.z)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Unit vectors of the three level moves, (3, d)</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>level_moves <span class="op">=</span> jnp.stack(</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    [ravel_pytree({<span class="op">**</span>zeros, name: jnp.ones_like(zeros[name])})[<span class="dv">0</span>] <span class="cf">for</span> name <span class="kw">in</span> (<span class="st">"mu"</span>, <span class="st">"a"</span>, <span class="st">"b"</span>)]</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>level_moves <span class="op">=</span> level_moves <span class="op">/</span> jnp.linalg.norm(level_moves, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Unit directions of the correction in the parameters, (n_chains, d, max_rank)</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>directions <span class="op">=</span> metric.sigma[:, :, <span class="va">None</span>] <span class="op">*</span> metric.U</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>directions <span class="op">=</span> directions <span class="op">/</span> jnp.linalg.norm(directions, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Share of the level moves in each direction, (n_chains, max_rank)</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> (jnp.einsum(<span class="st">"md,cdk-&gt;cmk"</span>, level_moves, directions) <span class="op">**</span> <span class="dv">2</span>).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Sort the eigenvalues of each chain in decreasing order, and the shares with them</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> jnp.argsort(<span class="op">-</span>metric.lam, axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>eigenvalues <span class="op">=</span> np.take_along_axis(np.asarray(metric.lam), np.asarray(order), axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> np.take_along_axis(np.asarray(share), np.asarray(order), axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>rank <span class="op">=</span> np.broadcast_to(np.arange(<span class="dv">1</span>, eigenvalues.shape[<span class="dv">1</span>] <span class="op">+</span> <span class="dv">1</span>), eigenvalues.shape)</span></code></pre></div>
 </div>
 <p>The next figure shows the ten eigenvalues of each of the four chains, in decreasing order, with the band between <span class="math inline">1/2</span> and <span class="math inline">2</span> that gets no correction. The color separates three groups: the wide directions with a share of the level moves above <span class="math inline">0.5</span>, the narrow directions with a share above <span class="math inline">0.5</span>, and all other directions. The legend gives the range of the eigenvalues and of the share in each group.</p>
-<div id="437de47f" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T14:15:41.985069Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T14:15:41.984277Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T14:15:42.275027Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T14:15:42.273081Z&quot;}}" data-execution_count="12">
-<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>is_level_move <span class="op">=</span> share <span class="op">&gt;</span> <span class="fl">0.5</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>is_wide <span class="op">=</span> eigenvalues <span class="op">&gt;</span> <span class="fl">1.0</span></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>ax.axhspan(<span class="fl">0.5</span>, <span class="fl">2.0</span>, color<span class="op">=</span><span class="st">"black"</span>, alpha<span class="op">=</span><span class="fl">0.15</span>, label<span class="op">=</span><span class="st">"no correction (1/2 to 2)"</span>)</span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> group, color, label <span class="kw">in</span> (</span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    (is_level_move <span class="op">&amp;</span> is_wide, <span class="st">"C1"</span>, <span class="st">"wide level moves"</span>),</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    (is_level_move <span class="op">&amp;</span> <span class="op">~</span>is_wide, <span class="st">"C2"</span>, <span class="st">"narrow level move"</span>),</span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    (<span class="op">~</span>is_level_move, <span class="st">"C0"</span>, <span class="st">"other directions"</span>),</span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>):</span>
-<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>    values, shares <span class="op">=</span> eigenvalues[group], share[group]</span>
-<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    ax.scatter(</span>
-<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>        rank[group],</span>
-<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>        values,</span>
-<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>color,</span>
-<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span>(</span>
-<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>            <span class="vs">rf"</span><span class="sc">{</span>label<span class="sc">}</span><span class="vs">: </span><span class="dv">$</span><span class="er">\</span><span class="vs">lambda</span><span class="dv">$</span><span class="vs"> </span><span class="sc">{</span>values<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.2f}</span><span class="vs"> to </span><span class="sc">{</span>values<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="vs">,"</span></span>
-<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="ch">\n</span><span class="ss">share </span><span class="sc">{</span>shares<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>shares<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss">"</span></span>
-<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>        ),</span>
-<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>ax.set_yscale(<span class="st">"log"</span>)</span>
-<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(rank[<span class="dv">0</span>])</span>
-<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"eigenvalue, in decreasing order"</span>, ylabel<span class="op">=</span><span class="vs">r"</span><span class="dv">$</span><span class="er">\</span><span class="vs">lambda</span><span class="dv">$</span><span class="vs">"</span>)</span>
-<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>))</span>
-<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Eigenvalues of the low-rank correction, four chains"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
+<div id="ee01a57e" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:51.327888Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:51.327658Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:51.748411Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:51.747189Z&quot;}}" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>is_level_move <span class="op">=</span> share <span class="op">&gt;</span> <span class="fl">0.5</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>is_wide <span class="op">=</span> eigenvalues <span class="op">&gt;</span> <span class="fl">1.0</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>ax.axhspan(<span class="fl">0.5</span>, <span class="fl">2.0</span>, color<span class="op">=</span><span class="st">"black"</span>, alpha<span class="op">=</span><span class="fl">0.15</span>, label<span class="op">=</span><span class="st">"no correction (1/2 to 2)"</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> group, color, label <span class="kw">in</span> (</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    (is_level_move <span class="op">&amp;</span> is_wide, <span class="st">"C1"</span>, <span class="st">"wide level moves"</span>),</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    (is_level_move <span class="op">&amp;</span> <span class="op">~</span>is_wide, <span class="st">"C2"</span>, <span class="st">"narrow level move"</span>),</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    (<span class="op">~</span>is_level_move, <span class="st">"C0"</span>, <span class="st">"other directions"</span>),</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>):</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    values, shares <span class="op">=</span> eigenvalues[group], share[group]</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    ax.scatter(</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>        rank[group],</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>        values,</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>color,</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span>(</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>            <span class="vs">rf"</span><span class="sc">{</span>label<span class="sc">}</span><span class="vs">: </span><span class="dv">$</span><span class="er">\</span><span class="vs">lambda</span><span class="dv">$</span><span class="vs"> </span><span class="sc">{</span>values<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.2f}</span><span class="vs"> to </span><span class="sc">{</span>values<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="vs">,"</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="ch">\n</span><span class="ss">share </span><span class="sc">{</span>shares<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>shares<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss">"</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>        ),</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>ax.set_yscale(<span class="st">"log"</span>)</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(rank[<span class="dv">0</span>])</span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"eigenvalue, in decreasing order"</span>, ylabel<span class="op">=</span><span class="vs">r"</span><span class="dv">$</span><span class="er">\</span><span class="vs">lambda</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>))</span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Eigenvalues of the low-rank correction, four chains"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-13-output-1.png" width="1211" height="611" class="figure-img"></p>
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-14-output-1.png" width="1211" height="611" class="figure-img"></p>
 </figure>
 </div>
 </div>

@@ -39,7 +39,7 @@ import xarray as xr
 from blackjax.adaptation.low_rank_adaptation import build_growing_window_schedule
 from jax import random
 from jax.flatten_util import ravel_pytree
-from numpyro.handlers import do
+from numpyro.handlers import condition, do
 from numpyro.infer import MCMC, Predictive
 
 import blackro
@@ -89,13 +89,7 @@ The outcome is on the log scale, where a difference of $`1`$ is a factor of abou
 The model has $`d = 1 + 60 + 40 + 3 = 104`$ parameters.
 
 ``` python
-def model(
-    store_idx: jax.Array,
-    product_idx: jax.Array,
-    n_stores: int,
-    n_products: int,
-    y: jax.Array | None = None,
-) -> None:
+def model(store_idx: jax.Array, product_idx: jax.Array, n_stores: int, n_products: int) -> None:
     """Crossed varying intercepts with a normal likelihood.
 
     Parameters
@@ -108,8 +102,6 @@ def model(
         Number of stores.
     n_products
         Number of products.
-    y
-        Outcome with shape `(n_obs,)`, or `None` to draw from the prior predictive.
     """
     mu = numpyro.sample("mu", dist.Normal(0.0, 5.0))
     tau_a = numpyro.sample("tau_a", dist.HalfNormal(1.0))
@@ -123,7 +115,7 @@ def model(
         b = numpyro.sample("b", dist.Normal(0.0, tau_b))
 
     with numpyro.plate("data", store_idx.shape[0]):
-        numpyro.sample("obs", dist.Normal(mu + a[store_idx] + b[product_idx], sigma), obs=y)
+        numpyro.sample("obs", dist.Normal(mu + a[store_idx] + b[product_idx], sigma))
 ```
 
 ## Data
@@ -235,6 +227,8 @@ adaptations = {
 
 ## Fit
 
+The model function has no argument for the outcome. The `condition` handler of NumPyro fixes its site `obs` at the simulated outcome of *Data*, and we give the conditioned model to [blackro.nuts](../../reference/mcmc.nuts.md#blackro.mcmc.nuts).
+
 We fit the model six times: with each of the three adaptations, and with a warmup of $`300`$ and of $`1{,}000`$ steps. `num_warmup` is the budget of the adaptation, so the two values show how many draws each adaptation needs. The budget of $`1{,}000`$ steps is the default of Stan. With $`300`$ steps the last window of the schedule of Stan has $`100`$ draws, which is about the number of parameters. Every fit has $`4`$ chains and $`1{,}000`$ draws per chain.
 
 The extra field [num_steps](../../reference/blackro.mcmc.KernelState.num_steps.md) is the number of leapfrog steps of each draw. A leapfrog step is one step of the path that NUTS simulates, and it costs one gradient of the log density, which is the main cost of NUTS.
@@ -242,14 +236,16 @@ The extra field [num_steps](../../reference/blackro.mcmc.KernelState.num_steps.m
 We also measure the time of each fit with a clock around `mcmc.run`. With parallel chains `run` returns before the chains end, so we stop the clock only after `jax.block_until_ready` has waited for the draws.
 
 ``` python
-model_args = (store_idx, product_idx, n_stores, n_products, y)
+# Model with the site `obs` fixed at the simulated outcome
+conditioned_model = condition(model, data={"obs": y})
+model_args = (store_idx, product_idx, n_stores, n_products)
 fits = {}
 seconds = {}
 
 for num_warmup in (300, 1_000):
     for name, options in adaptations.items():
         mcmc = MCMC(
-            blackro.nuts(model, **options),
+            blackro.nuts(conditioned_model, **options),
             num_warmup=num_warmup,
             num_samples=1_000,
             num_chains=4,
@@ -279,7 +275,7 @@ We first check the three fits with $`1{,}000`$ warmup steps. For each fit we com
 - the smallest bulk effective sample size (ESS), which is the number of independent draws with the same information about the center of the posterior
 - the average number of leapfrog steps per draw
 
-The next figure shows the trace of the intercept $`\mu`$ for the three fits, with one color per chain. The title of each panel gives the four numbers.
+The next figure shows the trace of the intercept $`\mu`$ for the three fits, with one color per chain. The title of each panel gives the adaptation on the left and the four numbers on the right.
 
 ``` python
 def diagnose(idata: xr.DataTree) -> dict[str, float]:
@@ -304,10 +300,12 @@ for ax, name in zip(axes, adaptations, strict=True):
     # (n_draws, n_chains), so that every chain is one line
     ax.plot(idatas[name, 1_000]["posterior"]["mu"].to_numpy().T, linewidth=0.8)
     ax.set(ylabel=r"$\mu$")
+    ax.set_title(f"{name.capitalize()} adaptation", loc="left", fontsize=12, fontweight="bold")
     ax.set_title(
-        f"{name}: {numbers['divergences']} divergences, largest r_hat {numbers['r_hat']:.3f}, "
+        f"{numbers['divergences']} divergences, largest r_hat {numbers['r_hat']:.3f}, "
         f"smallest bulk ESS {numbers['ess']:,.0f}, "
         f"{numbers['steps_per_draw']:.1f} leapfrog steps per draw",
+        loc="right",
         fontsize=12,
     )
 
@@ -397,12 +395,47 @@ ax.set_title("Time of the six fits", fontweight="bold");
 
 ![](low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-10-output-1.png)
 
-The two dense fits take the longest: $`7.5`$ seconds with $`300`$ warmup steps and $`5.8`$ seconds with $`1{,}000`$. The diagonal and the low-rank fits take between $`3.3`$ and $`4.0`$ seconds each. These four times differ by less than one second, which is too little to rank them from one execution. The diagonal fits use more than three times as many leapfrog steps per draw as the low-rank fits ($`48`$ against $`13`$, and $`31`$ against $`10`$), and they take about the same time. So most of these four times is a cost that does not depend on the number of leapfrog steps, such as the compilation.
+The two dense fits take the longest: $`10.0`$ seconds with $`300`$ warmup steps and $`5.6`$ seconds with $`1{,}000`$. The diagonal and the low-rank fits take between $`3.5`$ and $`5.3`$ seconds each. The order of these four times changes from one execution of this notebook to the next, so we do not rank them. The diagonal fits use more than three times as many leapfrog steps per draw as the low-rank fits ($`48`$ against $`13`$, and $`31`$ against $`10`$), and they do not take three times as long: the times are $`4.1`$ against $`4.6`$ seconds, and $`5.3`$ against $`3.5`$ seconds. So a large part of these four times is a cost that does not depend on the number of leapfrog steps, such as the compilation.
 
-The times show two things that the efficiency does not:
+The next figure puts the two measures together, with one point per fit. The horizontal axis is the time of the fit, and the vertical axis is the efficiency, on a logarithmic axis as before. The color is the warmup budget, as in the two figures above, and the label of each point is the adaptation. A fit in the upper left corner is fast and efficient.
 
-- The dense fit with $`1{,}000`$ warmup steps has the best efficiency of the six fits, and it still takes longer than both low-rank fits. The efficiency counts the gradients of the sampling phase only. The time also contains the warmup, where the mass matrix is not yet tuned, and the work with the dense matrix in every draw and in every leapfrog step. The longer fit also gives more information: its $`4{,}000`$ draws have a smallest bulk ESS of $`5{,}302`$, against $`1{,}583`$ for the low-rank fit in *Convergence*.
-- The dense fit with $`300`$ warmup steps is the slowest of all, because each of its draws costs $`96`$ leapfrog steps. For the dense adaptation the longer warmup gives the shorter fit.
+``` python
+fig, ax = plt.subplots(figsize=(12, 6))
+
+for color, num_warmup in zip(("C0", "C1"), (300, 1_000), strict=True):
+    ax.scatter(
+        [seconds[name, num_warmup] for name in adaptations],
+        [efficiency[name, num_warmup] for name in adaptations],
+        color=color,
+        s=150,
+        label=f"{num_warmup:,} warmup steps",
+    )
+
+    for name in adaptations:
+        ax.annotate(
+            name,
+            (seconds[name, num_warmup], efficiency[name, num_warmup]),
+            xytext=(10, 0),
+            textcoords="offset points",
+            va="center",
+        )
+
+ax.set_yscale("log")
+# Room for the label of the point with the longest time
+ax.set_xlim(right=1.1 * max(seconds.values()))
+ax.set(xlabel="time of the fit (seconds)", ylabel="ESS per gradient evaluation (log scale)")
+ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))
+ax.set_title("Efficiency against the time of the six fits", fontweight="bold");
+```
+
+![](low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-11-output-1.png)
+
+Only the low-rank adaptation gives a fit that is fast and efficient with both warmup budgets:
+
+- The two diagonal fits are at the bottom of the figure. They take $`4.1`$ and $`5.3`$ seconds, and their efficiency is about two orders of magnitude below that of the low-rank fits.
+- The dense fit with $`300`$ warmup steps is the point at the far right, at $`10.0`$ seconds, and it is below both low-rank fits. It is the slowest fit because each of its draws costs $`96`$ leapfrog steps. For the dense adaptation the longer warmup gives the shorter fit.
+- The dense fit with $`1{,}000`$ warmup steps is the highest point, and it is to the right of both low-rank fits. The efficiency counts the gradients of the sampling phase only. The time also contains the warmup, where the mass matrix is not yet tuned, and the work with the dense matrix in every draw and in every leapfrog step. The longer fit also gives more information: its $`4{,}000`$ draws have a smallest bulk ESS of $`5{,}302`$, against $`1{,}583`$ for the low-rank fit in *Convergence*.
+- The two low-rank fits are in the upper left part of the figure. They take $`4.6`$ and $`3.5`$ seconds, and their efficiency is $`0.023`$ and $`0.039`$.
 
 The next two sections show the reason for these differences, first in the posterior draws and then in the tuned mass matrix.
 
@@ -431,7 +464,7 @@ ax.set_title(
 );
 ```
 
-![](low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-11-output-1.png)
+![](low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-12-output-1.png)
 
 The points lie on a line. The intercept $`\mu`$ has a posterior standard deviation of $`0.191`$, and its correlation with $`\bar{a} + \bar{b}`$ is $`-0.9986`$. The sum $`\mu + \bar{a} + \bar{b}`$ has a standard deviation of $`0.0101`$, which is $`19`$ times smaller. The data fix the overall level, and they do not fix how it splits into $`\mu`$ and the two mean effects. A diagonal mass matrix has one scale for $`\mu`$ and one for each effect, so it cannot represent this line.
 
@@ -502,7 +535,7 @@ ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0))
 ax.set_title("Eigenvalues of the low-rank correction, four chains", fontweight="bold");
 ```
 
-![](low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-13-output-1.png)
+![](low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-14-output-1.png)
 
 The adaptation found the directions of the level moves, and the four chains agree:
 
