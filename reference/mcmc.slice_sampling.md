@@ -4,7 +4,7 @@ Run `blackjax.slice_sampling`, hit-and-run slice sampling, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1374-L1423)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1381-L1430)
 
 ``` python
 mcmc.slice_sampling(
