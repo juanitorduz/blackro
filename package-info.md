@@ -19,6 +19,7 @@ Includes the [`dev`](#dev) and [`docs`](#docs) groups.
 |----------------|--------------------|----------------|------|
 | `arviz`        | `>=1.4`            | 2026-12-21     |      |
 | `funsor`       | `>=0.4.6`          | 2026-08-04     |      |
+| `graphviz`     | `>=0.20`           | 2025-06-15     |      |
 | `ipykernel`    | `>=6.29`           | 2026-09-29     |      |
 | `jupytext`     | `>=1.16`           | 2026-12-06     |      |
 | `matplotlib`   | `>=3.8`            | 2026-09-11     |      |
@@ -42,5 +43,5 @@ Includes the [`dev`](#dev) and [`docs`](#docs) groups.
 
 - **Requires:** Python `>=3.12`
 - **Runtime Dependencies:** 2
-- **Optional Dependencies:** 3 groups (15 unique packages)
-- **Total unique dependencies:** 17
+- **Optional Dependencies:** 3 groups (16 unique packages)
+- **Total unique dependencies:** 18
