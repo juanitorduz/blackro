@@ -105,7 +105,15 @@ The API reference is a curated list under the `reference:` section of `great-doc
 
 great-docs also generates the agent-facing files at build time (`skill.md`, `llms.txt`, `llms-full.txt`) from `pyproject.toml`, the `reference:` sections and the docstrings. The hand-maintained part is the `skill:` block of `great-docs.yml` (decision table, gotchas, best practices): **update it when a convention of this file or a limit in a docstring changes.**
 
-The site is not versioned yet. `scripts/build_docs.py` is the notebook part of the script of `numpyro_forecast`; port its release-snapshot part from there when a second release makes a stable and a development site worth having.
+The site has two versions, and `scripts/build_docs.py` derives them at build time: the newest release tag (`MAJOR.MINOR.PATCH`) is the site root, and the current checkout is `/v/dev/`, with a version selector in the navbar. The script builds from a copy of `great-docs.yml` with a `versions:` block (the gitignored `great-docs.versions.yml`), so the block is never in the tracked file. A PR preview passes `--unversioned` and shows the checkout of the PR alone. **A release needs no docs step:** the `release` event rebuilds the site, and the new tag becomes the root.
+
+Both versions render from the current checkout, and only the API reference follows the release: the script writes a snapshot of the package at the tag into the gitignored `.great-docs-cache/` (`great-docs api-snapshot`, which reads the source and does not import it), and the reference of the release keeps only the pages of the symbols in the snapshot. The limits that follow from this:
+
+- The snapshot holds one symbol per reference page, so `great-docs.yml` sets `members_on_same_page: true`: a member with a page of its own loses the page on the release site.
+- The prose, the example notebooks and the agent-facing files of the release site come from the current checkout. A link from a notebook or the README to a reference entry that is not released yet is dead on the release site until the next release, and `llms.txt` and `skill.md` list such an entry.
+- A reference entry that is renamed or removed has no page on the release site until the next release. `numpyro_forecast` keeps such a URL alive with `MOVED_REFERENCE_PAGES` in its script; port that when the first entry moves.
+- A reference entry that is imported from another package is not in the snapshot and gets no page on the release site.
+- A PR builds the unversioned site only. After a change of the docs build or of the great-docs pin, run `gh workflow run docs.yml --ref <branch>`: it builds both versions and deploys nothing. The script fails the build when the reference of the release is empty or has a page that the checkout does not have.
 
 The limits of the package are documented where a user meets them: in the `Notes` section of the docstring of the entry, and in those of `BlackJAXKernel`, `VI`, `keyed_minibatch` and `prior_and_likelihood` for what a family shares. A new limit goes there, not in the README. State the limit and what to do about it, in one or two sentences: no bold lead, and no log of the benchmark that found it.
 

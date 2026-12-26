@@ -3,16 +3,24 @@
 The pages embed the stored outputs of the notebooks. They are staged in the gitignored
 `docs/example_pages/` and removed after the build.
 
+The site has two versions: the newest release tag is the site root, and this checkout is
+`/v/dev/`. Both render from this checkout, and the API reference of the release keeps only
+the pages of the symbols that the tag has. The script builds from a copy of `great-docs.yml`
+with a `versions:` block, the gitignored `great-docs.versions.yml`. With `--unversioned` the
+site is this checkout alone, which is what a PR preview shows.
+
 Usage:
 
 ```bash
-python scripts/build_docs.py build      # generate, build, clean up
-python scripts/build_docs.py preview    # same, but serve with live reload
+python scripts/build_docs.py build                  # generate, build, clean up
+python scripts/build_docs.py build --unversioned    # same, for this checkout alone
+python scripts/build_docs.py preview                # same, but serve with live reload
 ```
 """
 
 import base64
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -31,6 +39,23 @@ TITLE_SUFFIX = " with BlackRo"
 # Tag of the cell whose figure is the thumbnail of the index card.
 THUMBNAIL_TAG = "thumbnail"
 COMMANDS = ("build", "preview")
+UNVERSIONED = "--unversioned"
+CONFIG_PATH = REPO_ROOT / "great-docs.yml"
+# great-docs lays out the build from the directory of its configuration file.
+VERSIONS_CONFIG_PATH = REPO_ROOT / "great-docs.versions.yml"
+SITE_DIR = REPO_ROOT / "great-docs" / "_site"
+# great-docs reads the snapshot of a release from a path relative to the repository root.
+SNAPSHOT = ".great-docs-cache/api-snapshots/{tag}.json"
+# A release tag is the bare version, as the release workflow requires.
+RELEASE_TAG = re.compile(r"\d+\.\d+\.\d+")
+# great-docs writes these pages with the target `/`, which on GitHub Pages is another site.
+ALIASES = ("latest", "stable")
+REDIRECT = """<!DOCTYPE html>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=../../">
+<title>BlackRo</title>
+<a href="../../">Latest release</a>
+"""
 
 
 def notebook_title(notebook: dict[str, Any]) -> str:
@@ -126,6 +151,91 @@ def clean_pages() -> None:
     shutil.rmtree(PAGES_DIR, ignore_errors=True)
 
 
+def newest_release(tags: list[str]) -> str | None:
+    """Pick the newest release tag.
+
+    Parameters
+    ----------
+    tags
+        Tag names. A tag that is not `MAJOR.MINOR.PATCH` is not a release.
+
+    Returns
+    -------
+    str | None
+        The tag with the highest version number, or `None` without a release tag.
+    """
+    releases = [tag for tag in tags if RELEASE_TAG.fullmatch(tag)]
+    return max(releases, key=lambda tag: tuple(map(int, tag.split("."))), default=None)
+
+
+def release_versions(tag: str) -> str:
+    """Write the API snapshot of a release and the `versions:` block that points to it.
+
+    great-docs reads the package at the tag without an import. For the release it keeps
+    the reference pages whose names are in the snapshot, and it writes an empty page for
+    every other name in it. A member of a class has no page of its own
+    (`members_on_same_page` in `great-docs.yml`), so the snapshot drops the members.
+
+    Parameters
+    ----------
+    tag
+        The release tag.
+
+    Returns
+    -------
+    str
+        The YAML block for the end of the configuration: this checkout as `dev`, then the
+        release as the latest version.
+
+    Raises
+    ------
+    subprocess.CalledProcessError
+        If great-docs cannot read the package at the tag.
+    """
+    relative = SNAPSHOT.format(tag=tag)
+    path = REPO_ROOT / relative
+    # shortcut: an entry that is imported from another package is not in a snapshot without
+    # an import, import the tag as numpyro_forecast does when the reference lists one.
+    subprocess.run(  # noqa: S603
+        ["great-docs", "api-snapshot", tag, "--output", str(path), "--force"],  # noqa: S607
+        check=True,
+    )
+    snapshot = json.loads(path.read_text(encoding="utf-8"))
+    symbols = snapshot["symbols"]
+    snapshot["symbols"] = {
+        name: symbol for name, symbol in symbols.items() if name.rpartition(".")[0] not in symbols
+    }
+    path.write_text(json.dumps(snapshot), encoding="utf-8")
+    return f"""
+versions:
+  - {{tag: dev, prerelease: true}}
+  - {{tag: "{tag}", latest: true, api_snapshot: {relative}}}
+"""
+
+
+def finish_versions() -> None:
+    """Check the reference of the release in the built site and repair the alias pages.
+
+    Raises
+    ------
+    RuntimeError
+        If the release has no reference page, or has one that this checkout does not have.
+        Both versions render from this checkout, so in both cases great-docs did not use the
+        snapshot as this script expects.
+    """
+    release = {page.name for page in (SITE_DIR / "reference").glob("*.html")}
+    dev = {page.name for page in (SITE_DIR / "v" / "dev" / "reference").glob("*.html")}
+    # The index page alone is an empty reference.
+    if len(release) < 2 or not release <= dev:
+        msg = (
+            f"the release has {len(release)} reference pages, "
+            f"and this checkout does not have {sorted(release - dev)}"
+        )
+        raise RuntimeError(msg)
+    for alias in ALIASES:
+        (SITE_DIR / "v" / alias / "index.html").write_text(REDIRECT, encoding="utf-8")
+
+
 def main() -> int:
     """Generate the pages, run the requested great-docs command, then clean up.
 
@@ -134,15 +244,36 @@ def main() -> int:
     int
         The exit code of the great-docs command.
     """
-    command = sys.argv[1] if len(sys.argv) > 1 else "build"
+    arguments = [argument for argument in sys.argv[1:] if argument != UNVERSIONED]
+    command = arguments[0] if arguments else "build"
     if command not in COMMANDS:
-        print(f"usage: build_docs.py [{'|'.join(COMMANDS)}]", file=sys.stderr)
+        print(f"usage: build_docs.py [{'|'.join(COMMANDS)}] [{UNVERSIONED}]", file=sys.stderr)
         return 2
+    great_docs = ["great-docs", command]
+    tag = None
     try:
         generate_pages()
-        return subprocess.run(["great-docs", command], check=False).returncode  # noqa: S603, S607
+        if UNVERSIONED not in sys.argv:
+            tags = subprocess.run(
+                ["git", "tag", "--list"],  # noqa: S607
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            tag = newest_release(tags.stdout.split())
+        # Without a release tag, as in a fork, the site is this checkout alone.
+        print(f"Release at the site root: {tag}", flush=True)
+        if tag is not None:
+            config = CONFIG_PATH.read_text(encoding="utf-8")
+            VERSIONS_CONFIG_PATH.write_text(config + release_versions(tag), encoding="utf-8")
+            great_docs += ["--config", str(VERSIONS_CONFIG_PATH)]
+        code = subprocess.run(great_docs, check=False).returncode  # noqa: S603
+        if code == 0 and tag is not None and command == "build":
+            finish_versions()
+        return code
     finally:
         clean_pages()
+        VERSIONS_CONFIG_PATH.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
