@@ -6,8 +6,10 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, closed]
-  # Rebuild after a release is published: great-docs reads the latest GitHub Release at build
-  # time, and the site built at the merge does not know a release that is published later.
+  # Rebuild after a release is published: scripts/build_docs.py makes the newest release tag
+  # the site root, and great-docs reads the latest GitHub Release for the navbar badge. The
+  # tag exists only after the release is published, so the site built at the merge shows the
+  # release before it.
   release:
     types: [published]
   workflow_dispatch:
@@ -41,8 +43,10 @@ jobs:
       # reference can import blackro.
       - run: make setup
       # Notebooks render from their stored outputs, so MCMC does not run here.
+      # A PR preview is unversioned: its root shows the checkout of the PR, with API that is
+      # not released yet, and not the reference of the last release.
       - name: Build docs
-        run: make docs
+        run: make docs ARGS=${{ github.event_name == 'pull_request' && '--unversioned' || '' }}
       - uses: actions/upload-artifact@v7
         with:
           name: docs-site
