@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Tune NUTS with the low-rank mass matrix adaptation of nutpie through BlackRo, on a model with crossed varying intercepts and a strongly correlated posterior, and compare it with the diagonal and the dense window adaptation.">
+
+<title>Low-rank mass matrix adaptation in the style of nutpie | BlackRo</title>
+<meta property="og:type" content="website">
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../docs/examples/pathfinder_initialization.html" rel="next">
+<link href="../../docs/examples/getting_started.html" rel="prev">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-c15a1fcf344c03266a64c7c512905311.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>
+.cell-output-display img { max-width: 100%; height: auto; }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../../gd-lightbox.css">
+<script defer="" src="../../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../../gd-lightbox-compare.css">
+<script defer="" src="../../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../../gd-lightbox-annotate.css">
+<script defer="" src="../../gd-lightbox-annotate.js"></script>
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
+<script src="../../theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://juanitorduz.github.io/blackro/docs/examples/low_rank_adaptation.html">
+<meta property="og:url" content="https://juanitorduz.github.io/blackro/docs/examples/low_rank_adaptation.html">
+<link rel="alternate" type="text/markdown" href="low_rank_adaptation.md">
+
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="Low-rank mass matrix adaptation in the style of nutpie | BlackRo">
+<meta property="og:description" content="Tune NUTS with the low-rank mass matrix adaptation of nutpie through BlackRo, on a model with crossed varying intercepts and a strongly correlated posterior, and compare it with the diagonal and the dense window adaptation.">
+<meta property="og:image" content="https://juanitorduz.github.io/blackro/docs/examples/thumbnails/low_rank_adaptation.png">
+<meta property="og:site_name" content="BlackRo">
+<meta property="og:image:height" content="1223">
+<meta property="og:image:width" content="2423">
+<meta name="twitter:title" content="Low-rank mass matrix adaptation in the style of nutpie | BlackRo">
+<meta name="twitter:description" content="Tune NUTS with the low-rank mass matrix adaptation of nutpie through BlackRo, on a model with crossed varying intercepts and a strongly correlated posterior, and compare it with the diagonal and the dense window adaptation.">
+<meta name="twitter:image" content="https://juanitorduz.github.io/blackro/docs/examples/thumbnails/low_rank_adaptation.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">BlackRo <span class="version-badge" title="Released 2026-12-26">v0.2.0</span></span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link active" href="../../docs/examples/index.html" aria-current="page"> 
+<span class="menu-text">Examples</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../reference/index.html"> 
+<span class="menu-text">Reference</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../changelog.html"> 
+<span class="menu-text">Changelog</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/juanitorduz/blackro"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/juanitorduz/blackro" data-issues-url="https://github.com/juanitorduz/blackro/issues" data-requests-url="https://github.com/juanitorduz/blackro/pulls" data-releases-url="https://github.com/juanitorduz/blackro/releases" data-fork-url="https://github.com/juanitorduz/blackro/fork" data-public-api="https://api.github.com/repos/juanitorduz/blackro" data-stars="4" data-forks="0"></span></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <h1 class="quarto-secondary-nav-title no-breadcrumbs">Low-rank mass matrix adaptation in the style of nutpie</h1>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/examples/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Examples</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/examples/getting_started.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Getting started</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/examples/low_rank_adaptation.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Low-rank mass matrix adaptation in the style of nutpie</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/examples/pathfinder_initialization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Pathfinder initialization for NUTS</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../docs/examples/spline_regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Spline regression: MCMC and variational inference</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+        
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title d-none d-lg-block">Low-rank mass matrix adaptation in the style of nutpie</h1>
+</div>
+
+<div>
+  <div class="description">
+    Tune NUTS with the low-rank mass matrix adaptation of nutpie through BlackRo, on a model with crossed varying intercepts and a strongly correlated posterior, and compare it with the diagonal and the dense window adaptation.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="quarto-embed-nb-cell" data-notebook="/home/runner/work/blackro/blackro/great-docs/docs/examples/_src/low_rank_adaptation.ipynb" data-notebook-title="Low-rank mass matrix adaptation in the style of nutpie" data-notebook-cellid="5634e4ee">
+<p>Low-rank mass matrix adaptation in the style of nutpie</p>
+<p>NUTS has a tuning parameter with a large effect on its cost, the <strong>mass matrix</strong>. The sampler is efficient when the inverse of the mass matrix is close to the covariance of the posterior, and the warmup phase estimates it from the first draws. This notebook compares three estimators of BlackJAX:</p>
+<ul>
+<li><strong>Diagonal</strong>: one variance per parameter. It is the default of <code>blackjax.window_adaptation</code> and of <a href="../../reference/mcmc.nuts.html"><code>blackro.nuts</code></a>. It cannot represent a correlation.</li>
+<li><strong>Dense</strong>: the full covariance matrix. It represents every correlation, and it needs many warmup draws to estimate all of them.</li>
+<li><strong>Low-rank</strong>: a diagonal matrix with a correction in a few directions. It is an option of <a href="https://github.com/pymc-devs/nutpie">nutpie</a>, whose default is a diagonal matrix. <a href="https://arxiv.org/abs/2603.18845">Seyboldt, Carlson and Carpenter (2026)</a> describe it. BlackJAX has it as <code>blackjax.window_adaptation_low_rank</code>.</li>
+</ul>
+<p>In this notebook we fit one model with the three adaptations through <a href="https://github.com/juanitorduz/blackro">BlackRo</a>. The posterior of the model is strongly correlated in a few directions. We compare the convergence of the chains, the efficiency of the sampler and the time of a fit. We then look at the correlation in the posterior draws, read the tuned mass matrix from the fitted <code>MCMC</code> object, and check that it contains the directions that the model predicts. The last section before the discussion gives the cost of the dense adaptation for a large model.</p>
+<p>The comparison of the three adaptations follows the chapter <a href="https://blackjax-devs.github.io/sampling-book/algorithms/low-rank-mass-matrix/">Low-Rank Mass Matrix Adaptation</a> of the Sampling Book of BlackJAX. The low-rank fit uses two parts of nutpie that BlackJAX has ported: the estimator of the mass matrix and the schedule of the warmup. It is not the complete warmup of nutpie, which also keeps the draws of the previous window and updates the mass matrix at every draw. BlackJAX has this as the option <code>buffer_policy="accumulating"</code>. We do not use it: in BlackJAX 1.7.1 it converts a traced value in Python, and the kernel cannot run such an adaptation (see the Notes of <a href="../../reference/mcmc.BlackJAXKernel.html"><code>BlackJAXKernel</code></a>). The notebook <a href="getting_started.html">Getting started</a> introduces the kernels of BlackRo.</p>
+<section id="prepare-notebook" class="level1">
+<h1>Prepare notebook</h1>
+<p>The low-rank adaptation inverts matrices whose eigenvalues differ by many orders of magnitude, and BlackJAX recommends double precision for it, so we call <code>numpyro.enable_x64</code>. BlackJAX starts the JAX backend when it is imported, so this call and the call to <code>numpyro.set_host_device_count</code> come before the import of <code>blackjax</code> and <code>blackro</code>. All randomness comes from one key, <code>rng_key</code>, which we split before every use.</p>
+<div id="6ae00e92" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:08.538866Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:08.538662Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:11.629256Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:11.627915Z&quot;}}" data-execution_count="1">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># tqdm warns at import that ipywidgets is not installed; this notebook shows no progress bars.</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>warnings.filterwarnings(<span class="st">"ignore"</span>, message<span class="op">=</span><span class="st">"IProgress not found"</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpyro</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>numpyro.set_host_device_count(n<span class="op">=</span><span class="dv">4</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>numpyro.enable_x64()</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> time</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> functools <span class="im">import</span> partial</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> arviz <span class="im">as</span> az</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> blackjax</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> jax</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> jax.numpy <span class="im">as</span> jnp</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpyro.distributions <span class="im">as</span> dist</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> xarray <span class="im">as</span> xr</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> blackjax.adaptation.low_rank_adaptation <span class="im">import</span> build_growing_window_schedule</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> jax <span class="im">import</span> random</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> jax.flatten_util <span class="im">import</span> ravel_pytree</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> numpyro.handlers <span class="im">import</span> condition, do</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> numpyro.infer <span class="im">import</span> MCMC, Predictive</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> blackro</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>az.style.use(<span class="st">"arviz-darkgrid"</span>)</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>plt.rcParams[<span class="st">"figure.figsize"</span>] <span class="op">=</span> [<span class="dv">10</span>, <span class="dv">6</span>]</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>plt.rcParams[<span class="st">"figure.dpi"</span>] <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>plt.rcParams[<span class="st">"figure.facecolor"</span>] <span class="op">=</span> <span class="st">"white"</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="op">%</span>config InlineBackend.figure_format <span class="op">=</span> <span class="st">"retina"</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>rng_key <span class="op">=</span> random.key(seed<span class="op">=</span><span class="dv">42</span>)</span></code></pre></div>
+</div>
+</section>
+<section id="model" class="level1">
+<h1>Model</h1>
+<p>We model the logarithm of the weekly sales of <span class="math inline">40</span> products in <span class="math inline">60</span> stores. There is one observation per pair of store and product, so there are <span class="math inline">n = 2{,}400</span> observations. The model has one intercept per store and one intercept per product. This is a model with <strong>crossed varying intercepts</strong>. For store <span class="math inline">i</span> and product <span class="math inline">p</span>, with outcome <span class="math inline">y_{ip}</span>:</p>
+<p><span class="math display">
+\begin{align*}
+y_{ip} &amp;\sim \text{Normal}(\mu + a_i + b_p, \sigma) \\
+a_i &amp;\sim \text{Normal}(0, \tau_a) \\
+b_p &amp;\sim \text{Normal}(0, \tau_b)
+\end{align*}
+</span></p>
+<p>Here <span class="math inline">\mu</span> is the global intercept, <span class="math inline">a_i</span> is the effect of store <span class="math inline">i</span>, <span class="math inline">b_p</span> is the effect of product <span class="math inline">p</span>, <span class="math inline">\tau_a</span> and <span class="math inline">\tau_b</span> are the scales of the two groups of effects, and <span class="math inline">\sigma</span> is the noise scale. The priors are:</p>
+<p><span class="math display">\mu \sim \text{Normal}(0, 5)</span></p>
+<p><span class="math display">\tau_a \sim \text{HalfNormal}(1)</span></p>
+<p><span class="math display">\tau_b \sim \text{HalfNormal}(1)</span></p>
+<p><span class="math display">\sigma \sim \text{HalfNormal}(1)</span></p>
+<p>The outcome is on the log scale, where a difference of <span class="math inline">1</span> is a factor of about <span class="math inline">2.7</span> in sales. A scale of <span class="math inline">5</span> for <span class="math inline">\mu</span> covers every plausible average. A prior scale of <span class="math inline">1</span> for <span class="math inline">\tau_a</span> and <span class="math inline">\tau_b</span> allows stores and products that differ by more than a factor of ten, and the <span class="math inline">60</span> and <span class="math inline">40</span> effects inform these two scales well. The prior of <span class="math inline">\sigma</span> puts most of its mass below <span class="math inline">2</span>, which is a factor of about <span class="math inline">7</span> in sales and so a wide range for the noise.</p>
+<p>The model has <span class="math inline">d = 1 + 60 + 40 + 3 = 104</span> parameters.</p>
+<div id="068d6362" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:11.632167Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:11.631809Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:11.635966Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:11.635036Z&quot;}}" data-execution_count="2">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> model(store_idx: jax.Array, product_idx: jax.Array, n_stores: <span class="bu">int</span>, n_products: <span class="bu">int</span>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Crossed varying intercepts with a normal likelihood.</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">    Parameters</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">    ----------</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">    store_idx</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">        Store of each observation, with shape `(n_obs,)`.</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">    product_idx</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">        Product of each observation, with shape `(n_obs,)`.</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">    n_stores</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">        Number of stores.</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">    n_products</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="co">        Number of products.</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co">    """</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    mu <span class="op">=</span> numpyro.sample(<span class="st">"mu"</span>, dist.Normal(<span class="fl">0.0</span>, <span class="fl">5.0</span>))</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    tau_a <span class="op">=</span> numpyro.sample(<span class="st">"tau_a"</span>, dist.HalfNormal(<span class="fl">1.0</span>))</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    tau_b <span class="op">=</span> numpyro.sample(<span class="st">"tau_b"</span>, dist.HalfNormal(<span class="fl">1.0</span>))</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    sigma <span class="op">=</span> numpyro.sample(<span class="st">"sigma"</span>, dist.HalfNormal(<span class="fl">1.0</span>))</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"stores"</span>, n_stores):</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>        a <span class="op">=</span> numpyro.sample(<span class="st">"a"</span>, dist.Normal(<span class="fl">0.0</span>, tau_a))</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"products"</span>, n_products):</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>        b <span class="op">=</span> numpyro.sample(<span class="st">"b"</span>, dist.Normal(<span class="fl">0.0</span>, tau_b))</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> numpyro.plate(<span class="st">"data"</span>, store_idx.shape[<span class="dv">0</span>]):</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>        numpyro.sample(<span class="st">"obs"</span>, dist.Normal(mu <span class="op">+</span> a[store_idx] <span class="op">+</span> b[product_idx], sigma))</span></code></pre></div>
+</div>
+</section>
+<section id="data" class="level1">
+<h1>Data</h1>
+<p>We simulate the data from the model itself, in two steps:</p>
+<ul>
+<li>The <code>do</code> handler of NumPyro fixes the four global parameters at values that we choose: <span class="math inline">\mu = 2</span>, <span class="math inline">\tau_a = 1</span>, <span class="math inline">\tau_b = 1</span> and <span class="math inline">\sigma = 0.5</span>.</li>
+<li><code>Predictive</code> draws once from the model with these fixed values. One draw has the <span class="math inline">60</span> store effects, the <span class="math inline">40</span> product effects and the <span class="math inline">2{,}400</span> outcomes. We keep the outcomes, which the model calls <code>obs</code>.</li>
+</ul>
+<p>The model is therefore correct for its data, so a wrong model cannot be the cause of a problem in the fits below.</p>
+<div id="282bac65" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:11.638366Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:11.638217Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:12.592137Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:12.590863Z&quot;}}" data-execution_count="3">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>n_stores <span class="op">=</span> <span class="dv">60</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>n_products <span class="op">=</span> <span class="dv">40</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Store and product of every observation, (n_stores * n_products,)</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>store_idx <span class="op">=</span> jnp.repeat(jnp.arange(n_stores), n_products)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>product_idx <span class="op">=</span> jnp.tile(jnp.arange(n_products), n_stores)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Model with the four global parameters fixed</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>true_parameters <span class="op">=</span> {<span class="st">"mu"</span>: <span class="fl">2.0</span>, <span class="st">"tau_a"</span>: <span class="fl">1.0</span>, <span class="st">"tau_b"</span>: <span class="fl">1.0</span>, <span class="st">"sigma"</span>: <span class="fl">0.5</span>}</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>simulator <span class="op">=</span> Predictive(do(model, data<span class="op">=</span>true_parameters), num_samples<span class="op">=</span><span class="dv">1</span>, return_sites<span class="op">=</span>[<span class="st">"obs"</span>])</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="co"># One draw of the outcome, (n_stores * n_products,)</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>y <span class="op">=</span> simulator(rng_subkey, store_idx, product_idx, n_stores, n_products)[<span class="st">"obs"</span>][<span class="dv">0</span>]</span></code></pre></div>
+</div>
+<p>The next figure shows the outcome as a matrix, with one row per store and one column per product.</p>
+<div id="8febddb6" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:12.594877Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:12.594710Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:12.917817Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:12.916758Z&quot;}}" data-execution_count="4">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>image <span class="op">=</span> ax.imshow(y.reshape(n_stores, n_products), aspect<span class="op">=</span><span class="st">"auto"</span>, cmap<span class="op">=</span><span class="st">"viridis"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>ax.grid(visible<span class="op">=</span><span class="va">False</span>)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>fig.colorbar(image, ax<span class="op">=</span>ax, label<span class="op">=</span><span class="st">"log sales"</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"product"</span>, ylabel<span class="op">=</span><span class="st">"store"</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>ax.set_title(</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Simulated log sales of </span><span class="sc">{</span>n_stores<span class="sc">}</span><span class="ss"> stores and </span><span class="sc">{</span>n_products<span class="sc">}</span><span class="ss"> products"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>)<span class="op">;</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-5-output-1.png" width="1009" height="611" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The matrix has horizontal and vertical stripes. A horizontal stripe is a store that sells more, or less, of every product. A vertical stripe is a product that sells more, or less, in every store. The log sales go from about <span class="math inline">-2</span> to <span class="math inline">7.3</span>, so the effects of the stores and of the products are large next to the noise scale of <span class="math inline">0.5</span>.</p>
+</section>
+<section id="why-the-posterior-is-correlated" class="level1">
+<h1>Why the posterior is correlated</h1>
+<p>Before we fit the model, we look at the shape of its posterior, because this shape decides how well each adaptation works.</p>
+<p>The likelihood contains the intercept and the effects only as the sum <span class="math inline">\mu + a_i + b_p</span>. Add a constant <span class="math inline">c</span> to <span class="math inline">\mu</span> and subtract it from every store effect:</p>
+<p><span class="math display">(\mu + c) + (a_i - c) + b_p = \mu + a_i + b_p</span></p>
+<p>The likelihood does not change. Only the prior of the store effects, which pulls them toward zero, limits <span class="math inline">c</span>. So the data fix each sum <span class="math inline">\mu + a_i</span> well, with <span class="math inline">40</span> observations per store, but they say much less about <span class="math inline">\mu</span> alone. In the posterior the <span class="math inline">60</span> store effects move together, and <span class="math inline">\mu</span> moves against them. The same argument holds for the <span class="math inline">40</span> product effects.</p>
+<p>The posterior is therefore wide in two directions and narrow in the others. Each wide direction is a combination of many parameters, so no rescaling of single parameters removes it. A sampler that does not know these directions needs a small step size for the narrow ones, and then many steps to cross the wide ones.</p>
+<p>Both wide directions consist of three moves: a change of <span class="math inline">\mu</span>, the same change of all store effects, and the same change of all product effects. We call them the three <strong>level moves</strong>. One more combination of the level moves matters, and it is very narrow: the sum <span class="math inline">\mu + \bar{a} + \bar{b}</span>, where <span class="math inline">\bar{a}</span> is the mean of the store effects and <span class="math inline">\bar{b}</span> is the mean of the product effects. This sum is the overall level of the log sales, and all <span class="math inline">2{,}400</span> observations inform it.</p>
+</section>
+<section id="three-adaptations" class="level1">
+<h1>Three adaptations</h1>
+<p>NUTS simulates the path of a particle, and it draws the momentum of the particle from <span class="math inline">\text{Normal}(0, M)</span>, where <span class="math inline">M</span> is the mass matrix. When <span class="math inline">M^{-1}</span> is equal to the covariance of the posterior, the posterior looks like a standard normal distribution to the sampler: one step size fits every direction, and a short path crosses it. The three adaptations give <span class="math inline">M^{-1}</span> a different form:</p>
+<ul>
+<li>The diagonal adaptation estimates the variance of every parameter from the warmup draws. This is <span class="math inline">d = 104</span> numbers.</li>
+<li>The dense adaptation estimates the covariance matrix of the warmup draws. This is <span class="math inline">d (d + 1) / 2 = 5{,}460</span> numbers.</li>
+<li>The low-rank adaptation estimates a diagonal matrix and a correction of rank <span class="math inline">k</span>:</li>
+</ul>
+<p><span class="math display">M^{-1} = \text{diag}(s) \left(I + U (\Lambda - I) U^\top\right) \text{diag}(s)</span></p>
+<p>Here <span class="math inline">s</span> is a vector with one scale per parameter, <span class="math inline">U</span> is a matrix with <span class="math inline">k</span> orthonormal columns, and <span class="math inline">\Lambda</span> is a diagonal matrix with the <span class="math inline">k</span> eigenvalues <span class="math inline">\lambda_1, \dots, \lambda_k</span>. In the coordinates that <span class="math inline">s</span> rescales, this matrix gives the posterior the variance <span class="math inline">\lambda_j</span> along column <span class="math inline">j</span> of <span class="math inline">U</span> and the variance <span class="math inline">1</span> in every other direction. An eigenvalue above <span class="math inline">1</span> is a direction in which the posterior is wider than the scales <span class="math inline">s</span> say, and an eigenvalue below <span class="math inline">1</span> is a direction in which it is narrower. Two options control the correction:</p>
+<ul>
+<li><code>max_rank</code> is the number of directions <span class="math inline">k</span>. The default is <span class="math inline">10</span>, which gives <span class="math inline">d (k + 1) + k = 1{,}154</span> numbers.</li>
+<li><code>cutoff</code> is the smallest correction that the adaptation keeps. With the default of <span class="math inline">2</span>, an eigenvalue between <span class="math inline">1/2</span> and <span class="math inline">2</span> is set to <span class="math inline">1</span>, so its direction gets no correction.</li>
+</ul>
+<p>The low-rank adaptation also differs in the information that it uses. The diagonal and the dense adaptation use the warmup draws alone. The low-rank adaptation uses the draws and the gradient of the log density at each draw, which NUTS computes in any case. It chooses <span class="math inline">s</span>, <span class="math inline">U</span> and <span class="math inline">\Lambda</span> to minimize the <strong>Fisher divergence</strong>: the mean squared difference between the gradient of the log density of the transformed posterior and that of a standard normal distribution. Seyboldt, Carlson and Carpenter (2026) derive the estimator. For the scale of parameter <span class="math inline">m</span> the result is</p>
+<p><span class="math display">s_m = \left(\frac{\text{Var}[\theta_m]}{\text{Var}[g_m]}\right)^{1/4}</span></p>
+<p>Here <span class="math inline">\theta_m</span> is parameter <span class="math inline">m</span> on the unconstrained scale that NUTS uses, <span class="math inline">g_m</span> is the derivative of the log density with respect to <span class="math inline">\theta_m</span>, and the two variances are over the warmup draws. For a normal posterior, <span class="math inline">1 / \text{Var}[g_m]</span> is the variance of <span class="math inline">\theta_m</span> when all other parameters are fixed. So <span class="math inline">s_m</span> lies between two standard deviations of <span class="math inline">\theta_m</span>: the one in the posterior, and the smaller one when all other parameters are fixed.</p>
+<p>In BlackRo the three adaptations are three ways to build the kernel:</p>
+<ul>
+<li><code>blackro.nuts(model)</code> uses the diagonal adaptation.</li>
+<li>The options of the default adaptation are keywords of <a href="../../reference/mcmc.nuts.html#blackro.mcmc.nuts" class="gdls-link gdls-code">blackro.nuts</a>, so <code>is_mass_matrix_diagonal=False</code> gives the dense adaptation.</li>
+<li>Any other adaptation is the argument <code>adaptation</code>: a function that takes the log density and returns a BlackJAX adaptation. BlackRo calls it with the log density of the model.</li>
+</ul>
+<p>Every adaptation estimates the mass matrix in <strong>windows</strong>, which are blocks of consecutive warmup draws. Each window starts a new estimate, so the final mass matrix comes from the draws of the last window alone. The default is the schedule of Stan, which changes only the step size during the first <span class="math inline">75</span> steps and then estimates the mass matrix in windows that double in length. We give the low-rank adaptation the schedule of nutpie, <code>build_growing_window_schedule</code>. It estimates the mass matrix from the first draws: at first in windows of <span class="math inline">10</span> draws, and then in windows that start at <span class="math inline">80</span> draws and grow by a factor of <span class="math inline">1.5</span>.</p>
+<div id="36e5fd2d" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:12.920914Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:12.920726Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:12.924023Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:12.922912Z&quot;}}" data-execution_count="5">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>low_rank_adaptation <span class="op">=</span> partial(</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    blackjax.window_adaptation_low_rank,</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    blackjax.nuts,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    schedule_fn<span class="op">=</span>build_growing_window_schedule,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Keywords of `blackro.nuts` for each adaptation</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>adaptations <span class="op">=</span> {</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"diagonal"</span>: {},</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"dense"</span>: {<span class="st">"is_mass_matrix_diagonal"</span>: <span class="va">False</span>},</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"low-rank"</span>: {<span class="st">"adaptation"</span>: low_rank_adaptation},</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</section>
+<section id="fit" class="level1">
+<h1>Fit</h1>
+<p>The model function has no argument for the outcome. The <code>condition</code> handler of NumPyro fixes its site <code>obs</code> at the simulated outcome of <em>Data</em>, and we give the conditioned model to <a href="../../reference/mcmc.nuts.html#blackro.mcmc.nuts" class="gdls-link gdls-code">blackro.nuts</a>.</p>
+<p>We fit the model six times: with each of the three adaptations, and with a warmup of <span class="math inline">300</span> and of <span class="math inline">1{,}000</span> steps. <code>num_warmup</code> is the budget of the adaptation, so the two values show how many draws each adaptation needs. The budget of <span class="math inline">1{,}000</span> steps is the default of Stan. With <span class="math inline">300</span> steps the last window of the schedule of Stan has <span class="math inline">100</span> draws, which is about the number of parameters. Every fit has <span class="math inline">4</span> chains and <span class="math inline">1{,}000</span> draws per chain.</p>
+<p>The extra field <a href="../../reference/mcmc.KernelState.html#blackro.mcmc.KernelState.num_steps" class="gdls-link gdls-code">num_steps</a> is the number of leapfrog steps of each draw. A leapfrog step is one step of the path that NUTS simulates, and it costs one gradient of the log density, which is the main cost of NUTS.</p>
+<p>We also measure the time of each fit with a clock around <code>mcmc.run</code>. With parallel chains <code>run</code> returns before the chains end, so we stop the clock only after <code>jax.block_until_ready</code> has waited for the draws.</p>
+<div id="33e6baa8" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:12.926539Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:12.926415Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:46.647334Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:46.645996Z&quot;}}" data-execution_count="6">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Model with the site `obs` fixed at the simulated outcome</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>conditioned_model <span class="op">=</span> condition(model, data<span class="op">=</span>{<span class="st">"obs"</span>: y})</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>model_args <span class="op">=</span> (store_idx, product_idx, n_stores, n_products)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>fits <span class="op">=</span> {}</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>seconds <span class="op">=</span> {}</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> num_warmup <span class="kw">in</span> (<span class="dv">300</span>, <span class="dv">1_000</span>):</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name, options <span class="kw">in</span> adaptations.items():</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        mcmc <span class="op">=</span> MCMC(</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>            blackro.nuts(conditioned_model, <span class="op">**</span>options),</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            num_warmup<span class="op">=</span>num_warmup,</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>            num_samples<span class="op">=</span><span class="dv">1_000</span>,</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>            num_chains<span class="op">=</span><span class="dv">4</span>,</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>            progress_bar<span class="op">=</span><span class="va">False</span>,</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>        rng_key, rng_subkey <span class="op">=</span> random.split(rng_key)</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        start <span class="op">=</span> time.perf_counter()</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        mcmc.run(rng_subkey, <span class="op">*</span>model_args, extra_fields<span class="op">=</span>(<span class="st">"num_steps"</span>,))</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        jax.block_until_ready(mcmc.get_samples())</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        seconds[name, num_warmup] <span class="op">=</span> time.perf_counter() <span class="op">-</span> start</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>        fits[name, num_warmup] <span class="op">=</span> mcmc</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>idatas <span class="op">=</span> {</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    key: az.from_numpyro(mcmc, dims<span class="op">=</span>{<span class="st">"a"</span>: [<span class="st">"store"</span>], <span class="st">"b"</span>: [<span class="st">"product"</span>]})</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> key, mcmc <span class="kw">in</span> fits.items()</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+</div>
+</section>
+<section id="convergence" class="level1">
+<h1>Convergence</h1>
+<p>We first check the three fits with <span class="math inline">1{,}000</span> warmup steps. For each fit we compute four numbers over all <span class="math inline">104</span> parameters:</p>
+<ul>
+<li>the number of divergent transitions, which are steps where the simulation of NUTS failed</li>
+<li>the largest <span class="math inline">\hat{R}</span>, which compares the chains: a value below <span class="math inline">1.01</span> means that they agree</li>
+<li>the smallest bulk effective sample size (ESS), which is the number of independent draws with the same information about the center of the posterior</li>
+<li>the average number of leapfrog steps per draw</li>
+</ul>
+<p>The next figure shows the trace of the intercept <span class="math inline">\mu</span> for the three fits, with one color per chain. The title of each panel gives the adaptation on the left and the four numbers on the right.</p>
+<div id="086d4f06" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:46.651358Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:46.651136Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:49.233272Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:49.231810Z&quot;}}" data-execution_count="7">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> diagnose(idata: xr.DataTree) <span class="op">-&gt;</span> <span class="bu">dict</span>[<span class="bu">str</span>, <span class="bu">float</span>]:</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Compute the convergence and the efficiency of a fit over all parameters."""</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    summary <span class="op">=</span> az.summary(idata, kind<span class="op">=</span><span class="st">"diagnostics"</span>, round_to<span class="op">=</span><span class="st">"none"</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    n_steps <span class="op">=</span> idata[<span class="st">"sample_stats"</span>][<span class="st">"n_steps"</span>]</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"divergences"</span>: <span class="bu">int</span>(idata[<span class="st">"sample_stats"</span>][<span class="st">"diverging"</span>].<span class="bu">sum</span>()),</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"r_hat"</span>: <span class="bu">float</span>(summary[<span class="st">"r_hat"</span>].<span class="bu">max</span>()),</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>        <span class="st">"ess"</span>: <span class="bu">float</span>(summary[<span class="st">"ess_bulk"</span>].<span class="bu">min</span>()),</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>        <span class="st">"steps_per_draw"</span>: <span class="bu">float</span>(n_steps.mean()),</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>        <span class="st">"ess_per_gradient"</span>: <span class="bu">float</span>(summary[<span class="st">"ess_bulk"</span>].<span class="bu">min</span>() <span class="op">/</span> n_steps.<span class="bu">sum</span>()),</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>diagnostics <span class="op">=</span> {key: diagnose(idata) <span class="cf">for</span> key, idata <span class="kw">in</span> idatas.items()}</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>fig, axes <span class="op">=</span> plt.subplots(nrows<span class="op">=</span><span class="dv">3</span>, figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">9</span>), sharex<span class="op">=</span><span class="va">True</span>, sharey<span class="op">=</span><span class="va">True</span>, layout<span class="op">=</span><span class="st">"constrained"</span>)</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> ax, name <span class="kw">in</span> <span class="bu">zip</span>(axes, adaptations, strict<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    numbers <span class="op">=</span> diagnostics[name, <span class="dv">1_000</span>]</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="co"># (n_draws, n_chains), so that every chain is one line</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    ax.plot(idatas[name, <span class="dv">1_000</span>][<span class="st">"posterior"</span>][<span class="st">"mu"</span>].to_numpy().T, linewidth<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>    ax.<span class="bu">set</span>(ylabel<span class="op">=</span><span class="vs">r"</span><span class="dv">$\m</span><span class="vs">u</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    ax.set_title(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">.</span>capitalize()<span class="sc">}</span><span class="ss"> adaptation"</span>, loc<span class="op">=</span><span class="st">"left"</span>, fontsize<span class="op">=</span><span class="dv">12</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    ax.set_title(</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>numbers[<span class="st">'divergences'</span>]<span class="sc">}</span><span class="ss"> divergences, largest r_hat </span><span class="sc">{</span>numbers[<span class="st">'r_hat'</span>]<span class="sc">:.3f}</span><span class="ss">, "</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"smallest bulk ESS </span><span class="sc">{</span>numbers[<span class="st">'ess'</span>]<span class="sc">:,.0f}</span><span class="ss">, "</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>        <span class="ss">f"</span><span class="sc">{</span>numbers[<span class="st">'steps_per_draw'</span>]<span class="sc">:.1f}</span><span class="ss"> leapfrog steps per draw"</span>,</span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>        loc<span class="op">=</span><span class="st">"right"</span>,</span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>        fontsize<span class="op">=</span><span class="dv">12</span>,</span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>axes[<span class="op">-</span><span class="dv">1</span>].<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"draw"</span>)</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>fig.suptitle(<span class="vs">r"Trace of the intercept </span><span class="dv">$\m</span><span class="vs">u</span><span class="dv">$</span><span class="vs"> after 1,000 warmup steps"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-8-output-1.png" width="1211" height="911" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>No fit has a divergence, but the three traces differ:</p>
+<ul>
+<li>With the diagonal adaptation the chains drift slowly, and a chain stays above or below the others for a hundred draws or more. The largest <span class="math inline">\hat{R}</span> is <span class="math inline">1.061</span>. The smallest bulk ESS is <span class="math inline">53</span>, so for the worst parameter the <span class="math inline">4{,}000</span> draws hold the information of <span class="math inline">53</span> independent ones. A draw costs <span class="math inline">31.1</span> leapfrog steps.</li>
+<li>With the dense adaptation the four chains overlap from the first draw. The largest <span class="math inline">\hat{R}</span> is <span class="math inline">1.003</span>. The smallest bulk ESS is <span class="math inline">5{,}302</span>, which is above the number of draws: this occurs when consecutive draws of NUTS are negatively correlated. A draw costs <span class="math inline">14.8</span> leapfrog steps.</li>
+<li>With the low-rank adaptation the chains overlap too. The largest <span class="math inline">\hat{R}</span> is <span class="math inline">1.002</span>. The smallest bulk ESS is <span class="math inline">1{,}583</span>. A draw costs <span class="math inline">10.3</span> leapfrog steps.</li>
+</ul>
+<p>The dense and the low-rank fit have converged, and the diagonal fit has not. Its trace shows the problem of <em>Why the posterior is correlated</em>: the mass matrix does not represent the wide directions, so NUTS takes many small steps and <span class="math inline">\mu</span> still moves slowly.</p>
+</section>
+<section id="efficiency" class="level1">
+<h1>Efficiency</h1>
+<p>We measure the efficiency of a fit as the <strong>effective sample size per gradient evaluation</strong>: the smallest bulk ESS over all parameters, divided by the number of leapfrog steps of the <span class="math inline">4{,}000</span> draws. It is the number of independent draws that one gradient gives, for the parameter that mixes worst.</p>
+<p>The number covers the sampling phase only, because the kernel does not return the leapfrog steps of the warmup. So it measures the quality of the tuned mass matrix, and not the total cost of a fit, which is the subject of <em>Fitting time</em> below. The Sampling Book counts the warmup steps too, and it uses the mean ESS, so its numbers do not compare with ours.</p>
+<p>The next figure shows the efficiency of the six fits on a logarithmic axis. On this axis one grid line is a factor of ten, and the length of a bar is not proportional to its value. The label of each bar gives its value, the largest <span class="math inline">\hat{R}</span> of the fit and the average number of leapfrog steps per draw.</p>
+<div id="dfd0eac2" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:49.241678Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:49.241288Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:49.784629Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:49.782636Z&quot;}}" data-tags="[&quot;thumbnail&quot;]" data-execution_count="8">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_fits(</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    ax: plt.Axes, values: <span class="bu">dict</span>[<span class="bu">tuple</span>[<span class="bu">str</span>, <span class="bu">int</span>], <span class="bu">float</span>], labels: <span class="bu">dict</span>[<span class="bu">tuple</span>[<span class="bu">str</span>, <span class="bu">int</span>], <span class="bu">str</span>]</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>) <span class="op">-&gt;</span> <span class="va">None</span>:</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Draw one bar per fit, grouped by adaptation, with one color per warmup budget."""</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    positions <span class="op">=</span> np.arange(<span class="bu">len</span>(adaptations))</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> offset, num_warmup <span class="kw">in</span> <span class="bu">zip</span>((<span class="op">-</span><span class="fl">0.2</span>, <span class="fl">0.2</span>), (<span class="dv">300</span>, <span class="dv">1_000</span>), strict<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>        bars <span class="op">=</span> ax.barh(</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>            positions <span class="op">+</span> offset,</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>            [values[name, num_warmup] <span class="cf">for</span> name <span class="kw">in</span> adaptations],</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>            height<span class="op">=</span><span class="fl">0.38</span>,</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>            label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>num_warmup<span class="sc">:,}</span><span class="ss"> warmup steps"</span>,</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        ax.bar_label(bars, labels<span class="op">=</span>[labels[name, num_warmup] <span class="cf">for</span> name <span class="kw">in</span> adaptations], padding<span class="op">=</span><span class="dv">4</span>)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    ax.set_yticks(positions, <span class="bu">list</span>(adaptations))</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    ax.invert_yaxis()</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>))</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>efficiency <span class="op">=</span> {key: numbers[<span class="st">"ess_per_gradient"</span>] <span class="cf">for</span> key, numbers <span class="kw">in</span> diagnostics.items()}</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>efficiency_labels <span class="op">=</span> {</span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a>    key: <span class="ss">f"</span><span class="sc">{</span>numbers[<span class="st">'ess_per_gradient'</span>]<span class="sc">:.2g}</span><span class="ss"> (r_hat </span><span class="sc">{</span>numbers[<span class="st">'r_hat'</span>]<span class="sc">:.2f}</span><span class="ss">, "</span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"</span><span class="sc">{</span>numbers[<span class="st">'steps_per_draw'</span>]<span class="sc">:.0f}</span><span class="ss"> steps per draw)"</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> key, numbers <span class="kw">in</span> diagnostics.items()</span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a>plot_fits(ax, efficiency, efficiency_labels)</span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>ax.set_xscale(<span class="st">"log"</span>)</span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a><span class="co"># One decade left of the shortest bar, and two decades right of the longest one for its label</span></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="bu">min</span>(efficiency.values()) <span class="op">/</span> <span class="dv">10</span>, <span class="dv">100</span> <span class="op">*</span> <span class="bu">max</span>(efficiency.values()))</span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"smallest bulk ESS per gradient evaluation of the sampling phase (log scale)"</span>)</span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Efficiency of NUTS with three mass matrix adaptations"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-9-output-1.png" width="1211" height="611" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The diagonal adaptation is far below the other two, and the order of the dense and the low-rank adaptation depends on the warmup budget:</p>
+<ul>
+<li>The diagonal adaptation gives <span class="math inline">0.00014</span> effective draws per gradient with <span class="math inline">300</span> warmup steps and <span class="math inline">0.00042</span> with <span class="math inline">1{,}000</span>. The largest <span class="math inline">\hat{R}</span> of the two fits is <span class="math inline">1.12</span> and <span class="math inline">1.06</span>, so the two values are rough estimates. They are about two orders of magnitude below the values of the low-rank adaptation. A longer warmup does not repair this, because no diagonal matrix represents a correlation.</li>
+<li>The dense adaptation depends on the budget. With <span class="math inline">300</span> warmup steps it gives <span class="math inline">0.009</span>, and a draw costs <span class="math inline">96</span> leapfrog steps. With <span class="math inline">1{,}000</span> warmup steps it gives <span class="math inline">0.089</span>, the best value of the six fits, and a draw costs <span class="math inline">15</span> leapfrog steps.</li>
+<li>The low-rank adaptation gives <span class="math inline">0.023</span> with <span class="math inline">300</span> warmup steps and <span class="math inline">0.039</span> with <span class="math inline">1{,}000</span>, and a draw costs <span class="math inline">13</span> and <span class="math inline">10</span> leapfrog steps. With the short warmup it is <span class="math inline">2.6</span> times as efficient as the dense adaptation. With the long warmup the dense adaptation is <span class="math inline">2.3</span> times as efficient in the sampling phase.</li>
+</ul>
+<p>The number of draws in the last window explains the dense result. With <span class="math inline">300</span> warmup steps this window has <span class="math inline">100</span> draws for <span class="math inline">104</span> parameters. A covariance matrix from fewer draws than parameters has directions without variance. The adaptation shrinks the estimate toward a small multiple of the identity matrix, and only this regularization makes it usable. With <span class="math inline">1{,}000</span> warmup steps the last window has <span class="math inline">500</span> draws, which is enough for this model.</p>
+<p>The low-rank adaptation looks for ten directions only and has the gradient at every draw, so the short warmup costs it less: its efficiency falls by a factor of <span class="math inline">1.7</span>, and the efficiency of the dense adaptation falls by a factor of <span class="math inline">10</span>. Its last window has <span class="math inline">165</span> draws with the short warmup and <span class="math inline">350</span> draws with the long one.</p>
+<section id="fitting-time" class="level2">
+<h2 class="anchored" data-anchor-id="fitting-time">Fitting time</h2>
+<p>The efficiency leaves out two costs: the gradients of the warmup, and the work that the sampler does with the mass matrix in every draw and in every leapfrog step. The time of a fit contains both. It is the time from the call of <code>mcmc.run</code> until the draws are ready, on the computer that ran this notebook, and it covers the compilation, the warmup and the sampling. The next figure shows the time of the six fits, with the seconds as the label of each bar.</p>
+<div id="ca44abd1" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:49.788708Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:49.788283Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:50.027888Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:50.024699Z&quot;}}" data-execution_count="9">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>plot_fits(ax, seconds, {key: <span class="ss">f"</span><span class="sc">{</span>value<span class="sc">:.1f}</span><span class="ss"> s"</span> <span class="cf">for</span> key, value <span class="kw">in</span> seconds.items()})</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Room for the label of the longest bar</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(right<span class="op">=</span><span class="fl">1.1</span> <span class="op">*</span> <span class="bu">max</span>(seconds.values()))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"time of the fit (seconds)"</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Time of the six fits"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-10-output-1.png" width="1211" height="611" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The two dense fits take the longest: <span class="math inline">10.0</span> seconds with <span class="math inline">300</span> warmup steps and <span class="math inline">5.6</span> seconds with <span class="math inline">1{,}000</span>. The diagonal and the low-rank fits take between <span class="math inline">3.5</span> and <span class="math inline">5.3</span> seconds each. The order of these four times changes from one execution of this notebook to the next, so we do not rank them. The diagonal fits use more than three times as many leapfrog steps per draw as the low-rank fits (<span class="math inline">48</span> against <span class="math inline">13</span>, and <span class="math inline">31</span> against <span class="math inline">10</span>), and they do not take three times as long: the times are <span class="math inline">4.1</span> against <span class="math inline">4.6</span> seconds, and <span class="math inline">5.3</span> against <span class="math inline">3.5</span> seconds. So a large part of these four times is a cost that does not depend on the number of leapfrog steps, such as the compilation.</p>
+<p>The next figure puts the two measures together, with one point per fit. The horizontal axis is the time of the fit, and the vertical axis is the efficiency, on a logarithmic axis as before. The color is the warmup budget, as in the two figures above, and the label of each point is the adaptation. A fit in the upper left corner is fast and efficient.</p>
+<div id="e230ad95" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:50.032314Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:50.031511Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:50.543087Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:50.541178Z&quot;}}" data-execution_count="10">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> color, num_warmup <span class="kw">in</span> <span class="bu">zip</span>((<span class="st">"C0"</span>, <span class="st">"C1"</span>), (<span class="dv">300</span>, <span class="dv">1_000</span>), strict<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    ax.scatter(</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        [seconds[name, num_warmup] <span class="cf">for</span> name <span class="kw">in</span> adaptations],</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>        [efficiency[name, num_warmup] <span class="cf">for</span> name <span class="kw">in</span> adaptations],</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>color,</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        s<span class="op">=</span><span class="dv">150</span>,</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>num_warmup<span class="sc">:,}</span><span class="ss"> warmup steps"</span>,</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name <span class="kw">in</span> adaptations:</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>        ax.annotate(</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>            name,</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>            (seconds[name, num_warmup], efficiency[name, num_warmup]),</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>            xytext<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">0</span>),</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>            textcoords<span class="op">=</span><span class="st">"offset points"</span>,</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>            va<span class="op">=</span><span class="st">"center"</span>,</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>ax.set_yscale(<span class="st">"log"</span>)</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a><span class="co"># Room for the label of the point with the longest time</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(right<span class="op">=</span><span class="fl">1.1</span> <span class="op">*</span> <span class="bu">max</span>(seconds.values()))</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"time of the fit (seconds)"</span>, ylabel<span class="op">=</span><span class="st">"ESS per gradient evaluation (log scale)"</span>)</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>))</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Efficiency against the time of the six fits"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-11-output-1.png" width="1211" height="611" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Only the low-rank adaptation gives a fit that is fast and efficient with both warmup budgets:</p>
+<ul>
+<li>The two diagonal fits are at the bottom of the figure. They take <span class="math inline">4.1</span> and <span class="math inline">5.3</span> seconds, and their efficiency is about two orders of magnitude below that of the low-rank fits.</li>
+<li>The dense fit with <span class="math inline">300</span> warmup steps is the point at the far right, at <span class="math inline">10.0</span> seconds, and it is below both low-rank fits. It is the slowest fit because each of its draws costs <span class="math inline">96</span> leapfrog steps. For the dense adaptation the longer warmup gives the shorter fit.</li>
+<li>The dense fit with <span class="math inline">1{,}000</span> warmup steps is the highest point, and it is to the right of both low-rank fits. The efficiency counts the gradients of the sampling phase only. The time also contains the warmup, where the mass matrix is not yet tuned, and the work with the dense matrix in every draw and in every leapfrog step. The longer fit also gives more information: its <span class="math inline">4{,}000</span> draws have a smallest bulk ESS of <span class="math inline">5{,}302</span>, against <span class="math inline">1{,}583</span> for the low-rank fit in <em>Convergence</em>.</li>
+<li>The two low-rank fits are in the upper left part of the figure. They take <span class="math inline">4.6</span> and <span class="math inline">3.5</span> seconds, and their efficiency is <span class="math inline">0.023</span> and <span class="math inline">0.039</span>.</li>
+</ul>
+<p>The next two sections show the reason for these differences, first in the posterior draws and then in the tuned mass matrix.</p>
+</section>
+</section>
+<section id="the-level-moves-in-the-posterior-draws" class="level1">
+<h1>The level moves in the posterior draws</h1>
+<p>The section <em>Why the posterior is correlated</em> predicts that <span class="math inline">\mu</span> and the effects move against each other. We check this in the draws of the low-rank fit with <span class="math inline">1{,}000</span> warmup steps. The next figure shows <span class="math inline">\mu</span> against <span class="math inline">\bar{a} + \bar{b}</span>, the sum of the mean store effect and the mean product effect, with one point per draw. The title gives the correlation of the two, the label of the horizontal axis gives the standard deviation of <span class="math inline">\mu</span>, and the text in the figure gives the standard deviation of the sum <span class="math inline">\mu + \bar{a} + \bar{b}</span>.</p>
+<div id="61cebf44" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:50.545804Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:50.545544Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:50.892139Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:50.890740Z&quot;}}" data-execution_count="11">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>posterior <span class="op">=</span> idatas[<span class="st">"low-rank"</span>, <span class="dv">1_000</span>][<span class="st">"posterior"</span>]</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>mu_draws <span class="op">=</span> posterior[<span class="st">"mu"</span>].to_numpy().ravel()</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Mean store effect plus mean product effect of every draw, (n_chains * n_draws,)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>mean_effects <span class="op">=</span> (posterior[<span class="st">"a"</span>].mean(<span class="st">"store"</span>) <span class="op">+</span> posterior[<span class="st">"b"</span>].mean(<span class="st">"product"</span>)).to_numpy().ravel()</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>correlation <span class="op">=</span> np.corrcoef(mu_draws, mean_effects)[<span class="dv">0</span>, <span class="dv">1</span>]</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots()</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>ax.scatter(mu_draws, mean_effects, color<span class="op">=</span><span class="st">"C0"</span>, alpha<span class="op">=</span><span class="fl">0.2</span>, s<span class="op">=</span><span class="dv">8</span>)</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>ax.text(</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.05</span>,</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.05</span>,</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="vs">rf"sd of </span><span class="dv">$\m</span><span class="vs">u </span><span class="op">+</span><span class="vs"> </span><span class="dv">\b</span><span class="vs">ar</span><span class="ch">{{</span><span class="vs">a</span><span class="ch">}}</span><span class="vs"> </span><span class="op">+</span><span class="vs"> </span><span class="dv">\b</span><span class="vs">ar</span><span class="ch">{{</span><span class="vs">b</span><span class="ch">}}</span><span class="dv">$</span><span class="vs">: </span><span class="sc">{</span>(mu_draws <span class="op">+</span> mean_effects)<span class="sc">.</span>std()<span class="sc">:.4f}</span><span class="vs">"</span>,</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>    transform<span class="op">=</span>ax.transAxes,</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="vs">rf"</span><span class="dv">$\m</span><span class="vs">u</span><span class="dv">$</span><span class="vs"> </span><span class="kw">(</span><span class="vs">sd </span><span class="sc">{</span>mu_draws<span class="sc">.</span>std()<span class="sc">:.3f}</span><span class="kw">)</span><span class="vs">"</span>, ylabel<span class="op">=</span><span class="vs">r"</span><span class="dv">$\b</span><span class="vs">ar{a} </span><span class="op">+</span><span class="vs"> </span><span class="dv">\b</span><span class="vs">ar{b}</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>ax.set_title(</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="ss">f"Posterior draws of the low-rank fit (correlation </span><span class="sc">{</span>correlation<span class="sc">:.4f}</span><span class="ss">)"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>)<span class="op">;</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-12-output-1.png" width="1011" height="611" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The points lie on a line. The intercept <span class="math inline">\mu</span> has a posterior standard deviation of <span class="math inline">0.191</span>, and its correlation with <span class="math inline">\bar{a} + \bar{b}</span> is <span class="math inline">-0.9986</span>. The sum <span class="math inline">\mu + \bar{a} + \bar{b}</span> has a standard deviation of <span class="math inline">0.0101</span>, which is <span class="math inline">19</span> times smaller. The data fix the overall level, and they do not fix how it splits into <span class="math inline">\mu</span> and the two mean effects. A diagonal mass matrix has one scale for <span class="math inline">\mu</span> and one for each effect, so it cannot represent this line.</p>
+</section>
+<section id="the-tuned-mass-matrix" class="level1">
+<h1>The tuned mass matrix</h1>
+<p>The kernel keeps the tuned parameters of each chain in its state, so <code>mcmc.last_state.parameters</code> holds the tuned mass matrix. For the low-rank adaptation it has the three parts of the formula in <em>Three adaptations</em>: <code>sigma</code> is the vector of scales <span class="math inline">s</span>, <code>U</code> is the matrix of directions, and <code>lam</code> holds the eigenvalues <span class="math inline">\lambda_j</span>.</p>
+<p>The adaptation must find wide and narrow directions that consist of the three level moves. We check this with one number per direction, the <strong>share of the level moves</strong>. A column of <span class="math inline">U</span> is a direction in the rescaled coordinates, so we multiply it by <span class="math inline">s</span> to get the direction in the parameters. The share is the squared length of the part of this direction that the three level moves explain, divided by its total squared length. It is <span class="math inline">1</span> for a direction that consists only of level moves and <span class="math inline">0</span> for a direction that has none.</p>
+<p>BlackJAX flattens the parameters to one vector with <code>ravel_pytree</code>. We use the same function to find the three level moves in this vector.</p>
+<div id="c45817f4" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:50.895828Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:50.895527Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:51.324453Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:51.322900Z&quot;}}" data-execution_count="12">
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>low_rank_state <span class="op">=</span> fits[<span class="st">"low-rank"</span>, <span class="dv">1_000</span>].last_state</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>metric <span class="op">=</span> low_rank_state.parameters[<span class="st">"inverse_mass_matrix"</span>]</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Position of one chain with all parameters at zero</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>zeros <span class="op">=</span> jax.tree.<span class="bu">map</span>(<span class="kw">lambda</span> leaf: jnp.zeros_like(leaf[<span class="dv">0</span>]), low_rank_state.z)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Unit vectors of the three level moves, (3, d)</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>level_moves <span class="op">=</span> jnp.stack(</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    [ravel_pytree({<span class="op">**</span>zeros, name: jnp.ones_like(zeros[name])})[<span class="dv">0</span>] <span class="cf">for</span> name <span class="kw">in</span> (<span class="st">"mu"</span>, <span class="st">"a"</span>, <span class="st">"b"</span>)]</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>level_moves <span class="op">=</span> level_moves <span class="op">/</span> jnp.linalg.norm(level_moves, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Unit directions of the correction in the parameters, (n_chains, d, max_rank)</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>directions <span class="op">=</span> metric.sigma[:, :, <span class="va">None</span>] <span class="op">*</span> metric.U</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>directions <span class="op">=</span> directions <span class="op">/</span> jnp.linalg.norm(directions, axis<span class="op">=</span><span class="dv">1</span>, keepdims<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a><span class="co"># Share of the level moves in each direction, (n_chains, max_rank)</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> (jnp.einsum(<span class="st">"md,cdk-&gt;cmk"</span>, level_moves, directions) <span class="op">**</span> <span class="dv">2</span>).<span class="bu">sum</span>(axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Sort the eigenvalues of each chain in decreasing order, and the shares with them</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>order <span class="op">=</span> jnp.argsort(<span class="op">-</span>metric.lam, axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>eigenvalues <span class="op">=</span> np.take_along_axis(np.asarray(metric.lam), np.asarray(order), axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>share <span class="op">=</span> np.take_along_axis(np.asarray(share), np.asarray(order), axis<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>rank <span class="op">=</span> np.broadcast_to(np.arange(<span class="dv">1</span>, eigenvalues.shape[<span class="dv">1</span>] <span class="op">+</span> <span class="dv">1</span>), eigenvalues.shape)</span></code></pre></div>
+</div>
+<p>The next figure shows the ten eigenvalues of each of the four chains, in decreasing order, with the band between <span class="math inline">1/2</span> and <span class="math inline">2</span> that gets no correction. The color separates three groups: the wide directions with a share of the level moves above <span class="math inline">0.5</span>, the narrow directions with a share above <span class="math inline">0.5</span>, and all other directions. The legend gives the range of the eigenvalues and of the share in each group.</p>
+<div id="ee01a57e" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-26T17:37:51.327888Z&quot;,&quot;iopub.status.busy&quot;:&quot;2026-12-26T17:37:51.327658Z&quot;,&quot;iopub.status.idle&quot;:&quot;2026-12-26T17:37:51.748411Z&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-26T17:37:51.747189Z&quot;}}" data-execution_count="13">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>is_level_move <span class="op">=</span> share <span class="op">&gt;</span> <span class="fl">0.5</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>is_wide <span class="op">=</span> eigenvalues <span class="op">&gt;</span> <span class="fl">1.0</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">12</span>, <span class="dv">6</span>))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>ax.axhspan(<span class="fl">0.5</span>, <span class="fl">2.0</span>, color<span class="op">=</span><span class="st">"black"</span>, alpha<span class="op">=</span><span class="fl">0.15</span>, label<span class="op">=</span><span class="st">"no correction (1/2 to 2)"</span>)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> group, color, label <span class="kw">in</span> (</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    (is_level_move <span class="op">&amp;</span> is_wide, <span class="st">"C1"</span>, <span class="st">"wide level moves"</span>),</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    (is_level_move <span class="op">&amp;</span> <span class="op">~</span>is_wide, <span class="st">"C2"</span>, <span class="st">"narrow level move"</span>),</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    (<span class="op">~</span>is_level_move, <span class="st">"C0"</span>, <span class="st">"other directions"</span>),</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>):</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>    values, shares <span class="op">=</span> eigenvalues[group], share[group]</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>    ax.scatter(</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>        rank[group],</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>        values,</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>        color<span class="op">=</span>color,</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>        label<span class="op">=</span>(</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a>            <span class="vs">rf"</span><span class="sc">{</span>label<span class="sc">}</span><span class="vs">: </span><span class="dv">$</span><span class="er">\</span><span class="vs">lambda</span><span class="dv">$</span><span class="vs"> </span><span class="sc">{</span>values<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.2f}</span><span class="vs"> to </span><span class="sc">{</span>values<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="vs">,"</span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>            <span class="ss">f"</span><span class="ch">\n</span><span class="ss">share </span><span class="sc">{</span>shares<span class="sc">.</span><span class="bu">min</span>()<span class="sc">:.2f}</span><span class="ss"> to </span><span class="sc">{</span>shares<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:.2f}</span><span class="ss">"</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>        ),</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>ax.set_yscale(<span class="st">"log"</span>)</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>ax.set_xticks(rank[<span class="dv">0</span>])</span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>ax.<span class="bu">set</span>(xlabel<span class="op">=</span><span class="st">"eigenvalue, in decreasing order"</span>, ylabel<span class="op">=</span><span class="vs">r"</span><span class="dv">$</span><span class="er">\</span><span class="vs">lambda</span><span class="dv">$</span><span class="vs">"</span>)</span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>ax.legend(loc<span class="op">=</span><span class="st">"upper left"</span>, bbox_to_anchor<span class="op">=</span>(<span class="fl">1.01</span>, <span class="fl">1.0</span>))</span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a>ax.set_title(<span class="st">"Eigenvalues of the low-rank correction, four chains"</span>, fontweight<span class="op">=</span><span class="st">"bold"</span>)<span class="op">;</span></span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="low_rank_adaptation_files/figure-html/_src-low_rank_adaptation-cell-14-output-1.png" width="1211" height="611" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The adaptation found the directions of the level moves, and the four chains agree:</p>
+<ul>
+<li>Two eigenvalues are far above the band, between <span class="math inline">56</span> and <span class="math inline">77</span>. Their directions are the two wide ones. They consist of level moves only: the share is <span class="math inline">1.00</span>.</li>
+<li>One eigenvalue is far below the band, between <span class="math inline">0.05</span> and <span class="math inline">0.07</span>. Its direction is the narrow one of the overall level, with a share of <span class="math inline">0.91</span> to <span class="math inline">0.93</span>.</li>
+<li>The other seven eigenvalues are between <span class="math inline">0.39</span> and <span class="math inline">0.49</span>, just below the band, and their directions have a share of <span class="math inline">0.00</span>. They are not special directions. The scale <span class="math inline">s_m</span> of an effect lies between its posterior standard deviation, which the level moves make large, and its standard deviation when all other parameters are fixed. So the posterior is narrower than <span class="math inline">s</span> says in the directions without level moves, and the adaptation uses its seven free directions for seven of them.</li>
+</ul>
+<p>A diagonal matrix cannot represent the two wide directions and the narrow one. This is the reason for the result of <em>Convergence</em>.</p>
+</section>
+<section id="cost-of-the-dense-adaptation-for-large-models" class="level1">
+<h1>Cost of the dense adaptation for large models</h1>
+<p>The model of this notebook has <span class="math inline">d = 104</span> parameters. At this size the dense adaptation is affordable, and after <span class="math inline">1{,}000</span> warmup steps it gave the best sampler. With more parameters its cost grows faster than the cost of the low-rank adaptation with <span class="math inline">k</span> directions, in four ways:</p>
+<ul>
+<li><strong>Memory</strong>: the dense matrix has <span class="math inline">d^2</span> entries, and the low-rank matrix has <span class="math inline">d (k + 1) + k</span> numbers. For <span class="math inline">d = 10{,}000</span> and <span class="math inline">k = 10</span> this is <span class="math inline">10^8</span> entries against <span class="math inline">110{,}010</span> numbers. In double precision one copy of the dense matrix takes <span class="math inline">0.8</span> GB, and BlackJAX keeps several copies for each chain during the warmup. The low-rank adaptation also keeps the draws and the gradients of one window, which are a few hundred vectors of length <span class="math inline">d</span>.</li>
+<li><strong>Leapfrog steps</strong>: every leapfrog step multiplies <span class="math inline">M^{-1}</span> by the momentum. This costs <span class="math inline">d^2</span> operations with the dense matrix and about <span class="math inline">d k</span> operations with the low-rank matrix.</li>
+<li><strong>Momentum</strong>: to draw the momentum from <span class="math inline">\text{Normal}(0, M)</span>, the sampler needs a triangular matrix <span class="math inline">L</span> with <span class="math inline">L L^\top = M^{-1}</span>, the <strong>Cholesky factor</strong>. To compute it costs on the order of <span class="math inline">d^3</span> operations. The warmup of BlackJAX 1.7.1 computes it again for every draw. The sampling phase of these fits does the same, because the kernel of BlackRo keeps the tuned matrix in its state and builds the sampler from it at every draw. The low-rank matrix needs no such factor: the sampler computes the momentum from <span class="math inline">s</span>, <span class="math inline">U</span> and <span class="math inline">\Lambda</span> in about <span class="math inline">d k</span> operations. At the end of each window the low-rank adaptation computes a singular value decomposition of the draws and of the gradients of the window, at a cost in proportion to <span class="math inline">d</span>.</li>
+<li><strong>Warmup draws</strong>: a covariance matrix of full rank needs more draws than parameters. So the last window, and with it the warmup, must grow with <span class="math inline">d</span>.</li>
+</ul>
+<p>So the first three costs are quadratic or cubic in <span class="math inline">d</span> for the dense adaptation, and linear in <span class="math inline">d</span> for the low-rank adaptation.</p>
+</section>
+<section id="discussion" class="level1">
+<h1>Discussion</h1>
+<p>We fitted a model with crossed varying intercepts with three adaptations of the mass matrix of NUTS. Its posterior has two wide directions and one narrow direction, and each of them combines the intercept with all effects of a group. The fits show three results:</p>
+<ul>
+<li>The diagonal adaptation, the default, did not converge in <span class="math inline">1{,}000</span> draws per chain with either warmup budget. The fit of <em>Convergence</em> gave no divergence, so only <span class="math inline">\hat{R}</span> and the ESS show the problem.</li>
+<li>The dense adaptation gave the most efficient sampler after <span class="math inline">1{,}000</span> warmup steps, and a poor one after <span class="math inline">300</span>. Its two fits took the longest, and <em>Cost of the dense adaptation for large models</em> shows how its cost grows with the size of the model.</li>
+<li>The low-rank adaptation gave an efficient sampler with both budgets, and its tuned mass matrix contains the directions that the structure of the model predicts.</li>
+</ul>
+<p>These results have limits:</p>
+<ul>
+<li>They come from one model with <span class="math inline">104</span> parameters and from one seed. Seyboldt, Carlson and Carpenter (2026) compare the estimators on <span class="math inline">114</span> models of the model database posteriordb. There the low-rank estimator is better than the diagonal estimators of Stan and PyMC by a median factor of <span class="math inline">4</span>.</li>
+<li>The efficiency covers the sampling phase only. The times are those of one execution on one computer, and they contain the compilation.</li>
+<li>A mass matrix is one linear change of coordinates for the whole posterior. It corrects correlations, as in this model. It does not correct a posterior whose scales change from place to place, such as the funnel of a hierarchical model with few observations per group. Such a model needs another parameterization.</li>
+</ul>
+<p>The reference has more on the two arguments that this notebook used:</p>
+<ul>
+<li><a href="../../reference/mcmc.nuts.html"><code>blackro.nuts</code></a> lists the options of the default adaptation.</li>
+<li><a href="../../reference/mcmc.BlackJAXKernel.html"><code>BlackJAXKernel</code></a> documents how the kernel calls an adaptation, and the tuned parameters that it keeps in its state.</li>
+</ul>
+</section>
+</div>
+
+
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/juanitorduz\.github\.io\/blackro\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="../../docs/examples/getting_started.html" class="pagination-link" aria-label="Getting started">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Getting started</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../docs/examples/pathfinder_initialization.html" class="pagination-link" aria-label="Pathfinder initialization for NUTS">
+        <span class="nav-page-text">Pathfinder initialization for NUTS</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>Developed by <strong>Juan&nbsp;Orduz</strong>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script src="../../repository-widget.js"></script>
+<script src="../../copy-page.js"></script>
+<script src="../../sidebar-wrap.js"></script>
+<script src="../../sidebar-float.js"></script>
+<script src="../../sticky-sidebars.js"></script>
+<script src="../../sidebar-filter.js"></script>
+<script src="../../dark-mode-toggle.js"></script>
+<script src="../../back-to-top.js"></script>
+<script src="../../on-this-page.js"></script>
+<script src="../../wide-layout.js"></script>
+<script src="../../keyboard-nav.js"></script>
+<script src="../../copy-code.js"></script>
+<script src="../../heading-anchors.js"></script>
+<script src="../../details.js"></script>
+<script src="../../mermaid-renderer.js"></script>
+<script src="../../tooltips.js"></script>
+<script src="../../color-swatch.js"></script>
+<script src="../../responsive-tables.js"></script>
+<script src="../../video-embed.js"></script>
+<script src="../../navbar-widgets.js"></script>
+
+
+
+
+</body></html>
