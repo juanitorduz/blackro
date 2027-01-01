@@ -4,7 +4,7 @@ Run `blackjax.hmc`, Hamiltonian Monte Carlo with a fixed trajectory, on a NumPyr
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L669-L724)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L682-L737)
 
 ``` python
 mcmc.hmc(

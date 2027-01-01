@@ -4,7 +4,7 @@ Run `blackjax.mgrad_gaussian` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1927-L2011)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1940-L2024)
 
 ``` python
 mcmc.mgrad_gaussian(

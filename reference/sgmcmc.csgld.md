@@ -4,7 +4,7 @@ Run `blackjax.csgld`, contour stochastic gradient Langevin dynamics, on a NumPyr
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L254-L303)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L267-L316)
 
 ``` python
 sgmcmc.csgld(

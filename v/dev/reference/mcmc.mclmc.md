@@ -4,7 +4,7 @@ Run `blackjax.mclmc`, microcanonical Langevin Monte Carlo, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L727-L789)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L740-L802)
 
 ``` python
 mcmc.mclmc(

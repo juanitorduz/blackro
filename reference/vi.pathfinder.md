@@ -4,7 +4,7 @@ Pathfinder, `blackjax.pathfinder` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L438-L509)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L451-L522)
 
 ``` python
 vi.pathfinder(

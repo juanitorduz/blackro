@@ -4,7 +4,7 @@ Run `blackjax.sghmc`, stochastic gradient Hamiltonian Monte Carlo, on a NumPyro 
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L165-L206)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L178-L219)
 
 ``` python
 sgmcmc.sghmc(

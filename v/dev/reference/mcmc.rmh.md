@@ -4,7 +4,7 @@ Run `blackjax.rmh`, random walk Metropolis-Hastings, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1250-L1290)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1263-L1303)
 
 ``` python
 mcmc.rmh(

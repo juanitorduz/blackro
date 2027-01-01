@@ -4,7 +4,7 @@ Run `blackjax.tempered_smc` on a NumPyro model: tempered SMC with a fixed schedu
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L282-L364)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L295-L377)
 
 ``` python
 smc.tempered_smc(

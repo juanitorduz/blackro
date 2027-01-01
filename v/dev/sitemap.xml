@@ -2,402 +2,402 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/skills.html</loc>
-    <lastmod>2026-12-26T19:26:44.342Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.203Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/vi.pathfinder.html</loc>
-    <lastmod>2026-12-26T19:26:44.341Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.202Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/vi.meanfield_vi.html</loc>
-    <lastmod>2026-12-26T19:26:44.340Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.201Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/vi.VIResult.html</loc>
-    <lastmod>2026-12-26T19:26:44.339Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.201Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/util.prior_and_likelihood.html</loc>
-    <lastmod>2026-12-26T19:26:44.338Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.200Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/util.mark_unconverged.html</loc>
-    <lastmod>2026-12-26T19:26:44.337Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.199Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/util.inference_adapter.html</loc>
-    <lastmod>2026-12-26T19:26:44.337Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.199Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.StepFn.html</loc>
-    <lastmod>2026-12-26T19:26:44.336Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.198Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.ResamplingFn.html</loc>
-    <lastmod>2026-12-26T19:26:44.335Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.197Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.Model.html</loc>
-    <lastmod>2026-12-26T19:26:44.334Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.197Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.InitStrategy.html</loc>
-    <lastmod>2026-12-26T19:26:44.333Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.196Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.Algorithm.html</loc>
-    <lastmod>2026-12-26T19:26:44.333Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.196Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/smc.tempered_smc.html</loc>
-    <lastmod>2026-12-26T19:26:44.332Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.195Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/smc.persistent_sampling_smc.html</loc>
-    <lastmod>2026-12-26T19:26:44.331Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.194Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/smc.adaptive_tempered_smc.html</loc>
-    <lastmod>2026-12-26T19:26:44.330Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.194Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/smc.SMCResult.html</loc>
-    <lastmod>2026-12-26T19:26:44.329Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.193Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/sgmcmc.sgnht.html</loc>
-    <lastmod>2026-12-26T19:26:44.328Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.192Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/sgmcmc.sghmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.327Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.192Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/sgmcmc.csgld.html</loc>
-    <lastmod>2026-12-26T19:26:44.326Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.191Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/ns.nss.html</loc>
-    <lastmod>2026-12-26T19:26:44.325Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.191Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/ns.NS.html</loc>
-    <lastmod>2026-12-26T19:26:44.325Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.190Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.State.html</loc>
-    <lastmod>2026-12-26T19:26:44.324Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.189Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.SMC_MIN_PARTICLES.html</loc>
-    <lastmod>2026-12-26T19:26:44.323Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.189Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.SAME_MATRIX_TOLERANCE.html</loc>
-    <lastmod>2026-12-26T19:26:44.322Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.188Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.POSTPROCESS_SEED.html</loc>
-    <lastmod>2026-12-26T19:26:44.321Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.188Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.NS_MIN_INNER_STEPS.html</loc>
-    <lastmod>2026-12-26T19:26:44.320Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.187Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.NS_INNER_STEPS_PER_DIMENSION.html</loc>
-    <lastmod>2026-12-26T19:26:44.320Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.186Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.Info.html</loc>
-    <lastmod>2026-12-26T19:26:44.319Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.186Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.DEFAULT.html</loc>
-    <lastmod>2026-12-26T19:26:44.318Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.185Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.ADAPTATION_NUM_STEPS.html</loc>
-    <lastmod>2026-12-26T19:26:44.317Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.185Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.rmhmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.316Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.184Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.nuts.html</loc>
-    <lastmod>2026-12-26T19:26:44.315Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.183Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.mgrad_gaussian.html</loc>
-    <lastmod>2026-12-26T19:26:44.314Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.183Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.mala.html</loc>
-    <lastmod>2026-12-26T19:26:44.314Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.182Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.laplace_hmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.313Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.181Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.laplace_dhmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.312Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.181Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.hmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.311Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.180Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.gist_step_size.html</loc>
-    <lastmod>2026-12-26T19:26:44.310Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.179Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.elliptical_slice.html</loc>
-    <lastmod>2026-12-26T19:26:44.309Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.179Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.dhmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.308Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.178Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.barker.html</loc>
-    <lastmod>2026-12-26T19:26:44.307Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.177Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.adjusted_mclmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.306Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.177Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.KernelState.html</loc>
-    <lastmod>2026-12-26T19:26:44.305Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.176Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/index.html</loc>
-    <lastmod>2026-12-26T19:26:44.304Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.175Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/adaptation.mclmc_adaptation.html</loc>
-    <lastmod>2026-12-26T19:26:44.304Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.175Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/adaptation.adjusted_mclmc_dynamic_adaptation.html</loc>
-    <lastmod>2026-12-26T19:26:44.303Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.174Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/package-info.html</loc>
-    <lastmod>2026-12-26T19:26:44.302Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.173Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/index.html</loc>
-    <lastmod>2026-12-26T19:26:44.301Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.173Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/docs/examples/pathfinder_initialization.html</loc>
-    <lastmod>2026-12-26T19:26:44.300Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.172Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/docs/examples/index.html</loc>
-    <lastmod>2026-12-26T19:26:44.299Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.171Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/changelog.html</loc>
-    <lastmod>2026-12-26T19:26:44.298Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.171Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/docs/examples/getting_started.html</loc>
-    <lastmod>2026-12-26T19:26:44.299Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.171Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/docs/examples/low_rank_adaptation.html</loc>
-    <lastmod>2026-12-26T19:26:44.300Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.172Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/docs/examples/spline_regression.html</loc>
-    <lastmod>2026-12-26T19:26:44.300Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.172Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/license.html</loc>
-    <lastmod>2026-12-26T19:26:44.301Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.173Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/adaptation.adjusted_mclmc_adaptation.html</loc>
-    <lastmod>2026-12-26T19:26:44.302Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.174Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/adaptation.chees_adaptation.html</loc>
-    <lastmod>2026-12-26T19:26:44.303Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.175Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.BlackJAXKernel.html</loc>
-    <lastmod>2026-12-26T19:26:44.305Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.176Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.additive_step_random_walk.html</loc>
-    <lastmod>2026-12-26T19:26:44.306Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.177Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.adjusted_mclmc_dynamic.html</loc>
-    <lastmod>2026-12-26T19:26:44.307Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.177Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.coordinate_slice.html</loc>
-    <lastmod>2026-12-26T19:26:44.308Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.178Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.dmhmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.309Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.178Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.ghmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.309Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.179Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.gist_trajectory_length.html</loc>
-    <lastmod>2026-12-26T19:26:44.310Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.180Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.irmh.html</loc>
-    <lastmod>2026-12-26T19:26:44.311Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.180Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.laplace_dmhmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.312Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.181Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.laplace_mhmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.313Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.182Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.mclmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.314Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.182Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.mhmc.html</loc>
-    <lastmod>2026-12-26T19:26:44.315Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.183Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.rmh.html</loc>
-    <lastmod>2026-12-26T19:26:44.316Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.184Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/mcmc.slice_sampling.html</loc>
-    <lastmod>2026-12-26T19:26:44.317Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.184Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.ADJUSTED_MCLMC_MIN_STEPS.html</loc>
-    <lastmod>2026-12-26T19:26:44.317Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.185Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.Field.html</loc>
-    <lastmod>2026-12-26T19:26:44.318Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.185Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.MCLMC_PRECONDITIONER_DIVISOR.html</loc>
-    <lastmod>2026-12-26T19:26:44.319Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.186Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.NS_LIVE_PER_DELETE.html</loc>
-    <lastmod>2026-12-26T19:26:44.320Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.187Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.NS_VOLUME_PATHS.html</loc>
-    <lastmod>2026-12-26T19:26:44.321Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.187Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.Parameter.html</loc>
-    <lastmod>2026-12-26T19:26:44.322Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.188Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.SAMPLE_DIM.html</loc>
-    <lastmod>2026-12-26T19:26:44.322Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.188Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.SiteType.html</loc>
-    <lastmod>2026-12-26T19:26:44.323Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.189Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/names.Tempering.html</loc>
-    <lastmod>2026-12-26T19:26:44.324Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.190Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/ns.NSResult.html</loc>
-    <lastmod>2026-12-26T19:26:44.325Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.190Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/ns.nsswig.html</loc>
-    <lastmod>2026-12-26T19:26:44.326Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.191Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/sgmcmc.keyed_minibatch.html</loc>
-    <lastmod>2026-12-26T19:26:44.327Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.191Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/sgmcmc.sgld.html</loc>
-    <lastmod>2026-12-26T19:26:44.328Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.192Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/smc.SMC.html</loc>
-    <lastmod>2026-12-26T19:26:44.329Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.193Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/smc.adaptive_persistent_sampling_smc.html</loc>
-    <lastmod>2026-12-26T19:26:44.329Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.193Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/smc.inner_kernel_tuning.html</loc>
-    <lastmod>2026-12-26T19:26:44.330Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.194Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/smc.pretuning.html</loc>
-    <lastmod>2026-12-26T19:26:44.331Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.195Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.Adaptation.html</loc>
-    <lastmod>2026-12-26T19:26:44.332Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.195Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.InitFn.html</loc>
-    <lastmod>2026-12-26T19:26:44.333Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.196Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.LogDensityFn.html</loc>
-    <lastmod>2026-12-26T19:26:44.334Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.197Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.Position.html</loc>
-    <lastmod>2026-12-26T19:26:44.335Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.197Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/typing.Sites.html</loc>
-    <lastmod>2026-12-26T19:26:44.335Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.198Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/util.check_keywords.html</loc>
-    <lastmod>2026-12-26T19:26:44.336Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.198Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/util.keywords.html</loc>
-    <lastmod>2026-12-26T19:26:44.337Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.199Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/util.minibatch_model.html</loc>
-    <lastmod>2026-12-26T19:26:44.338Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.200Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/vi.VI.html</loc>
-    <lastmod>2026-12-26T19:26:44.339Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.200Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/vi.fullrank_vi.html</loc>
-    <lastmod>2026-12-26T19:26:44.340Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.201Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/vi.multipathfinder.html</loc>
-    <lastmod>2026-12-26T19:26:44.341Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.201Z</lastmod>
   </url>
   <url>
     <loc>https://juanitorduz.github.io/blackro/v/dev/reference/vi.svgd.html</loc>
-    <lastmod>2026-12-26T19:26:44.341Z</lastmod>
+    <lastmod>2027-01-01T17:31:20.202Z</lastmod>
   </url>
 </urlset>

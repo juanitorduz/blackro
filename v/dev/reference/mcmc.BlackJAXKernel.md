@@ -4,7 +4,7 @@ Run any BlackJAX MCMC sampler with `numpyro.infer.MCMC`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L197-L538)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L210-L551)
 
 ``` python
 mcmc.BlackJAXKernel(
@@ -111,7 +111,7 @@ Leave the compiled adaptation out of pickles.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L536-L538)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L549-L551)
 
 ``` python
 __getstate__()
@@ -123,7 +123,7 @@ Initialize the model, run the adaptation and return the first state.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L357-L476)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L370-L489)
 
 ``` python
 init(
@@ -177,7 +177,7 @@ Return the map from the unconstrained position to the sites of the model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L514-L534)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L527-L547)
 
 ``` python
 postprocess_fn(
@@ -205,7 +205,7 @@ Advance every chain by one step, or skip while the warmup budget is spent.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L478-L512)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L491-L525)
 
 ``` python
 sample(

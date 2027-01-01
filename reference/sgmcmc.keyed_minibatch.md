@@ -4,7 +4,7 @@ Turn a BlackJAX stochastic gradient sampler into a plain `SamplingAlgorithm`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L46-L108)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L59-L121)
 
 ``` python
 sgmcmc.keyed_minibatch(

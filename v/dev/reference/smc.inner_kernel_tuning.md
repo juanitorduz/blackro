@@ -4,7 +4,7 @@ Run `blackjax.inner_kernel_tuning` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L620-L737)
+[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L633-L750)
 
 ``` python
 smc.inner_kernel_tuning(
