@@ -1,3 +1,16 @@
+#   Copyright 2026 - 2027 Juan Camilo Orduz (juanitorduz)
+#
+#   Licensed under the Apache License, Version 2.0 (the "License");
+#   you may not use this file except in compliance with the License.
+#   You may obtain a copy of the License at
+#
+#       http://www.apache.org/licenses/LICENSE-2.0
+#
+#   Unless required by applicable law or agreed to in writing, software
+#   distributed under the License is distributed on an "AS IS" BASIS,
+#   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+#   See the License for the specific language governing permissions and
+#   limitations under the License.
 """ArviZ's NumPyro converter reads a BlackRo run as it reads a NumPyro run.
 
 The first test follows the guide "Converting NumPyro objects to DataTree":
@@ -46,7 +59,7 @@ def test_conversion_guide():
     np.testing.assert_array_equal(stats["tree_depth"], stats["info.num_trajectory_expansions"])
     np.testing.assert_array_equal(stats["reached_max_tree_depth"], stats["tree_depth"] >= 3)
     assert stats["reached_max_tree_depth"].any()
-    assert np.isfinite(stats["energy"]).all()
+    assert np.isfinite(np.asarray(stats["energy"])).all()
 
 
 def test_numpyro_stat_names_become_arviz_names(data):

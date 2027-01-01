@@ -60,7 +60,7 @@ Dependencies: the package depends on `blackjax` and `numpyro` only (`jax` comes 
 
 - **No private imports across modules:** code under `blackro/` and `scripts/` never imports an underscore-prefixed `blackro` name from another module. When a helper is needed in a second module, give it a public name and list it in `reference:`. Tests may import a private helper.
 - **Type aliases:** a hint that repeats across functions gets an alias with an attribute docstring in `blackro/typing.py` (`Model`, `Position`, `Adaptation`, ...), listed in `reference:`. Use `PyTree` and not `Any` for a state or an info of BlackJAX.
-- **Comments** are one or two short lines, and only where the code cannot show the reason.
+- **Comments** are one or two short lines, and only where the code cannot show the reason. The Apache license header at the top of each Python file is the exception: the `head_of_apache` pre-commit hook writes it.
 
 ## Hard requirements
 
