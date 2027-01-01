@@ -4,7 +4,7 @@ BlackJAX parameter names that the MCMC entries route, set or read by name.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L150-L206)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/names.py#L150-L206)
 
 ``` python
 names.Parameter()

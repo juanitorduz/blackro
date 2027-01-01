@@ -4,7 +4,7 @@ Stein variational gradient descent, `blackjax.svgd` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L605-L692)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/vi.py#L605-L692)
 
 ``` python
 vi.svgd(

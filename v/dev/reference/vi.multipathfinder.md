@@ -4,7 +4,7 @@ Multi-path Pathfinder, `blackjax.multipathfinder` on a model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L525-L602)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/vi.py#L525-L602)
 
 ``` python
 vi.multipathfinder(

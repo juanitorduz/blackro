@@ -4,7 +4,7 @@ A tempering algorithm of BlackJAX on a NumPyro model, ready to run.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L143-L292)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/smc.py#L143-L292)
 
 ``` python
 smc.SMC(
@@ -68,7 +68,7 @@ Draw the particles from the prior and temper them to the posterior.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L198-L292)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/smc.py#L198-L292)
 
 ``` python
 run(

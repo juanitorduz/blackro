@@ -4,7 +4,7 @@ Run `blackjax.adaptive_persistent_sampling_smc` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/smc.py#L548-L630)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/smc.py#L548-L630)
 
 ``` python
 smc.adaptive_persistent_sampling_smc(

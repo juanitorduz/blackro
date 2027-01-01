@@ -4,7 +4,7 @@ Run `blackjax.sgnht`, the stochastic gradient Nosé-Hoover thermostat, on a NumP
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/sgmcmc.py#L222-L264)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/sgmcmc.py#L222-L264)
 
 ``` python
 sgmcmc.sgnht(

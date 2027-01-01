@@ -1,1023 +1,1013 @@
 {
-  "build_time": "2027-01-01T17:32:21Z",
-  "total_seconds": 115.759,
+  "build_time": "2027-01-01T17:42:09Z",
+  "total_seconds": 101.179,
   "versions": {
     "dev": {
-      "seconds": 57.99,
+      "seconds": 50.692,
       "pages": [
         {
-          "page": "changelog.qmd",
-          "seconds": 2.729,
+          "page": "docs/examples/getting_started.qmd",
+          "seconds": 2.908,
           "frozen": false
         },
         {
           "page": "skills.qmd",
-          "seconds": 1.892,
-          "frozen": false
-        },
-        {
-          "page": "docs/examples/low_rank_adaptation.qmd",
-          "seconds": 1.732,
-          "frozen": false
-        },
-        {
-          "page": "reference/sgmcmc.sgld.qmd",
-          "seconds": 1.392,
-          "frozen": false
-        },
-        {
-          "page": "docs/examples/pathfinder_initialization.qmd",
-          "seconds": 1.164,
+          "seconds": 1.537,
           "frozen": false
         },
         {
           "page": "docs/examples/spline_regression.qmd",
-          "seconds": 1.147,
+          "seconds": 1.142,
           "frozen": false
         },
         {
-          "page": "docs/examples/getting_started.qmd",
-          "seconds": 0.996,
+          "page": "docs/examples/low_rank_adaptation.qmd",
+          "seconds": 1.049,
           "frozen": false
         },
         {
-          "page": "reference/sgmcmc.sgnht.qmd",
-          "seconds": 0.872,
-          "frozen": false
-        },
-        {
-          "page": "docs/examples/index.qmd",
-          "seconds": 0.712,
-          "frozen": false
-        },
-        {
-          "page": "reference/index.qmd",
-          "seconds": 0.698,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.BlackJAXKernel.qmd",
-          "seconds": 0.657,
+          "page": "docs/examples/pathfinder_initialization.qmd",
+          "seconds": 1.02,
           "frozen": false
         },
         {
           "page": "index.qmd",
-          "seconds": 0.618,
+          "seconds": 0.736,
+          "frozen": false
+        },
+        {
+          "page": "reference/index.qmd",
+          "seconds": 0.661,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.BlackJAXKernel.qmd",
+          "seconds": 0.568,
           "frozen": false
         },
         {
           "page": "package-info.qmd",
-          "seconds": 0.607,
-          "frozen": false
-        },
-        {
-          "page": "reference/ns.NSResult.qmd",
-          "seconds": 0.604,
+          "seconds": 0.543,
           "frozen": false
         },
         {
           "page": "reference/gd-sidebar-reference.qmd",
-          "seconds": 0.58,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.mclmc.qmd",
-          "seconds": 0.578,
-          "frozen": false
-        },
-        {
-          "page": "reference/vi.VI.qmd",
-          "seconds": 0.571,
-          "frozen": false
-        },
-        {
-          "page": "reference/adaptation.adjusted_mclmc_adaptation.qmd",
-          "seconds": 0.57,
-          "frozen": false
-        },
-        {
-          "page": "reference/sgmcmc.sghmc.qmd",
-          "seconds": 0.564,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.adaptive_tempered_smc.qmd",
-          "seconds": 0.562,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.KernelState.qmd",
-          "seconds": 0.56,
-          "frozen": false
-        },
-        {
-          "page": "reference/ns.NS.qmd",
-          "seconds": 0.559,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.tempered_smc.qmd",
-          "seconds": 0.557,
-          "frozen": false
-        },
-        {
-          "page": "reference/adaptation.chees_adaptation.qmd",
-          "seconds": 0.556,
-          "frozen": false
-        },
-        {
-          "page": "reference/util.prior_and_likelihood.qmd",
-          "seconds": 0.544,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.inner_kernel_tuning.qmd",
-          "seconds": 0.534,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.rmhmc.qmd",
-          "seconds": 0.529,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.adaptive_persistent_sampling_smc.qmd",
-          "seconds": 0.526,
-          "frozen": false
-        },
-        {
-          "page": "reference/ns.nss.qmd",
-          "seconds": 0.523,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.laplace_hmc.qmd",
-          "seconds": 0.522,
-          "frozen": false
-        },
-        {
-          "page": "reference/adaptation.adjusted_mclmc_dynamic_adaptation.qmd",
           "seconds": 0.52,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.adjusted_mclmc.qmd",
-          "seconds": 0.518,
+          "page": "reference/vi.VI.qmd",
+          "seconds": 0.52,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.laplace_mhmc.qmd",
-          "seconds": 0.514,
-          "frozen": false
-        },
-        {
-          "page": "reference/adaptation.mclmc_adaptation.qmd",
-          "seconds": 0.513,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.mgrad_gaussian.qmd",
-          "seconds": 0.513,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.nuts.qmd",
-          "seconds": 0.511,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.persistent_sampling_smc.qmd",
-          "seconds": 0.509,
-          "frozen": false
-        },
-        {
-          "page": "license.qmd",
-          "seconds": 0.508,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.SMC.qmd",
+          "page": "reference/smc.pretuning.qmd",
           "seconds": 0.507,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.laplace_dhmc.qmd",
-          "seconds": 0.506,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.adjusted_mclmc_dynamic.qmd",
-          "seconds": 0.505,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.elliptical_slice.qmd",
-          "seconds": 0.499,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.pretuning.qmd",
-          "seconds": 0.499,
-          "frozen": false
-        },
-        {
-          "page": "reference/vi.multipathfinder.qmd",
-          "seconds": 0.498,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.rmh.qmd",
-          "seconds": 0.497,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.coordinate_slice.qmd",
-          "seconds": 0.495,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.hmc.qmd",
-          "seconds": 0.495,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.mala.qmd",
-          "seconds": 0.493,
-          "frozen": false
-        },
-        {
-          "page": "reference/vi.fullrank_vi.qmd",
-          "seconds": 0.493,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.slice_sampling.qmd",
-          "seconds": 0.492,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.laplace_dmhmc.qmd",
-          "seconds": 0.49,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.Parameter.qmd",
-          "seconds": 0.49,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.barker.qmd",
-          "seconds": 0.488,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.dmhmc.qmd",
-          "seconds": 0.487,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.Tempering.qmd",
-          "seconds": 0.487,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.State.qmd",
-          "seconds": 0.486,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.gist_step_size.qmd",
-          "seconds": 0.484,
-          "frozen": false
-        },
-        {
-          "page": "reference/ns.nsswig.qmd",
-          "seconds": 0.481,
-          "frozen": false
-        },
-        {
-          "page": "reference/vi.meanfield_vi.qmd",
-          "seconds": 0.481,
-          "frozen": false
-        },
-        {
-          "page": "reference/vi.pathfinder.qmd",
-          "seconds": 0.481,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.additive_step_random_walk.qmd",
-          "seconds": 0.48,
-          "frozen": false
-        },
-        {
-          "page": "reference/vi.svgd.qmd",
-          "seconds": 0.48,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.dhmc.qmd",
-          "seconds": 0.479,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.mhmc.qmd",
-          "seconds": 0.477,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.gist_trajectory_length.qmd",
-          "seconds": 0.47,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.Field.qmd",
-          "seconds": 0.47,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.SAMPLE_DIM.qmd",
-          "seconds": 0.468,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.ghmc.qmd",
-          "seconds": 0.466,
-          "frozen": false
-        },
-        {
-          "page": "reference/sgmcmc.csgld.qmd",
-          "seconds": 0.466,
-          "frozen": false
-        },
-        {
-          "page": "reference/util.minibatch_model.qmd",
-          "seconds": 0.465,
-          "frozen": false
-        },
-        {
-          "page": "reference/sgmcmc.keyed_minibatch.qmd",
-          "seconds": 0.462,
-          "frozen": false
-        },
-        {
-          "page": "reference/vi.VIResult.qmd",
-          "seconds": 0.462,
-          "frozen": false
-        },
-        {
-          "page": "reference/util.inference_adapter.qmd",
-          "seconds": 0.461,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.SMCResult.qmd",
-          "seconds": 0.46,
-          "frozen": false
-        },
-        {
-          "page": "reference/util.check_keywords.qmd",
-          "seconds": 0.46,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.SiteType.qmd",
-          "seconds": 0.459,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.irmh.qmd",
-          "seconds": 0.457,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.NS_MIN_INNER_STEPS.qmd",
-          "seconds": 0.457,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.Info.qmd",
-          "seconds": 0.449,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.NS_VOLUME_PATHS.qmd",
-          "seconds": 0.449,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.SMC_MIN_PARTICLES.qmd",
-          "seconds": 0.448,
-          "frozen": false
-        },
-        {
-          "page": "reference/util.mark_unconverged.qmd",
-          "seconds": 0.445,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.InitFn.qmd",
-          "seconds": 0.443,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.NS_INNER_STEPS_PER_DIMENSION.qmd",
-          "seconds": 0.44,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.SAME_MATRIX_TOLERANCE.qmd",
-          "seconds": 0.44,
-          "frozen": false
-        },
-        {
-          "page": "reference/util.keywords.qmd",
-          "seconds": 0.439,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.ADAPTATION_NUM_STEPS.qmd",
-          "seconds": 0.438,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.NS_LIVE_PER_DELETE.qmd",
-          "seconds": 0.438,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.DEFAULT.qmd",
-          "seconds": 0.435,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.LogDensityFn.qmd",
-          "seconds": 0.434,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.Sites.qmd",
-          "seconds": 0.434,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.POSTPROCESS_SEED.qmd",
-          "seconds": 0.433,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.ResamplingFn.qmd",
-          "seconds": 0.431,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.ADJUSTED_MCLMC_MIN_STEPS.qmd",
-          "seconds": 0.43,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.Adaptation.qmd",
-          "seconds": 0.43,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.Algorithm.qmd",
-          "seconds": 0.43,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.MCLMC_PRECONDITIONER_DIVISOR.qmd",
-          "seconds": 0.428,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.InitStrategy.qmd",
-          "seconds": 0.425,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.Position.qmd",
-          "seconds": 0.424,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.StepFn.qmd",
-          "seconds": 0.422,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.Model.qmd",
-          "seconds": 0.411,
-          "frozen": false
-        }
-      ]
-    },
-    "0.2.0": {
-      "seconds": 57.769,
-      "pages": [
-        {
-          "page": "changelog.qmd",
-          "seconds": 2.722,
-          "frozen": false
-        },
-        {
-          "page": "skills.qmd",
-          "seconds": 1.855,
-          "frozen": false
-        },
-        {
-          "page": "docs/examples/low_rank_adaptation.qmd",
-          "seconds": 1.732,
-          "frozen": false
-        },
-        {
-          "page": "reference/sgmcmc.sgld.qmd",
-          "seconds": 1.4,
-          "frozen": false
-        },
-        {
-          "page": "docs/examples/spline_regression.qmd",
-          "seconds": 1.381,
-          "frozen": false
-        },
-        {
-          "page": "docs/examples/pathfinder_initialization.qmd",
-          "seconds": 1.183,
-          "frozen": false
-        },
-        {
-          "page": "docs/examples/getting_started.qmd",
-          "seconds": 1.008,
-          "frozen": false
-        },
-        {
-          "page": "reference/sgmcmc.sgnht.qmd",
-          "seconds": 0.765,
-          "frozen": false
-        },
-        {
-          "page": "reference/sgmcmc.sghmc.qmd",
-          "seconds": 0.72,
-          "frozen": false
-        },
-        {
-          "page": "docs/examples/index.qmd",
-          "seconds": 0.703,
-          "frozen": false
-        },
-        {
-          "page": "reference/index.qmd",
-          "seconds": 0.69,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.BlackJAXKernel.qmd",
-          "seconds": 0.653,
-          "frozen": false
-        },
-        {
-          "page": "index.qmd",
-          "seconds": 0.619,
-          "frozen": false
-        },
-        {
-          "page": "reference/vi.VI.qmd",
-          "seconds": 0.613,
-          "frozen": false
-        },
-        {
-          "page": "package-info.qmd",
-          "seconds": 0.608,
-          "frozen": false
-        },
-        {
-          "page": "reference/gd-sidebar-reference.qmd",
-          "seconds": 0.57,
-          "frozen": false
-        },
-        {
-          "page": "reference/adaptation.adjusted_mclmc_dynamic_adaptation.qmd",
-          "seconds": 0.565,
-          "frozen": false
-        },
-        {
-          "page": "reference/adaptation.adjusted_mclmc_adaptation.qmd",
-          "seconds": 0.558,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.mala.qmd",
-          "seconds": 0.554,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.tempered_smc.qmd",
-          "seconds": 0.538,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.laplace_hmc.qmd",
-          "seconds": 0.53,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.KernelState.qmd",
-          "seconds": 0.526,
-          "frozen": false
-        },
-        {
-          "page": "reference/ns.NS.qmd",
-          "seconds": 0.524,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.adjusted_mclmc.qmd",
-          "seconds": 0.522,
-          "frozen": false
-        },
-        {
-          "page": "reference/adaptation.chees_adaptation.qmd",
-          "seconds": 0.521,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.mclmc.qmd",
-          "seconds": 0.521,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.nuts.qmd",
-          "seconds": 0.517,
-          "frozen": false
-        },
-        {
-          "page": "reference/adaptation.mclmc_adaptation.qmd",
-          "seconds": 0.516,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.adaptive_persistent_sampling_smc.qmd",
-          "seconds": 0.513,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.rmh.qmd",
-          "seconds": 0.512,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.mgrad_gaussian.qmd",
-          "seconds": 0.511,
-          "frozen": false
-        },
-        {
-          "page": "license.qmd",
-          "seconds": 0.51,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.rmhmc.qmd",
-          "seconds": 0.51,
-          "frozen": false
-        },
-        {
           "page": "reference/ns.nss.qmd",
-          "seconds": 0.508,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.Tempering.qmd",
-          "seconds": 0.505,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.inner_kernel_tuning.qmd",
-          "seconds": 0.503,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.laplace_dhmc.qmd",
-          "seconds": 0.501,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.slice_sampling.qmd",
-          "seconds": 0.501,
+          "seconds": 0.504,
           "frozen": false
         },
         {
           "page": "reference/smc.adaptive_tempered_smc.qmd",
-          "seconds": 0.5,
+          "seconds": 0.504,
           "frozen": false
         },
         {
           "page": "reference/smc.persistent_sampling_smc.qmd",
-          "seconds": 0.499,
+          "seconds": 0.501,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.adjusted_mclmc_dynamic.qmd",
-          "seconds": 0.494,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.elliptical_slice.qmd",
-          "seconds": 0.493,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.laplace_mhmc.qmd",
-          "seconds": 0.493,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.SMC.qmd",
-          "seconds": 0.493,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.barker.qmd",
-          "seconds": 0.49,
+          "page": "reference/smc.inner_kernel_tuning.qmd",
+          "seconds": 0.5,
           "frozen": false
         },
         {
           "page": "reference/ns.nsswig.qmd",
+          "seconds": 0.499,
+          "frozen": false
+        },
+        {
+          "page": "reference/adaptation.adjusted_mclmc_adaptation.qmd",
           "seconds": 0.49,
           "frozen": false
         },
         {
-          "page": "reference/smc.pretuning.qmd",
-          "seconds": 0.489,
+          "page": "reference/adaptation.chees_adaptation.qmd",
+          "seconds": 0.49,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.ghmc.qmd",
-          "seconds": 0.488,
+          "page": "reference/mcmc.adjusted_mclmc.qmd",
+          "seconds": 0.49,
           "frozen": false
         },
         {
-          "page": "reference/util.prior_and_likelihood.qmd",
-          "seconds": 0.488,
+          "page": "reference/mcmc.rmhmc.qmd",
+          "seconds": 0.49,
           "frozen": false
         },
         {
           "page": "reference/vi.multipathfinder.qmd",
-          "seconds": 0.488,
+          "seconds": 0.489,
           "frozen": false
         },
         {
-          "page": "reference/names.Parameter.qmd",
-          "seconds": 0.487,
+          "page": "reference/mcmc.KernelState.qmd",
+          "seconds": 0.486,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.additive_step_random_walk.qmd",
+          "page": "reference/adaptation.mclmc_adaptation.qmd",
+          "seconds": 0.485,
+          "frozen": false
+        },
+        {
+          "page": "license.qmd",
           "seconds": 0.484,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.laplace_dmhmc.qmd",
-          "seconds": 0.484,
+          "page": "reference/mcmc.rmh.qmd",
+          "seconds": 0.481,
           "frozen": false
         },
         {
-          "page": "reference/vi.pathfinder.qmd",
-          "seconds": 0.484,
+          "page": "reference/mcmc.adjusted_mclmc_dynamic.qmd",
+          "seconds": 0.473,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.hmc.qmd",
-          "seconds": 0.483,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.dhmc.qmd",
-          "seconds": 0.48,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.Field.qmd",
-          "seconds": 0.478,
-          "frozen": false
-        },
-        {
-          "page": "reference/sgmcmc.keyed_minibatch.qmd",
-          "seconds": 0.478,
-          "frozen": false
-        },
-        {
-          "page": "reference/smc.SMCResult.qmd",
-          "seconds": 0.478,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.gist_step_size.qmd",
-          "seconds": 0.477,
-          "frozen": false
-        },
-        {
-          "page": "reference/ns.NSResult.qmd",
-          "seconds": 0.477,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.dmhmc.qmd",
-          "seconds": 0.475,
-          "frozen": false
-        },
-        {
-          "page": "reference/vi.fullrank_vi.qmd",
-          "seconds": 0.475,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.irmh.qmd",
-          "seconds": 0.474,
-          "frozen": false
-        },
-        {
-          "page": "reference/mcmc.mhmc.qmd",
+          "page": "reference/mcmc.laplace_hmc.qmd",
           "seconds": 0.472,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.coordinate_slice.qmd",
-          "seconds": 0.471,
+          "page": "reference/smc.tempered_smc.qmd",
+          "seconds": 0.472,
           "frozen": false
         },
         {
-          "page": "reference/names.SAMPLE_DIM.qmd",
-          "seconds": 0.471,
+          "page": "reference/mcmc.elliptical_slice.qmd",
+          "seconds": 0.469,
           "frozen": false
         },
         {
-          "page": "reference/vi.svgd.qmd",
-          "seconds": 0.468,
-          "frozen": false
-        },
-        {
-          "page": "reference/util.inference_adapter.qmd",
-          "seconds": 0.467,
-          "frozen": false
-        },
-        {
-          "page": "reference/util.minibatch_model.qmd",
+          "page": "reference/adaptation.adjusted_mclmc_dynamic_adaptation.qmd",
           "seconds": 0.466,
           "frozen": false
         },
         {
-          "page": "reference/names.NS_MIN_INNER_STEPS.qmd",
+          "page": "reference/sgmcmc.sgld.qmd",
           "seconds": 0.463,
           "frozen": false
         },
         {
-          "page": "reference/names.POSTPROCESS_SEED.qmd",
+          "page": "reference/util.inference_adapter.qmd",
           "seconds": 0.463,
           "frozen": false
         },
         {
-          "page": "reference/vi.meanfield_vi.qmd",
-          "seconds": 0.463,
+          "page": "reference/mcmc.gist_step_size.qmd",
+          "seconds": 0.461,
           "frozen": false
         },
         {
-          "page": "reference/sgmcmc.csgld.qmd",
-          "seconds": 0.462,
+          "page": "reference/ns.NS.qmd",
+          "seconds": 0.46,
           "frozen": false
         },
         {
-          "page": "reference/mcmc.gist_trajectory_length.qmd",
+          "page": "reference/smc.SMC.qmd",
+          "seconds": 0.46,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.fullrank_vi.qmd",
+          "seconds": 0.46,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.laplace_mhmc.qmd",
           "seconds": 0.459,
           "frozen": false
         },
         {
-          "page": "reference/names.SAME_MATRIX_TOLERANCE.qmd",
-          "seconds": 0.458,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.State.qmd",
-          "seconds": 0.458,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.Info.qmd",
+          "page": "reference/mcmc.mgrad_gaussian.qmd",
           "seconds": 0.456,
           "frozen": false
         },
         {
-          "page": "reference/names.ADJUSTED_MCLMC_MIN_STEPS.qmd",
+          "page": "reference/ns.NSResult.qmd",
+          "seconds": 0.456,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.hmc.qmd",
           "seconds": 0.455,
           "frozen": false
         },
         {
-          "page": "reference/names.SiteType.qmd",
-          "seconds": 0.455,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.NS_VOLUME_PATHS.qmd",
+          "page": "reference/mcmc.laplace_dhmc.qmd",
           "seconds": 0.454,
           "frozen": false
         },
         {
-          "page": "reference/names.MCLMC_PRECONDITIONER_DIVISOR.qmd",
+          "page": "reference/vi.pathfinder.qmd",
+          "seconds": 0.453,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.adaptive_persistent_sampling_smc.qmd",
+          "seconds": 0.452,
+          "frozen": false
+        },
+        {
+          "page": "reference/util.prior_and_likelihood.qmd",
+          "seconds": 0.452,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.ghmc.qmd",
+          "seconds": 0.451,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.mclmc.qmd",
+          "seconds": 0.451,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.slice_sampling.qmd",
+          "seconds": 0.45,
+          "frozen": false
+        },
+        {
+          "page": "docs/examples/index.qmd",
+          "seconds": 0.449,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.nuts.qmd",
           "seconds": 0.448,
           "frozen": false
         },
         {
-          "page": "reference/util.check_keywords.qmd",
+          "page": "reference/mcmc.laplace_dmhmc.qmd",
+          "seconds": 0.447,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.svgd.qmd",
           "seconds": 0.446,
           "frozen": false
         },
         {
-          "page": "reference/util.mark_unconverged.qmd",
+          "page": "reference/names.Parameter.qmd",
+          "seconds": 0.444,
+          "frozen": false
+        },
+        {
+          "page": "reference/sgmcmc.keyed_minibatch.qmd",
           "seconds": 0.441,
           "frozen": false
         },
         {
-          "page": "reference/names.ADAPTATION_NUM_STEPS.qmd",
+          "page": "reference/mcmc.coordinate_slice.qmd",
           "seconds": 0.44,
           "frozen": false
         },
         {
-          "page": "reference/typing.Sites.qmd",
+          "page": "reference/sgmcmc.csgld.qmd",
+          "seconds": 0.439,
+          "frozen": false
+        },
+        {
+          "page": "reference/sgmcmc.sghmc.qmd",
+          "seconds": 0.439,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.mhmc.qmd",
+          "seconds": 0.438,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.meanfield_vi.qmd",
           "seconds": 0.437,
           "frozen": false
         },
         {
-          "page": "reference/names.NS_LIVE_PER_DELETE.qmd",
-          "seconds": 0.436,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.SMC_MIN_PARTICLES.qmd",
-          "seconds": 0.436,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.ResamplingFn.qmd",
-          "seconds": 0.436,
-          "frozen": false
-        },
-        {
-          "page": "reference/names.NS_INNER_STEPS_PER_DIMENSION.qmd",
+          "page": "reference/names.Field.qmd",
           "seconds": 0.435,
           "frozen": false
         },
         {
-          "page": "reference/typing.LogDensityFn.qmd",
+          "page": "reference/vi.VIResult.qmd",
+          "seconds": 0.435,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.dmhmc.qmd",
+          "seconds": 0.434,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.gist_trajectory_length.qmd",
+          "seconds": 0.434,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.dhmc.qmd",
+          "seconds": 0.433,
+          "frozen": false
+        },
+        {
+          "page": "reference/sgmcmc.sgnht.qmd",
+          "seconds": 0.433,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.SMCResult.qmd",
+          "seconds": 0.433,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.Tempering.qmd",
           "seconds": 0.432,
           "frozen": false
         },
         {
-          "page": "reference/names.DEFAULT.qmd",
+          "page": "reference/util.check_keywords.qmd",
           "seconds": 0.431,
           "frozen": false
         },
         {
+          "page": "reference/mcmc.additive_step_random_walk.qmd",
+          "seconds": 0.426,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.Info.qmd",
+          "seconds": 0.425,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.barker.qmd",
+          "seconds": 0.424,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.mala.qmd",
+          "seconds": 0.424,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.NS_INNER_STEPS_PER_DIMENSION.qmd",
+          "seconds": 0.424,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.SiteType.qmd",
+          "seconds": 0.424,
+          "frozen": false
+        },
+        {
           "page": "reference/typing.Adaptation.qmd",
-          "seconds": 0.43,
+          "seconds": 0.424,
           "frozen": false
         },
         {
-          "page": "reference/vi.VIResult.qmd",
-          "seconds": 0.43,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.InitFn.qmd",
-          "seconds": 0.429,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.StepFn.qmd",
+          "page": "reference/names.NS_VOLUME_PATHS.qmd",
           "seconds": 0.423,
           "frozen": false
         },
         {
+          "page": "reference/util.minibatch_model.qmd",
+          "seconds": 0.423,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.irmh.qmd",
+          "seconds": 0.421,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.ADAPTATION_NUM_STEPS.qmd",
+          "seconds": 0.419,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.LogDensityFn.qmd",
+          "seconds": 0.418,
+          "frozen": false
+        },
+        {
           "page": "reference/util.keywords.qmd",
-          "seconds": 0.422,
+          "seconds": 0.418,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.SAMPLE_DIM.qmd",
+          "seconds": 0.415,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.SMC_MIN_PARTICLES.qmd",
+          "seconds": 0.414,
+          "frozen": false
+        },
+        {
+          "page": "reference/util.mark_unconverged.qmd",
+          "seconds": 0.414,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.ADJUSTED_MCLMC_MIN_STEPS.qmd",
+          "seconds": 0.413,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.DEFAULT.qmd",
+          "seconds": 0.412,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.MCLMC_PRECONDITIONER_DIVISOR.qmd",
+          "seconds": 0.412,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.StepFn.qmd",
+          "seconds": 0.412,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.InitFn.qmd",
+          "seconds": 0.409,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.Sites.qmd",
+          "seconds": 0.409,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.State.qmd",
+          "seconds": 0.407,
           "frozen": false
         },
         {
           "page": "reference/typing.Algorithm.qmd",
-          "seconds": 0.415,
+          "seconds": 0.407,
           "frozen": false
         },
         {
-          "page": "reference/typing.Position.qmd",
-          "seconds": 0.415,
-          "frozen": false
-        },
-        {
-          "page": "reference/typing.InitStrategy.qmd",
-          "seconds": 0.41,
+          "page": "reference/names.SAME_MATRIX_TOLERANCE.qmd",
+          "seconds": 0.405,
           "frozen": false
         },
         {
           "page": "reference/typing.Model.qmd",
+          "seconds": 0.404,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.ResamplingFn.qmd",
+          "seconds": 0.404,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.NS_LIVE_PER_DELETE.qmd",
+          "seconds": 0.403,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.InitStrategy.qmd",
+          "seconds": 0.397,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.Position.qmd",
+          "seconds": 0.396,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.NS_MIN_INNER_STEPS.qmd",
+          "seconds": 0.395,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.POSTPROCESS_SEED.qmd",
+          "seconds": 0.391,
+          "frozen": false
+        }
+      ]
+    },
+    "0.3.0": {
+      "seconds": 50.487,
+      "pages": [
+        {
+          "page": "docs/examples/getting_started.qmd",
+          "seconds": 2.953,
+          "frozen": false
+        },
+        {
+          "page": "skills.qmd",
+          "seconds": 1.561,
+          "frozen": false
+        },
+        {
+          "page": "docs/examples/low_rank_adaptation.qmd",
+          "seconds": 1.132,
+          "frozen": false
+        },
+        {
+          "page": "docs/examples/spline_regression.qmd",
+          "seconds": 1.085,
+          "frozen": false
+        },
+        {
+          "page": "docs/examples/pathfinder_initialization.qmd",
+          "seconds": 0.855,
+          "frozen": false
+        },
+        {
+          "page": "index.qmd",
+          "seconds": 0.727,
+          "frozen": false
+        },
+        {
+          "page": "reference/index.qmd",
+          "seconds": 0.642,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.BlackJAXKernel.qmd",
+          "seconds": 0.581,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.VI.qmd",
+          "seconds": 0.536,
+          "frozen": false
+        },
+        {
+          "page": "reference/ns.nsswig.qmd",
+          "seconds": 0.525,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.inner_kernel_tuning.qmd",
+          "seconds": 0.518,
+          "frozen": false
+        },
+        {
+          "page": "package-info.qmd",
+          "seconds": 0.516,
+          "frozen": false
+        },
+        {
+          "page": "reference/adaptation.adjusted_mclmc_adaptation.qmd",
+          "seconds": 0.516,
+          "frozen": false
+        },
+        {
+          "page": "reference/gd-sidebar-reference.qmd",
+          "seconds": 0.514,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.KernelState.qmd",
+          "seconds": 0.497,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.adjusted_mclmc.qmd",
+          "seconds": 0.495,
+          "frozen": false
+        },
+        {
+          "page": "reference/adaptation.adjusted_mclmc_dynamic_adaptation.qmd",
+          "seconds": 0.493,
+          "frozen": false
+        },
+        {
+          "page": "reference/ns.nss.qmd",
+          "seconds": 0.492,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.tempered_smc.qmd",
+          "seconds": 0.487,
+          "frozen": false
+        },
+        {
+          "page": "reference/ns.NS.qmd",
+          "seconds": 0.486,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.persistent_sampling_smc.qmd",
+          "seconds": 0.485,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.pretuning.qmd",
+          "seconds": 0.482,
+          "frozen": false
+        },
+        {
+          "page": "license.qmd",
+          "seconds": 0.479,
+          "frozen": false
+        },
+        {
+          "page": "reference/adaptation.chees_adaptation.qmd",
+          "seconds": 0.478,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.adaptive_tempered_smc.qmd",
+          "seconds": 0.475,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.laplace_mhmc.qmd",
+          "seconds": 0.471,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.elliptical_slice.qmd",
+          "seconds": 0.469,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.rmh.qmd",
+          "seconds": 0.467,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.laplace_hmc.qmd",
+          "seconds": 0.466,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.meanfield_vi.qmd",
+          "seconds": 0.465,
+          "frozen": false
+        },
+        {
+          "page": "reference/adaptation.mclmc_adaptation.qmd",
+          "seconds": 0.464,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.adaptive_persistent_sampling_smc.qmd",
+          "seconds": 0.462,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.multipathfinder.qmd",
+          "seconds": 0.46,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.pathfinder.qmd",
+          "seconds": 0.46,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.SMC.qmd",
+          "seconds": 0.459,
+          "frozen": false
+        },
+        {
+          "page": "docs/examples/index.qmd",
+          "seconds": 0.458,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.adjusted_mclmc_dynamic.qmd",
+          "seconds": 0.458,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.nuts.qmd",
+          "seconds": 0.458,
+          "frozen": false
+        },
+        {
+          "page": "reference/util.prior_and_likelihood.qmd",
+          "seconds": 0.458,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.svgd.qmd",
+          "seconds": 0.458,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.gist_step_size.qmd",
+          "seconds": 0.456,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.laplace_dhmc.qmd",
+          "seconds": 0.455,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.Parameter.qmd",
+          "seconds": 0.455,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.fullrank_vi.qmd",
+          "seconds": 0.455,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.mclmc.qmd",
+          "seconds": 0.454,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.ghmc.qmd",
+          "seconds": 0.452,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.hmc.qmd",
+          "seconds": 0.452,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.laplace_dmhmc.qmd",
+          "seconds": 0.449,
+          "frozen": false
+        },
+        {
+          "page": "reference/sgmcmc.csgld.qmd",
+          "seconds": 0.449,
+          "frozen": false
+        },
+        {
+          "page": "reference/sgmcmc.sgnht.qmd",
+          "seconds": 0.449,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.dhmc.qmd",
+          "seconds": 0.445,
+          "frozen": false
+        },
+        {
+          "page": "reference/sgmcmc.keyed_minibatch.qmd",
+          "seconds": 0.443,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.irmh.qmd",
+          "seconds": 0.442,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.mhmc.qmd",
+          "seconds": 0.442,
+          "frozen": false
+        },
+        {
+          "page": "reference/ns.NSResult.qmd",
+          "seconds": 0.442,
+          "frozen": false
+        },
+        {
+          "page": "reference/util.inference_adapter.qmd",
+          "seconds": 0.442,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.dmhmc.qmd",
+          "seconds": 0.44,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.rmhmc.qmd",
+          "seconds": 0.44,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.Field.qmd",
+          "seconds": 0.44,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.slice_sampling.qmd",
+          "seconds": 0.438,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.POSTPROCESS_SEED.qmd",
+          "seconds": 0.437,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.mgrad_gaussian.qmd",
+          "seconds": 0.434,
+          "frozen": false
+        },
+        {
+          "page": "reference/smc.SMCResult.qmd",
+          "seconds": 0.434,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.additive_step_random_walk.qmd",
+          "seconds": 0.432,
+          "frozen": false
+        },
+        {
+          "page": "reference/sgmcmc.sgld.qmd",
+          "seconds": 0.432,
+          "frozen": false
+        },
+        {
+          "page": "reference/sgmcmc.sghmc.qmd",
+          "seconds": 0.43,
+          "frozen": false
+        },
+        {
+          "page": "reference/util.minibatch_model.qmd",
+          "seconds": 0.43,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.coordinate_slice.qmd",
+          "seconds": 0.429,
+          "frozen": false
+        },
+        {
+          "page": "reference/util.mark_unconverged.qmd",
+          "seconds": 0.429,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.mala.qmd",
+          "seconds": 0.428,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.barker.qmd",
+          "seconds": 0.427,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.LogDensityFn.qmd",
+          "seconds": 0.426,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.Tempering.qmd",
+          "seconds": 0.425,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.StepFn.qmd",
+          "seconds": 0.422,
+          "frozen": false
+        },
+        {
+          "page": "reference/util.check_keywords.qmd",
+          "seconds": 0.422,
+          "frozen": false
+        },
+        {
+          "page": "reference/vi.VIResult.qmd",
+          "seconds": 0.418,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.NS_LIVE_PER_DELETE.qmd",
+          "seconds": 0.417,
+          "frozen": false
+        },
+        {
+          "page": "reference/mcmc.gist_trajectory_length.qmd",
+          "seconds": 0.416,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.SMC_MIN_PARTICLES.qmd",
+          "seconds": 0.416,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.Info.qmd",
+          "seconds": 0.413,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.NS_INNER_STEPS_PER_DIMENSION.qmd",
+          "seconds": 0.413,
+          "frozen": false
+        },
+        {
+          "page": "reference/util.keywords.qmd",
+          "seconds": 0.413,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.MCLMC_PRECONDITIONER_DIVISOR.qmd",
+          "seconds": 0.412,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.ADJUSTED_MCLMC_MIN_STEPS.qmd",
+          "seconds": 0.41,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.Adaptation.qmd",
+          "seconds": 0.41,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.DEFAULT.qmd",
           "seconds": 0.409,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.NS_MIN_INNER_STEPS.qmd",
+          "seconds": 0.409,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.Position.qmd",
+          "seconds": 0.409,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.Algorithm.qmd",
+          "seconds": 0.408,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.ADAPTATION_NUM_STEPS.qmd",
+          "seconds": 0.406,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.State.qmd",
+          "seconds": 0.406,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.Sites.qmd",
+          "seconds": 0.405,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.SiteType.qmd",
+          "seconds": 0.404,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.NS_VOLUME_PATHS.qmd",
+          "seconds": 0.402,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.InitFn.qmd",
+          "seconds": 0.401,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.InitStrategy.qmd",
+          "seconds": 0.398,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.SAME_MATRIX_TOLERANCE.qmd",
+          "seconds": 0.396,
+          "frozen": false
+        },
+        {
+          "page": "reference/names.SAMPLE_DIM.qmd",
+          "seconds": 0.396,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.ResamplingFn.qmd",
+          "seconds": 0.392,
+          "frozen": false
+        },
+        {
+          "page": "reference/typing.Model.qmd",
+          "seconds": 0.388,
           "frozen": false
         }
       ]

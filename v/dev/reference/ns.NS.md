@@ -4,7 +4,7 @@ A nested sampler of BlackJAX on a NumPyro model, ready to run.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L97-L248)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/ns.py#L97-L248)
 
 ``` python
 ns.NS(
@@ -72,7 +72,7 @@ Draw the live points from the prior and compress them to the posterior.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L155-L248)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/ns.py#L155-L248)
 
 ``` python
 run(

@@ -4,7 +4,7 @@ Run `blackjax.dhmc`, dynamic HMC, with random trajectory lengths, on a NumPyro m
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L992-L1038)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/mcmc.py#L992-L1038)
 
 ``` python
 mcmc.dhmc(

@@ -4,7 +4,7 @@ Run `blackjax.gist_step_size`, GIST with a self-tuned step size, on a NumPyro mo
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1495-L1536)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/mcmc.py#L1495-L1536)
 
 ``` python
 mcmc.gist_step_size(

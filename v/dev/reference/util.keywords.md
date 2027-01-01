@@ -4,7 +4,7 @@ Read the keywords that a BlackJAX function takes.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L288-L306)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/util.py#L288-L306)
 
 ``` python
 util.keywords(

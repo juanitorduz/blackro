@@ -4,7 +4,7 @@ State that `numpyro.infer.MCMC` carries from step to step.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L70-L207)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/mcmc.py#L70-L207)
 
 ``` python
 mcmc.KernelState()

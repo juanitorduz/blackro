@@ -4,7 +4,7 @@ NumPyro names of [KernelState](../reference/mcmc.KernelState.md).
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/names.py#L22-L54)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/names.py#L22-L54)
 
 ``` python
 names.Field()

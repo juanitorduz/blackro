@@ -4,7 +4,7 @@ Wrap the draws of one run that is not MCMC for `arviz.from_numpyro`.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/util.py#L150-L221)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/util.py#L150-L221)
 
 ``` python
 util.inference_adapter(

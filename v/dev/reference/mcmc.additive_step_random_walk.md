@@ -4,7 +4,7 @@ Run `blackjax.additive_step_random_walk` on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L1349-L1391)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/mcmc.py#L1349-L1391)
 
 ``` python
 mcmc.additive_step_random_walk(

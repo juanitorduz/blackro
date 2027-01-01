@@ -4,7 +4,7 @@ Run `blackjax.nuts`, the No-U-Turn sampler, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/mcmc.py#L597-L679)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/mcmc.py#L597-L679)
 
 ``` python
 mcmc.nuts(

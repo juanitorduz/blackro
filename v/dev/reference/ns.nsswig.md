@@ -4,7 +4,7 @@ Nested slice-within-Gibbs sampling, `blackjax.nsswig`, on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/ns.py#L349-L423)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/ns.py#L349-L423)
 
 ``` python
 ns.nsswig(

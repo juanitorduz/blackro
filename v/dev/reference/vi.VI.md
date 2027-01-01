@@ -4,7 +4,7 @@ Run a variational approximation on a NumPyro model.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L72-L320)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/vi.py#L72-L320)
 
 ``` python
 vi.VI(
@@ -127,7 +127,7 @@ Fit the approximation and draw from it.
 
 Usage
 
-[Source](https://github.com/juanitorduz/blackro/blob/main/blackro/vi.py#L181-L248)
+[Source](https://github.com/juanitorduz/blackro/blob/0.3.0/blackro/vi.py#L181-L248)
 
 ``` python
 run(
