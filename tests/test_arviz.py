@@ -59,7 +59,7 @@ def test_conversion_guide():
     np.testing.assert_array_equal(stats["tree_depth"], stats["info.num_trajectory_expansions"])
     np.testing.assert_array_equal(stats["reached_max_tree_depth"], stats["tree_depth"] >= 3)
     assert stats["reached_max_tree_depth"].any()
-    assert np.isfinite(stats["energy"]).all()
+    assert np.isfinite(np.asarray(stats["energy"])).all()
 
 
 def test_numpyro_stat_names_become_arviz_names(data):
